@@ -302,6 +302,10 @@ Found by the Codex review of the PR and while doing Phase 11:
 | F16 | Baileys installs `libsignal` from GitHub, so `npm install` needs `git`. The old Dockerfile (slim image, no git) could not build. | `package-lock.json` | multi-stage Dockerfile with git in the deps stage; `install.sh` checks for git (done) |
 | F17 | Containers sharing the data volume cannot see each other's PIDs, so the `bot.pid` lock did not stop `docker compose run … wa login` next to the running bot. | `src/cli/guard.js` | the lock records the host name and a 30 s heartbeat (mtime); a fresh lock from another host counts as held (done) |
 | F18 | With Node from fnm, npm's global prefix is the versioned Node folder: `fuenzer-bot`, PM2 and the service's node path would break on a Node upgrade. | `install.sh`, `src/cli/service.js` | the installer uses the `~/.local` prefix with fnm; services use fnm's `aliases/default` node path when it matches (done) |
+| F19 | The Docker image was 1.7 GB, far above the ~400 MB planned: `googleapis` (~208 MB, never required), build tooling that `btch-downloader` ships as runtime dependencies (~184 MB), sharp builds for every platform, source maps and type files, and a Debian base. | `package.json`, `Dockerfile` | `googleapis` removed; Alpine multi-stage build; `scripts/docker/prune-deps.js` drops unreachable packages and foreign sharp builds, then loads every direct dependency so a wrong cut fails the build. Result ~440 MB on disk, ~140 MB download; the floor is the Node binary (~124 MB) plus ffmpeg's libraries (~135 MB) (done) |
+| F20 | Alpine's ffmpeg 9.x rejects `-vsync`, so animated stickers failed in the image; ffmpeg 4.x knows only `-vsync`. | `src/services/stickerService.js` | try `-fps_mode passthrough`, fall back to `-vsync 0` on "Unrecognized option" (done; checked with ffmpeg 4.4, 6.1, 9.1) |
+| F21 | `DEFAULT_LANGUAGE` was read nowhere: new users always got English. | `src/services/languageService.js` | read at call time, fallback `en` (done). Note: a `user_preferences` row created by `/switch` takes the column default `en` and then wins over `DEFAULT_LANGUAGE` for that user. |
+| F22 | The wizard and `.env.example` asked for keys no code reads (`DISCORD_CLIENT_ID`, `SUPABASE_PUBLISHABLE_KEY`, `GEMINI_API_KEY`, four `GOOGLE_*`, `FINANCE_API_KEY`, `MONITOR_INTERVAL`, `TELEGRAM_SESSION_DIR`). | `src/config/schema.js`, `.env.example` | removed; `OBSOLETE_KEYS` keeps them out of the wizard's import of an old `.env` (done) |
 
 ### 11.4 Target layout
 
@@ -469,10 +473,11 @@ The agent **must post the exact commands and wait for approval** before anything
   - [x] C3 `install.sh` (+ `--provision`, `--no-pm2`), `scripts/setup-vm.sh` wrapper; verified as a non-root user (no-sudo prefix, fnm, curl-pipe into the wizard, uninstall) and `--provision` in a fresh Ubuntu 24.04 container (apt, ffmpeg, PM2 service)
   - [x] C4 multi-stage Dockerfile + docker-compose (D9, F16, F17); verified: `run --rm … doctor`, `up -d`, webhook 401, cross-container lock, clean SIGTERM stop
   - Not verifiable here: swap and UFW on a real VM, `docker build` straight from Docker Hub (rate-limited in the cloud session; built from a mirror of the same image). These go to the test VPS.
-- [ ] **Phase 12: CI, release, docs**
-  - [ ] E1 `ci.yml` (check + deploy via `update`), remove `deploy.yml`, Node 22 (F6)
-  - [ ] E2 `auto-release.yml` (npm publish, tag check)
-  - [ ] E3 README.md, README.id.md, `docs/DEPLOY.md`, `docs/RELEASING.md`, `docs/CICD.md`, `docs/ARCHITECTURE.md`, `AGENTS.md`, `.env.example`
+- [x] **Phase 12: CI, release, docs**
+  - [x] E1 `ci.yml`: sensitive-file guard, gitleaks, check (Node 22, PostgreSQL 16 service for the db tests, CLI smoke test, `bash -n` + shellcheck, `npm pack` contents), Docker build + smoke test, and `deploy` on `main` only after all of them (`update --hard`, then a `status` check). `deploy.yml` removed (F6)
+  - [x] E2 `auto-release.yml`: tag must match `package.json`, runs `ci.yml`, npm publish with provenance (`latest`/`next`, skipped with a warning without `NPM_TOKEN` or when the version exists), GitHub Release notes, webhook broadcast (warning only on failure)
+  - [x] E3 README.md, README.id.md, `docs/DEPLOY.md`, `docs/RELEASING.md`, `docs/CICD.md`, `docs/ARCHITECTURE.md` (§7.1 Service & CLI, AD-08), `AGENTS.md`, `.env.example` (F22)
+  - [x] Docker size (F19, F20), `DEFAULT_LANGUAGE` (F21)
   - [ ] E4 open the PR (only when the maintainer asks), then prepare the §11.9 commands
 - [ ] **Phase 13: Landing page** (§11.10)
   - [ ] G1 maintainer makes the Google Stitch mockup (§11.15), then that section is deleted
