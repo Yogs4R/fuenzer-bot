@@ -1,64 +1,141 @@
 name: Auto Release
 
+# Push a tag like v1.3.0 (see docs/RELEASING.md). The workflow checks that the tag matches
+# package.json, runs CI, publishes to npm, creates a GitHub Release with notes built from
+# Conventional Commit messages, and announces the release through the bot's webhook.
 on:
   push:
-    tags:
-      - 'v*'
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  build-and-release:
-    name: Create GitHub Release
+  verify:
+    name: Tag matches package.json
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      prerelease: ${{ steps.v.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          PKG="$(node -p "require('./package.json').version")"
+          if [ "$TAG" != "$PKG" ]; then
+            echo "::error::Tag v$TAG does not match package.json version $PKG. Use: npm version <x.y.z>"
+            exit 1
+          fi
+          echo "version=$PKG" >> "$GITHUB_OUTPUT"
+          case "$PKG" in *-*) echo "prerelease=true" ;; *) echo "prerelease=false" ;; esac >> "$GITHUB_OUTPUT"
+
+  ci:
+    name: CI
+    needs: verify
+    uses: ./.github/workflows/ci.yml
+    secrets: inherit
+
+  npm:
+    name: Publish to npm
+    needs: [verify, ci]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write # npm provenance
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: https://registry.npmjs.org
+      - name: Check token
+        id: token
+        env:
+          HAS_TOKEN: ${{ secrets.NPM_TOKEN != '' }}
+        run: |
+          if [ "$HAS_TOKEN" = "true" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else
+            echo "::warning::NPM_TOKEN is not set; skipping npm publish (docs/RELEASING.md)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Publish
+        if: steps.token.outputs.ok == 'true'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          VERSION: ${{ needs.verify.outputs.version }}
+          DIST_TAG: ${{ needs.verify.outputs.prerelease == 'true' && 'next' || 'latest' }}
+        run: |
+          if npm view "fuenzer-bot@$VERSION" version >/dev/null 2>&1; then
+            echo "::notice::fuenzer-bot@$VERSION is already on npm; skipping."
+          else
+            npm publish --provenance --access public --tag "$DIST_TAG"
+          fi
+
+  github-release:
+    name: GitHub Release
+    needs: [verify, npm]
     runs-on: ubuntu-latest
     permissions:
       contents: write
-
+    outputs:
+      changelog: ${{ steps.changelog.outputs.changelog }}
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      # Reading the changelog configuration and generating the changelog based on commit messages
-      - name: Build Changelog
-        id: build_changelog
+      - name: Previous release
+        id: prev
+        run: |
+          PREV="$(git describe --tags --abbrev=0 --match 'v*.*.*' "${GITHUB_REF_NAME}^" 2>/dev/null || git rev-list --max-parents=0 HEAD | tail -1)"
+          echo "Previous: $PREV"
+          echo "ref=$PREV" >> "$GITHUB_OUTPUT"
+      - name: Build changelog
+        id: changelog
         uses: mikepenz/release-changelog-builder-action@v5
         with:
-          configuration: ".github/changelog-config.json"
-          mode: "COMMIT" # Generate changelog based on commit messages
+          configuration: .github/changelog-config.json
+          mode: COMMIT
+          fromTag: ${{ steps.prev.outputs.ref }}
+          toTag: ${{ github.ref_name }}
           token: ${{ secrets.GITHUB_TOKEN }}
-
-      # Prepare a stable step output for downstream steps (avoids context access issues)
-      - name: Prepare Changelog Output
-        id: prep_changelog
-        env:
-          CHANGELOG: ${{ steps.build_changelog.outputs.changelog }}
-        run: |
-          {
-            echo 'changelog<<EOF'
-            printf '%s\n' "$CHANGELOG"
-            echo 'EOF'
-          } >> "$GITHUB_OUTPUT"
-
-      # Creating a GitHub release with the generated changelog as the release notes
-      - name: Create Release
+      - name: Create release
         uses: softprops/action-gh-release@v2
         with:
-          body: ${{ steps.prep_changelog.outputs.changelog }}
-          draft: false
-          prerelease: false
-      
-      - name: Send Broadcast via Webhook
-        # Use the generated changelog and version to send a POST request to your VM's webhook endpoint
+          name: Fuenzer Bot ${{ github.ref_name }}
+          body: ${{ steps.changelog.outputs.changelog }}
+          prerelease: ${{ needs.verify.outputs.prerelease == 'true' }}
+          make_latest: ${{ needs.verify.outputs.prerelease != 'true' }}
+
+  broadcast:
+    name: Announce in the bot
+    needs: [verify, github-release]
+    if: needs.verify.outputs.prerelease != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: POST /webhook-release
         env:
           VERSION: ${{ github.ref_name }}
-          CHANGELOG: ${{ steps.prep_changelog.outputs.changelog }}
+          CHANGELOG: ${{ needs.github-release.outputs.changelog }}
           SECRET: ${{ secrets.AUTO_BROADCAST_RELEASE }}
+          VM_IP: ${{ secrets.VM_IP }}
+          WEBHOOK_PORT: ${{ secrets.WEBHOOK_PORT }}
         run: |
-          # Make sure to have jq installed to create the JSON payload
+          if [ -z "$VM_IP" ] || [ -z "$SECRET" ]; then
+            echo "::warning::VM_IP or AUTO_BROADCAST_RELEASE is not set; skipping the broadcast."
+            exit 0
+          fi
           jq -n --arg version "$VERSION" --arg changelog "$CHANGELOG" --arg secret "$SECRET" \
             '{version: $version, changelog: $changelog, secret: $secret}' > payload.json
-          
-          # Send the POST request to the VM's webhook endpoint
-          curl -X POST http://${{ secrets.VM_IP }}:3000/webhook-release \
-            -H "Content-Type: application/json" \
-            -d @payload.json
+          code="$(curl -sS -o response.txt -w '%{http_code}' --max-time 60 -X POST \
+            "http://$VM_IP:${WEBHOOK_PORT:-3000}/webhook-release" \
+            -H 'Content-Type: application/json' -d @payload.json)" || code=000
+          echo "Webhook answered HTTP $code"
+          if [ "$code" != "200" ]; then
+            echo "::warning::The release broadcast failed (HTTP $code). The release itself is published."
+          fi
