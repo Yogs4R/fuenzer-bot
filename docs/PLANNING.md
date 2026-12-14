@@ -400,9 +400,13 @@ The agent **must post the exact commands and wait for approval** before anything
    The WhatsApp session survives because its files are copied while the only socket is stopped. If `WA_SESSION_DIR` in `.env` points to the old absolute path, update it first.
 5. Rollback: `pm2 delete fuenzerbot && mv ~/.fuenzer-bot ~/.fuenzer-bot.off && cd ~/fuenzer-bot && pm2 start src/index.js --name fuenzerbot`.
 
-### 11.10 Landing page (after Phases 9 to 12)
+### 11.10 Landing page (Phase 13, after Phases 9 to 12)
 
-`site/` in this repo, a static page for `bot.fuenzer.web.id` with Quick start, features and a link to the docs. The build copies `install.sh` from the repo root to `site/install.sh`, so the served script always matches `main`. Hosting (Cloudflare Pages, Vercel, …) and DNS are to be decided then. `site/**` goes into the CI `paths-ignore`, so a site-only change does not deploy the bot.
+`site/` in this repo: a static page for `bot.fuenzer.web.id` with the Quick start, features and links to the docs, deployed on **Cloudflare Pages**. The maintainer sets the custom domain and DNS after the first Pages deploy.
+- Design comes from a **Google Stitch** mockup (prompt in §11.15). The agent builds `site/` from the exported mockup and keeps its look, but the content (commands, features, platforms) must match this repo.
+- The build copies `install.sh` from the repo root to `site/install.sh` (served as `text/plain`), so the served script always matches `main`. Until DNS is live, docs use the raw GitHub URL.
+- Assets: the logo (dark navy background, blue to cyan gradient robot head) goes in `site/` and `assets/images/`.
+- `site/**` goes into the CI `paths-ignore`, so a site-only change does not deploy the bot.
 
 ### 11.11 Tests (no network, no tokens)
 
@@ -441,7 +445,10 @@ The agent **must post the exact commands and wait for approval** before anything
   - [ ] E2 `auto-release.yml` (npm publish, tag check)
   - [ ] E3 README.md, README.id.md, `docs/DEPLOY.md`, `docs/RELEASING.md`, `docs/CICD.md`, `docs/ARCHITECTURE.md`, `AGENTS.md`, `.env.example`
   - [ ] E4 open the PR (only when the maintainer asks), then prepare the §11.9 commands
-- [ ] **Phase 13: Landing page** `site/` for `bot.fuenzer.web.id` (§11.10)
+- [ ] **Phase 13: Landing page** (§11.10)
+  - [ ] G1 maintainer makes the Google Stitch mockup (§11.15), then that section is deleted
+  - [ ] G2 `site/` from the mockup, `install.sh` copied at build, CI `paths-ignore`
+  - [ ] G3 Cloudflare Pages deploy; maintainer sets DNS for `bot.fuenzer.web.id`; docs switch from the raw URL
 
 ### 11.13 Rules for the agent continuing this work
 
@@ -452,7 +459,58 @@ The agent **must post the exact commands and wait for approval** before anything
 - Before any change on the live server, post the exact commands and wait.
 - Keep `npm test` green after every phase; tests make no network calls.
 
-### 11.14 Open questions (ask when reached)
+### 11.14 Open questions and maintainer setup
 
-- Landing page hosting and DNS for `bot.fuenzer.web.id` (Phase 13).
-- Whether `NPM_TOKEN` is set in the repo secrets before tagging `v1.3.0`.
+- **npm:** no account setup yet and no `NPM_TOKEN`. Not needed until the `v1.3.0` tag (end of Phase 12). Without it, `auto-release.yml` skips the publish with a warning.
+- **Cloudflare Pages + DNS** for `bot.fuenzer.web.id`: set by the maintainer after the first Pages deploy (Phase 13).
+- **Test instance:** wizard, `wa login`, service and `install.sh` are tested on a machine other than the live VM, with separate test tokens (a test Telegram bot, a spare WhatsApp number) and a separate Supabase project, because two instances with the same tokens conflict.
+
+### 11.15 Google Stitch prompt (TEMPORARY: delete this section once the mockup is done)
+
+Paste the block below into Google Stitch together with the logo image. It fixes the content and the brand colours, and leaves layout, illustrations and motion to Stitch.
+
+```text
+Design a responsive landing page (desktop and mobile) for "Fuenzer Bot", an open-source, self-hosted
+personal assistant bot that lives in your chats: WhatsApp, Telegram, Discord and Slack, all from one
+Node.js process on your own server. Site: bot.fuenzer.web.id. Audience: developers who want their own
+instance, plus the people who chat with it.
+
+Brand (from the attached logo): a friendly rounded robot head with small side "ears", two glowing
+round eyes and a smile, on a very dark navy background (#020B1F). Gradient from azure blue (#1E90FF)
+to bright cyan/aqua (#2EE6E6), with a soft cyan glow on the eyes. Mood: calm, friendly, a little
+playful ("slow and steady", a lazy butler that does the chores for you), but technically credible.
+Dark theme first. Feel free to invent the layout, illustrations, mascot poses, micro-animations and
+section styling around this theme.
+
+Content to include (wording can be polished, facts must stay):
+1. Hero: name, logo, tagline idea "Your personal bot for every chat. Self-hosted, in one command.",
+   a terminal-style card with tabs for three install options:
+     curl -fsSL https://bot.fuenzer.web.id/install.sh | bash
+     npx fuenzer-bot
+     npm i -g fuenzer-bot && fuenzer-bot onboard
+   with a copy button; buttons "Get started" (docs) and "GitHub" (github.com/Yogs4R/fuenzer-bot).
+2. Platforms: WhatsApp, Telegram, Discord, Slack. One bot, one brain, the same commands everywhere.
+3. Features (cards):
+   - Morning Sloth Briefing: buffers busy group chats and sends a short daily summary (Google Gemma)
+     plus a voice note (ElevenLabs).
+   - AI assistant with natural-language actions: "log 35k for coffee and remind me at 5"
+     (finance, reminders, weather, prayer times, research).
+   - Privacy: group messages and finance data encrypted at rest with AES-256-GCM, auto-purged.
+   - Cloud browser agent (/browse, via Browserbase): screenshot and summarize any page.
+   - Media tools: stickers, converters, PDF merge, downloaders.
+   - Finance tracker, reminders, weather and earthquake alerts, server uptime monitor.
+   - Bilingual: English and Bahasa Indonesia, with command aliases (/balance = /saldo).
+4. "How it works" in 3 steps: Install -> Onboard wizard (choose platforms, paste keys, scan the
+   WhatsApp QR or enter a pairing code) -> Runs in the background (PM2 or systemd).
+5. A terminal demo block showing the CLI:
+   fuenzer-bot onboard | doctor | status | logs -f | restart | update
+   and a sample "doctor" output with green check marks and one red cross with a fix hint.
+6. Self-hosted and open source: your keys stay on your server (~/.fuenzer-bot), MIT license,
+   Supabase for data, Node.js 22.
+7. FAQ (short): Do I need all four platforms? (No, pick any.) Is it free? (Open source; you bring
+   your own API keys.) Where is my data? (Your server and your Supabase project.)
+8. Footer: GitHub, docs, license, "Made by Yogs4R".
+
+Constraints: static page (will be built as plain HTML/CSS, hosted on Cloudflare Pages), fast, no
+login, accessible contrast on the dark background, monospace font for commands, readable on a phone.
+```
