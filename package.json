@@ -28,6 +28,7 @@
     "bin",
     "src",
     "database",
+    "install.sh",
     ".env.example"
   ],
   "engines": {
