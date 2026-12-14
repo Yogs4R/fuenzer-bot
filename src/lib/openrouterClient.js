@@ -153,7 +153,7 @@ async function askGeminiDetailed(message, userId, platform, logUserId) {
 
   try {
     // Validasi API key
-    if (!apiKey) {
+    if (!process.env.OPENROUTER_API_KEY) {
       throw new Error('API key OpenRouter tidak ditemukan. Periksa file .env Anda.');
     }
 
@@ -277,7 +277,7 @@ async function askAiDetailed(message, userId, platform, logUserId) {
  * @returns {Promise<string>} - Hasil terjemahan
  */
 async function translateText(lang, text) {
-  if (!apiKey) throw new Error('API key OpenRouter tidak ditemukan.');
+  if (!process.env.OPENROUTER_API_KEY) throw new Error('API key OpenRouter tidak ditemukan.');
 
   const translateInstruction = `You are a professional native translator. Translate the given text into ${lang} language. ONLY output the translated text. Do not add any explanations, notes, or quotes.`;
 
@@ -315,7 +315,7 @@ async function createChatCompletionWithTools({
   temperature = 0.7,
   max_tokens = 1024
 }) {
-  if (!apiKey) {
+  if (!process.env.OPENROUTER_API_KEY) {
     throw new Error('API key OpenRouter tidak ditemukan. Periksa file .env Anda.');
   }
 
