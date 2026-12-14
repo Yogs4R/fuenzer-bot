@@ -9,10 +9,11 @@
 const PLATFORMS = ['whatsapp', 'telegram', 'discord', 'slack'];
 
 const KEYS = [
-  // core
-  { key: 'PORT', section: 'core', secret: false },
-  { key: 'NODE_ENV', section: 'core', secret: false },
-  { key: 'DEFAULT_LANGUAGE', section: 'core', secret: false },
+  // general
+  { key: 'BOT_OWNER_NAME', section: 'general', secret: false },
+  { key: 'PORT', section: 'general', secret: false },
+  { key: 'NODE_ENV', section: 'general', secret: false },
+  { key: 'DEFAULT_LANGUAGE', section: 'general', secret: false },
 
   // whatsapp
   { key: 'WA_SESSION_DIR', section: 'whatsapp', secret: false },

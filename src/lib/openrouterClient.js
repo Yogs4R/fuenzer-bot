@@ -2,6 +2,7 @@
 const OpenAI = require('openai');
 const { AI_MODELS, getActiveModel, getModelById } = require('../services/aiPreferenceService');
 const { logAIUsage } = require('../services/logService');
+const { ownerSuffix } = require('../utils/owner');
 
 // OpenRouter client, created on first use so that a missing key never crashes the bot at start
 // (src/index.js warns about it once). Calls without a key fail with a clear error instead.
@@ -20,7 +21,7 @@ const modelName = AI_MODELS['gpt-oss'].id; // Default model
 const RPM_LIMIT = parseInt(process.env.OPENROUTER_RPM_LIMIT || process.env.GEMINI_RPM_LIMIT || '15', 10);
 const requestTimestamps = [];
 
-const systemInstruction = `Kamu adalah Fuenzer Bot, asisten virtual pribadi milik Ridwan Yoga Suryantara (developer Fuenzer Studio & mahasiswa Sistem Informasi). Kamu ramah, pintar coding, dan asyik diajak ngobrol.
+const systemInstruction = `Kamu adalah Fuenzer Bot, asisten virtual pribadi${ownerSuffix('id')}. Kamu ramah, pintar coding, dan asyik diajak ngobrol.
 
 COMMAND YANG TERSEDIA:
 SISTEM: /start, /info, /ping
