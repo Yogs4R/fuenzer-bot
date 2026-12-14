@@ -4,6 +4,15 @@ const { DEFAULT_LANGUAGE, isValidLanguage, normalizeLanguage } = require('../uti
 // In-memory cache for fast lookups without hammering Supabase on every message
 const languageCache = new Map();
 
+/**
+ * Language for users without a stored preference: DEFAULT_LANGUAGE from the config (read on each
+ * call, after the environment is loaded), else English. Missing translations still fall back to 'en'.
+ */
+function defaultLanguage() {
+  const configured = String(process.env.DEFAULT_LANGUAGE || '').trim().toLowerCase();
+  return isValidLanguage(configured) ? configured : DEFAULT_LANGUAGE;
+}
+
 function buildCacheKey(userId, platform) {
   const normalizedUser = String(userId || '').trim();
   const normalizedPlatform = String(platform || '').trim().toLowerCase();
@@ -30,7 +39,7 @@ async function getUserLanguage(userId, platform) {
   const normalizedPlatform = String(platform || '').trim().toLowerCase();
 
   if (!normalizedUser || !normalizedPlatform) {
-    return DEFAULT_LANGUAGE;
+    return defaultLanguage();
   }
 
   try {
@@ -44,19 +53,19 @@ async function getUserLanguage(userId, platform) {
     if (error && error.code !== 'PGRST116') {
       // Gracefully handle missing column or table connectivity issues
       console.warn(`[languageService] Unable to read language preference for ${cacheKey}: ${error.message}`);
-      languageCache.set(cacheKey, DEFAULT_LANGUAGE);
-      return DEFAULT_LANGUAGE;
+      languageCache.set(cacheKey, defaultLanguage());
+      return defaultLanguage();
     }
 
     const savedLang = String(data?.language || '').trim().toLowerCase();
-    const resolvedLang = isValidLanguage(savedLang) ? savedLang : DEFAULT_LANGUAGE;
+    const resolvedLang = isValidLanguage(savedLang) ? savedLang : defaultLanguage();
 
     languageCache.set(cacheKey, resolvedLang);
     return resolvedLang;
   } catch (err) {
     console.warn(`[languageService] Exception fetching language preference for ${cacheKey}:`, err.message);
-    languageCache.set(cacheKey, DEFAULT_LANGUAGE);
-    return DEFAULT_LANGUAGE;
+    languageCache.set(cacheKey, defaultLanguage());
+    return defaultLanguage();
   }
 }
 
