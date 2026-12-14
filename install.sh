@@ -112,7 +112,9 @@ fi
 
 # ── Provision (optional, sudo) ─────────────────────────────────────────────
 if [ "$PROVISION" -eq 1 ]; then
-  [ "$OS" = "Linux" ] && command -v apt-get >/dev/null 2>&1 || die "--provision supports Ubuntu/Debian (apt) only."
+  if [ "$OS" != "Linux" ] || ! command -v apt-get >/dev/null 2>&1; then
+    die "--provision supports Ubuntu/Debian (apt) only."
+  fi
   if [ "$(id -u)" -eq 0 ]; then SUDO=""; else
     command -v sudo >/dev/null 2>&1 || die "--provision needs sudo."
     SUDO="sudo"
