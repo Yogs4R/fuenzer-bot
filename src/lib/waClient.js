@@ -154,6 +154,15 @@ async function purgeCorruptedSignalSession(sock, msg, reason = '') {
     }
 }
 
+/**
+ * Connect to WhatsApp. Without options this is the runtime behaviour used by src/index.js.
+ * Options (used by `fuenzer-bot wa login`):
+ * - sessionDir: session folder (default: WA_SESSION_DIR / auth/whatsapp in the data dir)
+ * - pairingPhone: digits with country code; asks WhatsApp for a pairing code instead of a QR
+ * - onQr(qr): called for every new QR (default: print the first QR in the terminal)
+ * - onPairingCode(code): called with the 8-character pairing code
+ * - quiet: skip the per-update debug log
+ */
 async function connectToWhatsApp(options = {}) {
     // Folder sesi: WA_SESSION_DIR (relatif terhadap folder data) atau default auth/whatsapp
     const authFolder = options.sessionDir || paths.waSession();
@@ -230,6 +239,7 @@ async function connectToWhatsApp(options = {}) {
 
     // Flag untuk menandai apakah QR sudah ditampilkan
     let qrDisplayed = false;
+    let pairingRequested = false;
     let connectionTimeout;
 
     const clearPendingTimeout = () => {
@@ -250,11 +260,38 @@ async function connectToWhatsApp(options = {}) {
 
     // Menangani event connection.update selama fase inisialisasi
     const onInitialConnectionUpdate = (update) => {
-        console.log('Log Update:', JSON.stringify(update, null, 2));
         const { connection, lastDisconnect, qr, isNewLogin } = update;
+        if (!options.quiet) {
+            // String QR tidak pernah ditulis ke log: siapa pun yang membacanya bisa menautkan akun.
+            console.log('Log Update:', JSON.stringify(qr ? { ...update, qr: '[hidden]' } : update, null, 2));
+        }
 
-        // Tampilkan QR code jika tersedia
-        if (qr && !qrDisplayed) {
+        if (qr && options.pairingPhone && !pairingRequested) {
+            // Login dengan pairing code: minta kode sekali, saat socket siap (event QR pertama)
+            pairingRequested = true;
+            qrDisplayed = true;
+            sock.requestPairingCode(String(options.pairingPhone).replace(/[^\d]/g, ''))
+                .then((code) => {
+                    if (options.onPairingCode) options.onPairingCode(code);
+                    else console.log(`\n=== PAIRING CODE WHATSAPP: ${code} ===\n`);
+                })
+                .catch((err) => failAndCleanup(err));
+            clearPendingTimeout();
+            connectionTimeout = setTimeout(() => {
+                if (!sock.user && !settled) failAndCleanup(new Error('Pairing code timeout'));
+            }, 180000);
+        } else if (qr && !options.pairingPhone && options.onQr) {
+            // Callback menerima setiap QR baru (QR berganti tiap ~20 detik)
+            options.onQr(qr);
+            if (!qrDisplayed) {
+                qrDisplayed = true;
+                clearPendingTimeout();
+                connectionTimeout = setTimeout(() => {
+                    if (!sock.user && !settled) failAndCleanup(new Error('QR timeout'));
+                }, 120000);
+            }
+        } else if (qr && !qrDisplayed && !options.pairingPhone) {
+            // Tampilkan QR code jika tersedia
             console.log('\n=== QR CODE UNTUK WHATSAPP ===');
             qrcode.generate(qr, { small: true });
             console.log('=== SCAN QR CODE DI ATAS ===\n');
