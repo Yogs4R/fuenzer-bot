@@ -281,6 +281,15 @@ Until the landing page exists (§11.10), the raw URL works too: `https://raw.git
 | F6 | Node versions disagree: CI and Dockerfile use Node 20, `setup-vm.sh` installs Node 22. | `.github/workflows/ci.yml`, `Dockerfile` | Node 22 everywhere, `engines >= 22` (D10, D2, E1) |
 | F7 | Env names drift and `settings.js` is mostly dead: it reads `WEATHER_API_KEY`, `SUPABASE_ANON_KEY`, `MONITOR_URL`, while the code uses `OPENWEATHER_API_KEY`, `SUPABASE_SECRET_KEY`, `MONITOR_URLS`. The version is hard-coded `1.0.0`. `TELEGRAM_SESSION_DIR` is unused. | `src/config/settings.js`, `.env.example` | `settings.js` reads `package.json` version and `paths.js`; wizard/doctor use the names the code actually reads (A1, B2) |
 
+
+Found while doing Phase 9:
+
+| # | Finding | Where | Fix |
+| :--- | :--- | :--- | :--- |
+| F8 | `openrouterClient.js` creates the OpenAI SDK client at require time; without `OPENROUTER_API_KEY` the SDK throws, which crashed `npm test` and would crash an instance without AI keys. | `src/lib/openrouterClient.js` | created on first use, clear error per call (A4, done) |
+| F9 | `POST /webhook-release` compared `secret !== process.env.AUTO_BROADCAST_RELEASE`; with the variable unset, a request **without** a secret passed and could broadcast to every user. | `src/index.js` | `src/utils/webhookAuth.js`: unset secret = always 401, constant-time compare (done) |
+| F10 | The AI system prompt names the maintainer as the bot's owner, so every self-hosted instance would introduce itself as the maintainer's assistant. | `src/lib/openrouterClient.js` (`systemInstruction`) | open question for Phase 10: make the owner/bot name a setting (e.g. `BOT_OWNER_NAME`) asked by the wizard |
+
 ### 11.4 Target layout
 
 ```
@@ -421,13 +430,14 @@ The agent **must post the exact commands and wait for approval** before anything
 
 ### 11.12 Roadmap
 
-- [ ] **Phase 9: Config & runtime foundation** (no behaviour change for the live bot)
-  - [ ] A1 `src/config/paths.js` + legacy detection; `settings.js` cleanup (F2, F7)
-  - [ ] A2 `src/config/store.js` + `schema.js`: `.env` read/write (600), `config.json`, env bridge
-  - [ ] A3 `waClient.js` takes `sessionDir` (F1); media adapters use `paths.temp()` (F2)
-  - [ ] A4 lazy Supabase client (F3)
-  - [ ] A5 `config.platforms` gates each platform in `src/index.js` (F5)
-  - [ ] A6 tests for A1 to A5
+- [x] **Phase 9: Config & runtime foundation** (no behaviour change for the live bot)
+  - [x] A1 `src/config/paths.js` + legacy detection; `settings.js` cleanup (F2, F7)
+  - [x] A2 `src/config/store.js` + `schema.js`: `.env` read/write (600), `config.json`, env bridge
+  - [x] A3 `waClient.js` takes `sessionDir` (F1); media adapters use `paths.temp()` (F2)
+  - [x] A4 lazy Supabase client (F3), and the same for the OpenRouter client (F8)
+  - [x] A5 `config.platforms` gates each platform in `src/index.js` (F5); DB crons are skipped with a warning when Supabase is not configured
+  - [x] A6 tests for A1 to A5 (`tests/config/`, first step of `npm test`); `npm test` now passes without any `.env`
+  - [x] Extra: release webhook rejects every request while `AUTO_BROADCAST_RELEASE` is unset (F9)
 - [ ] **Phase 10: CLI & service**
   - [ ] B1 `package.json` (D1, D10), `bin/fuenzer-bot.js`, `src/cli/index.js`
   - [ ] B2 `onboard` with sections; `wa login` (QR + pairing, D8)

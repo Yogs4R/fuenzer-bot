@@ -50,3 +50,12 @@ Personal omni-channel productivity bot running concurrently on WhatsApp (Baileys
 - **Ephemeral Chat Retention:** Summarized messages in `chat_buffer` have a 24-hour grace period retention (`is_summarized = TRUE AND created_at < NOW() - INTERVAL '24 hours'`) before automated purge. Inactive/unsummarized messages expire after a 7-day TTL.
 - **Internationalization (i18n) & Aliasing:** The bot defaults to English (`en`) for international evaluation with Indonesian (`id`) toggle via `/lang [en|id]`. All commands must maintain bilingual aliases (e.g., `/balance` ↔ `/saldo`, `/record` ↔ `/catat`, `/weather` ↔ `/cuaca`) without breaking legacy workflows.
 - **AI Agent Harness:** Natural language command execution via Tool Calling (`aiHarnessService.js`) invoking domain services (`financeService`, `reminderService`, `weatherService`) with friendly, localized responses.
+
+## Config & data location (self-hosted CLI work, `docs/PLANNING.md` §11)
+
+- Paths come only from `src/config/paths.js`; never build paths from `process.cwd()` or `__dirname` for runtime data.
+- Home dir `~/.fuenzer-bot` (override `FUENZER_BOT_HOME`): `.env` (secrets, mode 600), `config.json` (settings, `platforms`, `env`), `auth/whatsapp`, `credentials/`, `temp/`. **Legacy mode:** no home `.env` but a `.env` in the app folder → the old layout in the app folder is used unchanged (the live server runs like this until it is migrated).
+- `src/index.js` calls `loadEnvironment()` from `src/config/store.js` first (real env → `.env` → `config.json` env). Platforms start from `config.json` `platforms`; without it the old behaviour applies (WhatsApp always, others when their token is set).
+- Clients for external services (Supabase, OpenRouter) are created on first use and must never throw at require time.
+- `npm test` must pass without any `.env`; `tests/config/` uses `node:test` with a temp `FUENZER_BOT_HOME`.
+
