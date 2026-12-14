@@ -265,7 +265,7 @@ Until the landing page exists (§11.10), the raw URL works too: `https://raw.git
 | D6 | Supabase | The wizard **runs the SQL migrations** through `pg` with a `DATABASE_URL` (stored in `.env`). Tracked in a `schema_migrations` table. `db sql` prints the SQL as a fallback for the Supabase SQL Editor. `doctor` checks that the tables exist through the REST API (no `DATABASE_URL` needed). |
 | D7 | Install URL | `https://bot.fuenzer.web.id/install.sh`, served by a landing page built **after** this plan (`site/` folder in this repo, §11.10). |
 | D8 | WhatsApp login | Wizard and `wa login` offer **QR or pairing code** (`sock.requestPairingCode(WA_PHONE_NUMBER)`). Both refuse to run while the bot service is running (two sockets corrupt the Signal session). |
-| D9 | Docker | Keep it and update it: Node 22, one volume `FUENZER_BOT_HOME=/data`, `CMD ["node","bin/fuenzer-bot.js","start"]`, onboarding through `docker compose run --rm fuenzerbot onboard`. |
+| D9 | Docker | Keep it and update it: Node 22, one volume `FUENZER_BOT_HOME=/data`, `ENTRYPOINT ["node","bin/fuenzer-bot.js"]` + `CMD ["start"]`, onboarding through `docker compose run --rm fuenzerbot onboard`. |
 | D10 | Node | `engines.node >= 22.12.0` (Node 20 reached end of life in April 2026; commander 15 needs 22.12). CI, Dockerfile and the installer use Node 22. commander and @clack/prompts are ESM-only and are loaded with `import()` from CommonJS. |
 | D11 | Git | Branch `feat/cli-installer`. Conventional Commits. Commits are authored by the maintainer (GitHub `Yogs4R`; set `git config user.name/user.email` to the maintainer's identity in each new session). **No AI attribution:** no `Co-Authored-By` trailer, no session links. No push to `main` without asking (a push to `main` deploys to the live bot). |
 
@@ -291,6 +291,17 @@ Found while doing Phase 9:
 | F10 | The AI system prompts and `info.main_intro` (id) named the maintainer as the bot's owner, so every self-hosted instance would introduce itself as the maintainer's assistant. | `src/lib/openrouterClient.js`, `src/services/aiHarnessService.js`, `src/locales/id.json` | `BOT_OWNER_NAME` (`src/utils/owner.js`), asked in `onboard --section general`; unset → no owner named. Creator credit in `/about` and `/donate` stays (done) |
 | F11 | Every WhatsApp `connection.update` was logged as JSON, including the raw QR string, so anyone reading the PM2 logs could link the account while the QR was valid. | `src/lib/waClient.js` | the QR string is replaced by `[hidden]` in the log (done) |
 | F12 | `pm2 restart --update-env` and `pm2 start` copy the caller's whole environment into PM2's dump file. | (fuenzer-lab pattern) | the CLI starts PM2 with a minimal environment (`src/service/run.js` `serviceEnv`) and restarts without `--update-env` (done) |
+
+Found by the Codex review of the PR and while doing Phase 11:
+
+| # | Finding | Where | Fix |
+| :--- | :--- | :--- | :--- |
+| F13 | After the lazy OpenRouter client (F8), three `if (!apiKey)` guards still referred to the removed variable: every AI call threw a `ReferenceError` (Codex P1). | `src/lib/openrouterClient.js` | guards read `process.env.OPENROUTER_API_KEY`; regression test with a fake SDK (`tests/config/openrouter.test.js`) (done) |
+| F14 | With `platforms.telegram = false` but a token set, the monitor, reminder and briefing crons still sent Telegram messages (Codex P2). | `src/index.js`, `src/jobs/*` | the jobs get the Telegram bot only when it was launched; Telegram reminders are kept (not deleted) while Telegram is off (done) |
+| F15 | `POST /webhook-release` without a JSON body answered 500 (Express 5 leaves `req.body` undefined). | `src/index.js` | `req.body \|\| {}`, so it answers 401 (done) |
+| F16 | Baileys installs `libsignal` from GitHub, so `npm install` needs `git`. The old Dockerfile (slim image, no git) could not build. | `package-lock.json` | multi-stage Dockerfile with git in the deps stage; `install.sh` checks for git (done) |
+| F17 | Containers sharing the data volume cannot see each other's PIDs, so the `bot.pid` lock did not stop `docker compose run … wa login` next to the running bot. | `src/cli/guard.js` | the lock records the host name and a 30 s heartbeat (mtime); a fresh lock from another host counts as held (done) |
+| F18 | With Node from fnm, npm's global prefix is the versioned Node folder: `fuenzer-bot`, PM2 and the service's node path would break on a Node upgrade. | `install.sh`, `src/cli/service.js` | the installer uses the `~/.local` prefix with fnm; services use fnm's `aliases/default` node path when it matches (done) |
 
 ### 11.4 Target layout
 
@@ -355,6 +366,8 @@ Rules for the code:
 **`wa login [--pairing]`**: refuses while the bot is running; connects with the session dir; QR in the terminal or an 8-character pairing code; exits once `connection === 'open'` and the creds are saved. `connectToWhatsApp` gets an options object (`sessionDir`, `mode`, `phoneNumber`, `onQr`, `onPairingCode`); the runtime path in `src/index.js` keeps its reconnect logic unchanged (see the AGENTS.md pitfalls).
 
 **`db migrate [--baseline] | status | sql`**: files in `database/migration/` in name order; each file in its own transaction; recorded in `schema_migrations(name text primary key, applied_at timestamptz)`. `--baseline` records all files as applied without running them (for a database created by hand). `--dry-run` lists what would run. `db status` also compares each expected table's columns (`information_schema.columns`) and warns when a table with our name exists but looks like another app's (shared Supabase projects). There is **no** drop/reset command: the CLI never deletes tables. `00000000_base_schema.sql` is idempotent: `CREATE TABLE IF NOT EXISTS`, `gen_random_uuid()`, `ENABLE ROW LEVEL SECURITY`, and seeds `api_quotas` with `INSERT … ON CONFLICT DO NOTHING` (no `UPDATE` that would reset live limits).
+- As built: `db migrate` (without `--baseline`) **refuses and changes nothing** when such a foreign-looking table exists. A whole run holds a `pg_advisory_lock`. Remote hosts always use TLS; the certificate is verified only when `DATABASE_CA_CERT` points to Supabase's CA file (Supabase certificates are not in Node's CA store). Errors never show the password. In the wizard, a database whose tables were made by hand gets "record as applied" as the default, unless tables are missing: then "run the migrations" (idempotent) is the default, and `--baseline` warns about the missing tables.
+- In Docker the container is the service: `service`, `logs`, `restart`, `stop` and `update` print the matching `docker compose` command instead (`FUENZER_BOT_DOCKER=1`, set in the image).
 
 **Service (`service install|uninstall`, `status`, `logs`, `restart`, `stop`)**: the same backend interface as fuenzer-lab (`unavailable`, `install`, `status`, `logs`, `restart`, `stop`, `uninstall`).
 - PM2: `pm2 start <cliPath> --name fuenzerbot --interpreter <node> --kill-timeout 15000 --restart-delay 3000 --time -- start`, then `pm2 save` and, with boot, `pm2 startup` (sudo).
@@ -449,11 +462,13 @@ The agent **must post the exact commands and wait for approval** before anything
   - [x] B5 `update` (git / npm, `--hard`)
   - [x] B6 tests (`tests/cli/`, 16 tests); verified in a container: PM2 install/status/logs/restart/stop/uninstall, replacing a pre-CLI `pm2 start src/index.js` process, `update` on a git clone (dirty refusal, `--hard`, fast-forward), wizard sections driven through a pty (Telegram token rejected by the real API → retry prompt)
   - Not verifiable here: systemd (no systemd in the container), a real WhatsApp login, `pm2 startup`. These go to the test VPS.
-- [ ] **Phase 11: Database & installer**
-  - [ ] C1 `00000000_base_schema.sql` (F4)
-  - [ ] C2 `src/db/migrate.js` + `db migrate|status|sql`, wired into the wizard
-  - [ ] C3 `install.sh` (+ `--provision`), `scripts/setup-vm.sh` wrapper
-  - [ ] C4 Dockerfile + docker-compose (D9)
+- [x] **Phase 11: Database & installer**
+  - [x] Codex review fixes first (F13, F14)
+  - [x] C1 `00000000_base_schema.sql` (F4): six tables, `gen_random_uuid()`, RLS, `api_quotas` seed with `ON CONFLICT DO NOTHING`
+  - [x] C2 `src/db/migrate.js` + `db migrate [--baseline] [--dry-run] | status | sql`, `DATABASE_URL` in the wizard (`--section database`), refuses when a table with our name looks like another app's; tests against PostgreSQL 16 (`FZ_TEST_DATABASE_URL`)
+  - [x] C3 `install.sh` (+ `--provision`, `--no-pm2`), `scripts/setup-vm.sh` wrapper; verified as a non-root user (no-sudo prefix, fnm, curl-pipe into the wizard, uninstall) and `--provision` in a fresh Ubuntu 24.04 container (apt, ffmpeg, PM2 service)
+  - [x] C4 multi-stage Dockerfile + docker-compose (D9, F16, F17); verified: `run --rm … doctor`, `up -d`, webhook 401, cross-container lock, clean SIGTERM stop
+  - Not verifiable here: swap and UFW on a real VM, `docker build` straight from Docker Hub (rate-limited in the cloud session; built from a mirror of the same image). These go to the test VPS.
 - [ ] **Phase 12: CI, release, docs**
   - [ ] E1 `ci.yml` (check + deploy via `update`), remove `deploy.yml`, Node 22 (F6)
   - [ ] E2 `auto-release.yml` (npm publish, tag check)
