@@ -343,7 +343,7 @@ Rules for the code:
 
 **`wa login [--pairing]`**: refuses while the bot is running; connects with the session dir; QR in the terminal or an 8-character pairing code; exits once `connection === 'open'` and the creds are saved. `connectToWhatsApp` gets an options object (`sessionDir`, `mode`, `phoneNumber`, `onQr`, `onPairingCode`); the runtime path in `src/index.js` keeps its reconnect logic unchanged (see the AGENTS.md pitfalls).
 
-**`db migrate [--baseline] | status | sql`**: files in `database/migration/` in name order; each file in its own transaction; recorded in `schema_migrations(name text primary key, applied_at timestamptz)`. `--baseline` records all files as applied without running them (for a database created by hand). `00000000_base_schema.sql` is idempotent: `CREATE TABLE IF NOT EXISTS`, `gen_random_uuid()`, `ENABLE ROW LEVEL SECURITY`, and seeds `api_quotas` with `INSERT … ON CONFLICT DO NOTHING` (no `UPDATE` that would reset live limits).
+**`db migrate [--baseline] | status | sql`**: files in `database/migration/` in name order; each file in its own transaction; recorded in `schema_migrations(name text primary key, applied_at timestamptz)`. `--baseline` records all files as applied without running them (for a database created by hand). `--dry-run` lists what would run. `db status` also compares each expected table's columns (`information_schema.columns`) and warns when a table with our name exists but looks like another app's (shared Supabase projects). There is **no** drop/reset command: the CLI never deletes tables. `00000000_base_schema.sql` is idempotent: `CREATE TABLE IF NOT EXISTS`, `gen_random_uuid()`, `ENABLE ROW LEVEL SECURITY`, and seeds `api_quotas` with `INSERT … ON CONFLICT DO NOTHING` (no `UPDATE` that would reset live limits).
 
 **Service (`service install|uninstall`, `status`, `logs`, `restart`, `stop`)**: the same backend interface as fuenzer-lab (`unavailable`, `install`, `status`, `logs`, `restart`, `stop`, `uninstall`).
 - PM2: `pm2 start <cliPath> --name fuenzerbot --interpreter <node> --kill-timeout 15000 --restart-delay 3000 --time -- start`, then `pm2 save` and, with boot, `pm2 startup` (sudo).
@@ -386,14 +386,14 @@ The agent **must post the exact commands and wait for approval** before anything
 
 1. Merge the PR → CI deploys → the old PM2 process `fuenzerbot` restarts in **legacy mode** (still `./.env`, `./auth`). Nothing to do by hand.
 2. Check: `cd ~/fuenzer-bot && node bin/fuenzer-bot.js doctor --quick`.
-3. Make the CLI global from the checkout: `npm link` (or `npm i -g .`).
+3. Make the CLI available on PATH. Node is the NodeSource build with global prefix `/usr`, so a global link needs sudo; use a plain symlink (no npm scripts run as root): `sudo ln -sf ~/fuenzer-bot/bin/fuenzer-bot.js /usr/local/bin/fuenzer-bot`.
 4. Stop, copy (don't move: the old folders stay as a backup), switch:
    ```bash
    pm2 stop fuenzerbot
    mkdir -p ~/.fuenzer-bot && chmod 700 ~/.fuenzer-bot
-   cp -a ~/fuenzer-bot/auth ~/fuenzer-bot/credentials ~/.fuenzer-bot/ 2>/dev/null || true
+   cp -a ~/fuenzer-bot/auth ~/.fuenzer-bot/          # no credentials/ folder on this server
    install -m 600 ~/fuenzer-bot/.env ~/.fuenzer-bot/.env
-   fuenzer-bot db status            # then, if the tables already exist: fuenzer-bot db migrate --baseline
+   fuenzer-bot db status            # tables already exist → fuenzer-bot db migrate --baseline (runs no SQL)
    fuenzer-bot service install --pm2
    fuenzer-bot doctor && fuenzer-bot logs -n 50
    ```
@@ -463,10 +463,11 @@ The agent **must post the exact commands and wait for approval** before anything
 
 - **npm:** no account setup yet and no `NPM_TOKEN`. Not needed until the `v1.3.0` tag (end of Phase 12). Without it, `auto-release.yml` skips the publish with a warning.
 - **Cloudflare Pages + DNS** for `bot.fuenzer.web.id`: set by the maintainer after the first Pages deploy (Phase 13).
-- **Test instance (recommended, not required):** a throwaway VPS owned by the maintainer, deleted after testing. Use a test Telegram bot (BotFather) and a separate Supabase project, because two instances with the same tokens conflict and `db migrate` must not hit production first. Discord/Slack only if convenient.
+- **Test instance (recommended, not required):** a throwaway VPS owned by the maintainer, deleted after testing, with a test Telegram bot (BotFather). Discord/Slack only if convenient.
+  - **Database:** both free-tier Supabase projects hold other apps' tables, so **no test Supabase project** and never run the migrations in those projects (generic names such as `finance` or `reminders` could clash). Instead: the migration SQL and runner are tested against a local PostgreSQL 16 in the cloud session (or a Docker `postgres:16` on the test VPS), and dropped with the container. The test VPS runs without the `database` section; `doctor` then shows the Supabase ✖ with its fix, which is itself a test. Production only ever gets `db migrate --baseline` (no SQL executed) because its tables already exist.
   - **WhatsApp:** no spare number. Do **not** link the live bot number to the test VPS (two companions would both answer). Either skip WhatsApp on the test VPS (wizard with Telegram only, which also proves F5), or link the maintainer's personal number briefly and unlink it afterwards in WhatsApp → Linked devices. The live WhatsApp path is covered by §11.9 (session files are copied, never re-linked) plus its rollback.
   - What runs without any VPS: the unit tests, `--help`, `doctor --quick`, `install.sh` in a container, PM2 service in a container (systemd needs a real VM).
-- **Live server facts (2026-12-14):** non-root user, Node v22.23.5, PM2 7.1.1, app at `~/fuenzer-bot` (has `auth/`), `.env` has `WA_SESSION_DIR=./auth/whatsapp` (relative). After migration it resolves against `~/.fuenzer-bot`, i.e. `~/.fuenzer-bot/auth/whatsapp`, which is exactly where §11.9 copies the session, so `.env` needs no edit. Still to collect before §11.9: global npm prefix (does `npm link` need sudo?), whether `pm2 startup` is enabled, `ffmpeg` present, `credentials/` present, `git status` clean, OS version, and whether systemd is running.
+- **Live server facts (2026-12-14):** non-root user, Node v22.23.5, PM2 7.1.1, app at `~/fuenzer-bot` (has `auth/`), `.env` has `WA_SESSION_DIR=./auth/whatsapp` (relative). After migration it resolves against `~/.fuenzer-bot`, i.e. `~/.fuenzer-bot/auth/whatsapp`, which is exactly where §11.9 copies the session, so `.env` needs no edit. Also: Ubuntu 24.04.5 (systemd available), Node/npm/PM2 from `/usr/bin` (global npm prefix `/usr` → `npm i -g` needs sudo), `pm2 startup` already enabled (`pm2-<user>` unit: `service install --pm2` must skip `pm2 startup` when it is enabled), ffmpeg 6.1.1 present, no `credentials/` folder, and the checkout has a modified `package-lock.json` (today's deploy runs `npm install`; `update --hard` resets it and `npm ci` keeps it clean).
 
 ### 11.15 Google Stitch prompt (TEMPORARY: delete this section once the mockup is done)
 
