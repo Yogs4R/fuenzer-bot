@@ -29,7 +29,6 @@ const KEYS = [
 
   // discord
   { key: 'DISCORD_BOT_TOKEN', section: 'discord', secret: true, required: true },
-  { key: 'DISCORD_CLIENT_ID', section: 'discord', secret: false },
   { key: 'DISCORD_MONITOR_CHANNELS', section: 'discord', secret: false },
   { key: 'ADMIN_DISCORD_IDS', section: 'discord', secret: false },
 
@@ -43,7 +42,6 @@ const KEYS = [
   // database
   { key: 'SUPABASE_URL', section: 'database', secret: false, required: true },
   { key: 'SUPABASE_SECRET_KEY', section: 'database', secret: true, required: true },
-  { key: 'SUPABASE_PUBLISHABLE_KEY', section: 'database', secret: true },
   { key: 'DATABASE_URL', section: 'database', secret: true },
 
   // security
@@ -52,7 +50,6 @@ const KEYS = [
 
   // ai
   { key: 'OPENROUTER_API_KEY', section: 'ai', secret: true },
-  { key: 'GEMINI_API_KEY', section: 'ai', secret: true },
   { key: 'GEMMA_MODEL', section: 'ai', secret: false },
   { key: 'OPENROUTER_RPM_LIMIT', section: 'ai', secret: false },
   { key: 'GEMINI_RPM_LIMIT', section: 'ai', secret: false },
@@ -63,19 +60,27 @@ const KEYS = [
   { key: 'ELEVENLABS_MODEL_ID', section: 'voice', secret: false },
   { key: 'BROWSERBASE_API_KEY', section: 'browser', secret: true },
   { key: 'BROWSERBASE_PROJECT_ID', section: 'browser', secret: false },
-  { key: 'GOOGLE_CLIENT_ID', section: 'google', secret: false },
-  { key: 'GOOGLE_CLIENT_SECRET', section: 'google', secret: true },
-  { key: 'GOOGLE_REDIRECT_URI', section: 'google', secret: false },
-  { key: 'GOOGLE_API_KEY', section: 'google', secret: true },
   { key: 'GAS_WEBAPP_URL', section: 'google', secret: true },
   { key: 'REMOVEBG_API_KEY', section: 'converters', secret: true },
   { key: 'HCTI_USER_ID', section: 'converters', secret: false },
   { key: 'HCTI_API_KEY', section: 'converters', secret: true },
   { key: 'CLOUDCONVERT_API_KEY', section: 'converters', secret: true },
   { key: 'OPENWEATHER_API_KEY', section: 'utilities', secret: true },
-  { key: 'FINANCE_API_KEY', section: 'utilities', secret: true },
   { key: 'MONITOR_URLS', section: 'monitor', secret: false },
-  { key: 'MONITOR_INTERVAL', section: 'monitor', secret: false },
+];
+
+/** Keys older .env files carry that no code reads any more; never imported or asked for. */
+const OBSOLETE_KEYS = [
+  'TELEGRAM_SESSION_DIR',
+  'DISCORD_CLIENT_ID',
+  'SUPABASE_PUBLISHABLE_KEY',
+  'GEMINI_API_KEY',
+  'GOOGLE_CLIENT_ID',
+  'GOOGLE_CLIENT_SECRET',
+  'GOOGLE_REDIRECT_URI',
+  'GOOGLE_API_KEY',
+  'FINANCE_API_KEY',
+  'MONITOR_INTERVAL',
 ];
 
 const BY_KEY = new Map(KEYS.map((k) => [k.key, k]));
@@ -93,4 +98,4 @@ function keysFor(section) {
   return KEYS.filter((k) => k.section === section);
 }
 
-module.exports = { PLATFORMS, KEYS, isSecret, keysFor };
+module.exports = { OBSOLETE_KEYS, PLATFORMS, KEYS, isSecret, keysFor };

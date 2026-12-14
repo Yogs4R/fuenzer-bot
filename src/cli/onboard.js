@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const paths = require('../config/paths');
 const store = require('../config/store');
-const { PLATFORMS, keysFor } = require('../config/schema');
+const { PLATFORMS, keysFor, OBSOLETE_KEYS } = require('../config/schema');
 const validate = require('./validate');
 const verify = require('./verify');
 const { pc } = require('./ui');
@@ -27,9 +27,9 @@ const SECTIONS = [
 const EXTRA_GROUPS = [
   { value: 'voice', label: 'ElevenLabs voice notes', hint: 'morning briefing audio' },
   { value: 'browser', label: 'Browserbase cloud browser', hint: '/browse' },
-  { value: 'google', label: 'Google APIs / Apps Script', hint: 'customer service sheet' },
+  { value: 'google', label: 'Google Apps Script', hint: 'customer service sheet: /ask, /feedback' },
   { value: 'converters', label: 'Converters', hint: 'remove.bg, HCTI, CloudConvert' },
-  { value: 'utilities', label: 'Weather & finance APIs', hint: 'OpenWeather, finance' },
+  { value: 'utilities', label: 'Weather', hint: 'OpenWeather' },
   { value: 'monitor', label: 'Server monitor', hint: 'URLs to ping' },
 ];
 
@@ -54,7 +54,7 @@ function currentValues(t = targets()) {
 function importableValues(oldEnv) {
   const out = {};
   for (const [k, v] of Object.entries(oldEnv)) {
-    if (k === 'TELEGRAM_SESSION_DIR' || k === 'NODE_ENV') continue;
+    if (k === 'NODE_ENV' || OBSOLETE_KEYS.includes(k)) continue;
     if (!validate.isPlaceholder(v)) out[k] = v;
   }
   return out;
@@ -287,22 +287,17 @@ async function createWizard() {
         'Discord Developer Portal → your app → Bot: copy the token and enable "Message Content Intent".',
         'Discord'
       );
-      const { value, result } = await verifyLoop(
+      const { value } = await verifyLoop(
         'Discord token',
         () => secret('DISCORD_BOT_TOKEN', 'Discord bot token'),
         verify.discord
       );
-      const clientId = await text('DISCORD_CLIENT_ID', 'Discord application (client) ID', {
-        fallback: result && result.ok ? result.id : '',
-        check: (s) => validate.idList(s, { digits: true }),
-      });
       const admins = await text('ADMIN_DISCORD_IDS', 'Admin Discord user IDs, comma-separated', {
         check: (s) => validate.idList(s, { digits: true }),
       });
       const channels = await text('DISCORD_MONITOR_CHANNELS', 'Channel IDs to buffer for briefings (optional)');
       save({
         DISCORD_BOT_TOKEN: value || null,
-        DISCORD_CLIENT_ID: clientId || null,
         ADMIN_DISCORD_IDS: admins ? validate.normalizeIdList(admins) : null,
         DISCORD_MONITOR_CHANNELS: channels ? validate.normalizeIdList(channels) : null,
       });
@@ -407,11 +402,10 @@ async function createWizard() {
         () => secret('OPENROUTER_API_KEY', 'OpenRouter API key', { optional: true }),
         verify.openrouter
       );
-      const gemini = await secret('GEMINI_API_KEY', 'Google Gemini API key', { optional: true });
       const gemma = await text('GEMMA_MODEL', 'Model for briefings (optional, OpenRouter model ID)', {
         placeholder: 'google/gemma-4-26b-a4b-it',
       });
-      save({ OPENROUTER_API_KEY: value || null, GEMINI_API_KEY: gemini || null, GEMMA_MODEL: gemma || null });
+      save({ OPENROUTER_API_KEY: value || null, GEMMA_MODEL: gemma || null });
     },
 
     async extras() {

@@ -44,6 +44,7 @@ test('importableValues skips placeholders and obsolete keys', () => {
       TELEGRAM_BOT_TOKEN: '123:real',
       DISCORD_BOT_TOKEN: 'YOUR_DISCORD_BOT_TOKEN',
       TELEGRAM_SESSION_DIR: './auth/telegram',
+      GEMINI_API_KEY: 'old-unused-key',
       NODE_ENV: 'development',
       EMPTY: '',
       PORT: '3000',
