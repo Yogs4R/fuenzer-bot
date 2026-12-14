@@ -19,6 +19,7 @@ assets/
 site/
 pr-drafts/
 scripts/
+!scripts/docker/
 *.md
 Dockerfile
 docker-compose.yml

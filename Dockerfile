@@ -1,24 +1,23 @@
 # Dependencies (Baileys installs libsignal from GitHub, so this stage needs git)
-FROM node:22-bookworm-slim AS deps
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends git ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
+FROM node:22-alpine AS deps
+RUN apk add --no-cache git
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
+# Drop build tools that btch-downloader declares as dependencies and sharp builds for other platforms
+# (the script then checks that every dependency still loads), then source maps and type declarations, which nothing reads at runtime.
+COPY scripts/docker/prune-deps.js /tmp/prune-deps.js
+RUN node /tmp/prune-deps.js \
+    && find node_modules -type f \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.mts' -o -name '*.d.cts' \) -delete
 
-FROM node:22-bookworm-slim
+FROM node:22-alpine
 
-# ffmpeg for stickers, audio and video; certificates for HTTPS APIs
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends ffmpeg ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
+# ffmpeg (and ffprobe) for stickers, audio and video
+RUN apk add --no-cache ffmpeg
 
 WORKDIR /app
-
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json package-lock.json ./
-
 COPY bin ./bin
 COPY src ./src
 COPY database ./database
