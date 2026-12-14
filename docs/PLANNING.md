@@ -569,3 +569,15 @@ Content to include (wording can be polished, facts must stay):
 Constraints: static page (will be built as plain HTML/CSS, hosted on Cloudflare Pages), fast, no
 login, accessible contrast on the dark background, monospace font for commands, readable on a phone.
 ```
+
+---
+
+## 12. Backlog (not scheduled)
+
+Settings that were removed from the wizard and `.env.example` in Phase 12 (F22) because no code read them. Each comes back **together with the code that uses it**, so the wizard never asks for a key that does nothing. When one is added: put it in `src/config/schema.js` (right section, `secret` flag), remove it from `OBSOLETE_KEYS`, add it to `.env.example`, and give `doctor` a check if the key can be verified.
+
+| Key(s) | Feature idea | Notes |
+| :--- | :--- | :--- |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `GOOGLE_API_KEY` | Google OAuth integration: read/write the user's own Sheets or Calendar (e.g. finance export, reminders as calendar events). | Needs a token store under `credentials/` (`settings.google.tokenPath` already points there), an OAuth consent flow that works on a headless server (device code or a one-time link through the webhook server), and the `googleapis` package back (≈208 MB; consider the per-API packages such as `@googleapis/sheets` instead to keep the Docker image small, F19). The current customer-service sheet keeps using the Apps Script Web App (`GAS_WEBAPP_URL`) and needs none of this. |
+| `DISCORD_CLIENT_ID` | Discord slash commands (`/ai`, `/balance`, … in the command picker). | Register commands with the application ID at startup or through a CLI command (`fuenzer-bot discord register`); the bot login itself only needs `DISCORD_BOT_TOKEN`. |
+| `MONITOR_INTERVAL` | Configurable server-monitor schedule. | Today `src/jobs/serverMonitor.js` uses a fixed cron expression (daily report at 06:00, message only when a site is down). Decide between an interval (ms) and a cron expression; a cron string (`MONITOR_CRON`) fits `node-cron` better. Validate it in the wizard. |
