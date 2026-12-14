@@ -153,7 +153,7 @@ async function main() {
     app.use(require('express').json());
 
     app.post('/webhook-release', async (req, res) => {
-        const { version, changelog, secret } = req.body;
+        const { version, changelog, secret } = req.body || {};
 
         // Validasi keamanan: tanpa AUTO_BROADCAST_RELEASE webhook selalu ditolak
         if (!isWebhookSecretValid(secret, process.env.AUTO_BROADCAST_RELEASE)) {
