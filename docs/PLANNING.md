@@ -266,7 +266,7 @@ Until the landing page exists (§11.10), the raw URL works too: `https://raw.git
 | D7 | Install URL | `https://bot.fuenzer.web.id/install.sh`, served by a landing page built **after** this plan (`site/` folder in this repo, §11.10). |
 | D8 | WhatsApp login | Wizard and `wa login` offer **QR or pairing code** (`sock.requestPairingCode(WA_PHONE_NUMBER)`). Both refuse to run while the bot service is running (two sockets corrupt the Signal session). |
 | D9 | Docker | Keep it and update it: Node 22, one volume `FUENZER_BOT_HOME=/data`, `CMD ["node","bin/fuenzer-bot.js","start"]`, onboarding through `docker compose run --rm fuenzerbot onboard`. |
-| D10 | Node | `engines.node >= 22` (Node 20 reached end of life in April 2026). CI, Dockerfile and the installer use Node 22. |
+| D10 | Node | `engines.node >= 22.12.0` (Node 20 reached end of life in April 2026; commander 15 needs 22.12). CI, Dockerfile and the installer use Node 22. commander and @clack/prompts are ESM-only and are loaded with `import()` from CommonJS. |
 | D11 | Git | Branch `feat/cli-installer`. Conventional Commits. Commits are authored by the maintainer (GitHub `Yogs4R`; set `git config user.name/user.email` to the maintainer's identity in each new session). **No AI attribution:** no `Co-Authored-By` trailer, no session links. No push to `main` without asking (a push to `main` deploys to the live bot). |
 
 ### 11.3 Findings in the current code (each one is covered by a task)
@@ -288,7 +288,9 @@ Found while doing Phase 9:
 | :--- | :--- | :--- | :--- |
 | F8 | `openrouterClient.js` creates the OpenAI SDK client at require time; without `OPENROUTER_API_KEY` the SDK throws, which crashed `npm test` and would crash an instance without AI keys. | `src/lib/openrouterClient.js` | created on first use, clear error per call (A4, done) |
 | F9 | `POST /webhook-release` compared `secret !== process.env.AUTO_BROADCAST_RELEASE`; with the variable unset, a request **without** a secret passed and could broadcast to every user. | `src/index.js` | `src/utils/webhookAuth.js`: unset secret = always 401, constant-time compare (done) |
-| F10 | The AI system prompt names the maintainer as the bot's owner, so every self-hosted instance would introduce itself as the maintainer's assistant. | `src/lib/openrouterClient.js` (`systemInstruction`) | open question for Phase 10: make the owner/bot name a setting (e.g. `BOT_OWNER_NAME`) asked by the wizard |
+| F10 | The AI system prompts and `info.main_intro` (id) named the maintainer as the bot's owner, so every self-hosted instance would introduce itself as the maintainer's assistant. | `src/lib/openrouterClient.js`, `src/services/aiHarnessService.js`, `src/locales/id.json` | `BOT_OWNER_NAME` (`src/utils/owner.js`), asked in `onboard --section general`; unset → no owner named. Creator credit in `/about` and `/donate` stays (done) |
+| F11 | Every WhatsApp `connection.update` was logged as JSON, including the raw QR string, so anyone reading the PM2 logs could link the account while the QR was valid. | `src/lib/waClient.js` | the QR string is replaced by `[hidden]` in the log (done) |
+| F12 | `pm2 restart --update-env` and `pm2 start` copy the caller's whole environment into PM2's dump file. | (fuenzer-lab pattern) | the CLI starts PM2 with a minimal environment (`src/service/run.js` `serviceEnv`) and restarts without `--update-env` (done) |
 
 ### 11.4 Target layout
 
@@ -396,7 +398,8 @@ The agent **must post the exact commands and wait for approval** before anything
 1. Merge the PR → CI deploys → the old PM2 process `fuenzerbot` restarts in **legacy mode** (still `./.env`, `./auth`). Nothing to do by hand.
 2. Check: `cd ~/fuenzer-bot && node bin/fuenzer-bot.js doctor --quick`.
 3. Make the CLI available on PATH. Node is the NodeSource build with global prefix `/usr`, so a global link needs sudo; use a plain symlink (no npm scripts run as root): `sudo ln -sf ~/fuenzer-bot/bin/fuenzer-bot.js /usr/local/bin/fuenzer-bot`.
-4. Stop, copy (don't move: the old folders stay as a backup), switch:
+4. **Before merging** (the merge changes the AI prompt): add the owner name to the live `.env`, so the bot keeps introducing itself as the maintainer's assistant: `printf '\nBOT_OWNER_NAME="Ridwan Yoga Suryantara (developer Fuenzer Studio & mahasiswa Sistem Informasi)"\n' >> ~/fuenzer-bot/.env` (the agent posts this and waits; the maintainer runs it).
+5. Stop, copy (don't move: the old folders stay as a backup), switch:
    ```bash
    pm2 stop fuenzerbot
    mkdir -p ~/.fuenzer-bot && chmod 700 ~/.fuenzer-bot
@@ -407,7 +410,7 @@ The agent **must post the exact commands and wait for approval** before anything
    fuenzer-bot doctor && fuenzer-bot logs -n 50
    ```
    The WhatsApp session survives because its files are copied while the only socket is stopped. If `WA_SESSION_DIR` in `.env` points to the old absolute path, update it first.
-5. Rollback: `pm2 delete fuenzerbot && mv ~/.fuenzer-bot ~/.fuenzer-bot.off && cd ~/fuenzer-bot && pm2 start src/index.js --name fuenzerbot`.
+6. Rollback: `pm2 delete fuenzerbot && mv ~/.fuenzer-bot ~/.fuenzer-bot.off && cd ~/fuenzer-bot && pm2 start src/index.js --name fuenzerbot`.
 
 ### 11.10 Landing page (Phase 13, after Phases 9 to 12)
 
@@ -438,13 +441,14 @@ The agent **must post the exact commands and wait for approval** before anything
   - [x] A5 `config.platforms` gates each platform in `src/index.js` (F5); DB crons are skipped with a warning when Supabase is not configured
   - [x] A6 tests for A1 to A5 (`tests/config/`, first step of `npm test`); `npm test` now passes without any `.env`
   - [x] Extra: release webhook rejects every request while `AUTO_BROADCAST_RELEASE` is unset (F9)
-- [ ] **Phase 10: CLI & service**
-  - [ ] B1 `package.json` (D1, D10), `bin/fuenzer-bot.js`, `src/cli/index.js`
-  - [ ] B2 `onboard` with sections; `wa login` (QR + pairing, D8)
-  - [ ] B3 `doctor` + `--quick`
-  - [ ] B4 `src/service/` (PM2 default, systemd), `status`/`logs`/`restart`/`stop`/`start`, single-instance guard, legacy PM2 detection
-  - [ ] B5 `update` (git / npm, `--hard`)
-  - [ ] B6 tests
+- [x] **Phase 10: CLI & service**
+  - [x] B1 `package.json` (D1, D10), `bin/fuenzer-bot.js`, `src/cli/index.js`
+  - [x] B2 `onboard` with sections (`platforms`, `general`, `whatsapp`, `telegram`, `discord`, `slack`, `database`, `security`, `ai`, `extras`, `service`), import of an old `./.env`; `wa login` (QR + pairing, `--reset` keeps a backup, D8); `BOT_OWNER_NAME` (F10)
+  - [x] B3 `doctor` + `--quick`
+  - [x] B4 `src/service/` (PM2 default, systemd), `status`/`logs`/`restart`/`stop`/`start`, single-instance guard (`bot.pid` + service check), legacy PM2 detection
+  - [x] B5 `update` (git / npm, `--hard`)
+  - [x] B6 tests (`tests/cli/`, 16 tests); verified in a container: PM2 install/status/logs/restart/stop/uninstall, replacing a pre-CLI `pm2 start src/index.js` process, `update` on a git clone (dirty refusal, `--hard`, fast-forward), wizard sections driven through a pty (Telegram token rejected by the real API → retry prompt)
+  - Not verifiable here: systemd (no systemd in the container), a real WhatsApp login, `pm2 startup`. These go to the test VPS.
 - [ ] **Phase 11: Database & installer**
   - [ ] C1 `00000000_base_schema.sql` (F4)
   - [ ] C2 `src/db/migrate.js` + `db migrate|status|sql`, wired into the wizard

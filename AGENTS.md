@@ -59,3 +59,12 @@ Personal omni-channel productivity bot running concurrently on WhatsApp (Baileys
 - Clients for external services (Supabase, OpenRouter) are created on first use and must never throw at require time.
 - `npm test` must pass without any `.env`; `tests/config/` uses `node:test` with a temp `FUENZER_BOT_HOME`.
 
+## CLI (`bin/fuenzer-bot.js`, `src/cli/`, `src/service/`)
+
+- Commands: `onboard [--section x]`, `doctor [--quick]`, `start`, `status`, `logs [-f]`, `restart`, `stop`, `update [--hard]`, `service install [--pm2|--systemd]|uninstall`, `wa login [--pairing] [--reset]`. Run from source with `node bin/fuenzer-bot.js …`.
+- CLI modules require the bot (`src/index.js`, Baileys, …) only inside actions; `start` is the only command that loads the bot.
+- Services: PM2 process `fuenzerbot` (default) or systemd unit `fuenzer-bot`; both run `bin/fuenzer-bot.js start` from a permanent install (never the npx cache), with a minimal environment and no secrets in the definition.
+- One bot per data dir: `start` and `wa login` refuse while another instance runs (`bot.pid` lock + service status).
+- `BOT_OWNER_NAME` names the instance owner in AI prompts; never hard-code a person's name.
+- Wizard tests that need a terminal are run by hand (or through a pty); `tests/cli/` covers everything that needs no network or TTY.
+
