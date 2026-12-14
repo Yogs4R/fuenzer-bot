@@ -1,5 +1,8 @@
 // Main entry point
-require('dotenv').config(); // Load environment variables from .env file
+// Load ~/.fuenzer-bot/.env + config.json (or ./.env in legacy mode) before anything reads process.env.
+const { loadEnvironment, platformEnabled } = require('./config/store');
+const runtimeEnv = loadEnvironment();
+const isEnabled = (platform) => platformEnabled(platform, runtimeEnv.config);
 
 // Log untuk memastikan environment variable terbaca (opsional)
 if (!process.env.OPENROUTER_API_KEY) {
@@ -24,8 +27,14 @@ const { startDiscordBot, stopDiscordBot, getDiscordClient } = require('./lib/dis
 const { setupDiscordBot } = require('./handlers/discordHandler');
 const { startSlackBot, stopSlackBot, getSlackApp } = require('./lib/slackClient');
 const { setupSlackBot } = require('./handlers/slackHandler');
+const supabase = require('./lib/supabaseClient');
+const { isWebhookSecretValid } = require('./utils/webhookAuth');
 
 console.log(`Starting ${settings.app.name} v${settings.app.version} in ${settings.app.env} mode`);
+console.log(
+    `[config] ${runtimeEnv.legacy ? 'Legacy layout (.env in the app folder)' : 'Config from ' + runtimeEnv.envFile}; ` +
+    `platforms: ${['whatsapp', 'telegram', 'discord', 'slack'].filter(isEnabled).join(', ') || 'none'}`
+);
 
 // Variabel untuk menyimpan instance WhatsApp & menjaga single-flight connection
 let waSocket = null;
@@ -36,6 +45,7 @@ let isShuttingDown = false;
 let monitorCronTask = null;
 let bufferCleanupCronTask = null;
 let summarizeCronTask = null;
+let telegramLaunched = false;
 
 function scheduleWhatsAppReconnect(delayMs) {
     if (isShuttingDown) return;
@@ -145,8 +155,8 @@ async function main() {
     app.post('/webhook-release', async (req, res) => {
         const { version, changelog, secret } = req.body;
 
-        // Validasi keamanan
-        if (secret !== process.env.AUTO_BROADCAST_RELEASE) {
+        // Validasi keamanan: tanpa AUTO_BROADCAST_RELEASE webhook selalu ditolak
+        if (!isWebhookSecretValid(secret, process.env.AUTO_BROADCAST_RELEASE)) {
             return res.status(401).json({ error: 'Unauthorized' });
         }
 
@@ -186,7 +196,7 @@ async function main() {
         }
 
         // Broadcast ke Telegram (jika bot Tele aktif)
-        if (process.env.TELEGRAM_BOT_TOKEN && telegramBot) {
+        if (telegramLaunched && telegramBot) {
             handleAdminCommand('/broadcast', [teleMessageText], 'system', 'telegram', {
                 notifyAdmin: async (msg) => console.log('[Webhook Broadcast Tele] ' + msg),
                 sendToUser: async (targetId, text) => {
@@ -212,7 +222,7 @@ async function main() {
 
         // Broadcast ke Discord (jika bot Discord aktif)
         const activeDiscordClient = getDiscordClient();
-        if (process.env.DISCORD_BOT_TOKEN && activeDiscordClient) {
+        if (isEnabled('discord') && process.env.DISCORD_BOT_TOKEN && activeDiscordClient) {
             handleAdminCommand('/broadcast', [discordMessageText], 'system', 'discord', {
                 notifyAdmin: async (msg) => console.log('[Webhook Broadcast Discord] ' + msg),
                 sendToUser: async (targetId, text) => {
@@ -230,7 +240,7 @@ async function main() {
 
         // Broadcast ke Slack (jika bot Slack aktif)
         const activeSlackApp = getSlackApp();
-        if (process.env.SLACK_BOT_TOKEN && activeSlackApp) {
+        if (isEnabled('slack') && process.env.SLACK_BOT_TOKEN && activeSlackApp) {
             handleAdminCommand('/broadcast', [slackMessageText], 'system', 'slack', {
                 notifyAdmin: async (msg) => console.log('[Webhook Broadcast Slack] ' + msg),
                 sendToUser: async (targetId, text) => {
@@ -257,42 +267,51 @@ async function main() {
         console.log(`🚀 Webhook server is running on port ${PORT}`);
     });
 
-    // Start WhatsApp bot
-    await startWhatsAppBot();
-    
+    // Start WhatsApp bot (config.json "platforms" decides; without it WhatsApp always starts)
+    if (isEnabled('whatsapp')) {
+        await startWhatsAppBot();
+    } else {
+        console.log('[WhatsApp] Disabled in config.json (platforms.whatsapp = false).');
+    }
+
     // Start Telegram bot
-    if (process.env.TELEGRAM_BOT_TOKEN) {
+    if (isEnabled('telegram') && process.env.TELEGRAM_BOT_TOKEN) {
         setupTelegramBot();
         telegramBot.launch();
+        telegramLaunched = true;
         console.log('Telegram Bot berhasil dijalankan!');
-    } else {
+    } else if (isEnabled('telegram')) {
         console.warn('⚠️  TELEGRAM_BOT_TOKEN tidak ditemukan. Bot Telegram tidak akan berjalan.');
     }
 
     // Start Discord bot
-    const discordClient = getDiscordClient();
+    const discordClient = isEnabled('discord') ? getDiscordClient() : null;
     if (discordClient) {
         setupDiscordBot(discordClient);
         await startDiscordBot();
     }
 
     // Start Slack bot
-    const slackApp = getSlackApp();
+    const slackApp = isEnabled('slack') ? getSlackApp() : null;
     if (slackApp) {
         setupSlackBot(slackApp);
         await startSlackBot();
     }
 
     monitorCronTask = startCronJobs(telegramBot, () => waSocket);
-    
-    // Start Reminder Cron
-    startReminderCron(() => waSocket, telegramBot);
 
-    // Start Chat Buffer Retention Cleanup Cron
-    bufferCleanupCronTask = startBufferCleanupCron();
+    if (supabase.isSupabaseConfigured()) {
+        // Start Reminder Cron
+        startReminderCron(() => waSocket, telegramBot);
 
-    // Start Automated Morning Briefing Cron
-    summarizeCronTask = startSummarizeCron(() => waSocket, telegramBot);
+        // Start Chat Buffer Retention Cleanup Cron
+        bufferCleanupCronTask = startBufferCleanupCron();
+
+        // Start Automated Morning Briefing Cron
+        summarizeCronTask = startSummarizeCron(() => waSocket, telegramBot);
+    } else {
+        console.warn('⚠️  Supabase is not configured (SUPABASE_URL, SUPABASE_SECRET_KEY): reminders, chat buffer and morning briefing are off. Run: fuenzer-bot onboard --section database');
+    }
 
     console.log('Semua layanan berjalan!');
 }
@@ -317,7 +336,7 @@ process.on('SIGINT', async () => {
     }
     stopWhatsAppBot();
     // Stop Telegram bot
-    if (process.env.TELEGRAM_BOT_TOKEN) {
+    if (telegramLaunched) {
         telegramBot.stop('SIGINT');
     }
     await stopDiscordBot();
@@ -342,7 +361,7 @@ process.on('SIGTERM', async () => {
     }
     stopWhatsAppBot();
     // Stop Telegram bot
-    if (process.env.TELEGRAM_BOT_TOKEN) {
+    if (telegramLaunched) {
         telegramBot.stop('SIGTERM');
     }
     await stopDiscordBot();
