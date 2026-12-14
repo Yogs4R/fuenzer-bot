@@ -313,6 +313,8 @@ docker compose run --rm fuenzerbot onboard
 docker compose up -d
 ```
 
+> Until `bot.fuenzer.web.id` is live, use `https://raw.githubusercontent.com/Yogs4R/fuenzer-bot/main/install.sh` in the `curl` commands above.
+
 The `onboard` wizard asks for the owner name, platforms, keys and admins, checks each key against its service, links WhatsApp (QR code or pairing code), prepares the database and installs the background service (PM2 by default, or systemd). Run one part again later with `fuenzer-bot onboard --section <name>`.
 
 The full server guide (data layout, updating, Docker, moving an older install, troubleshooting) is in [docs/DEPLOY.md](docs/DEPLOY.md).

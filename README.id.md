@@ -313,6 +313,8 @@ docker compose run --rm fuenzerbot onboard
 docker compose up -d
 ```
 
+> Selama `bot.fuenzer.web.id` belum aktif, gunakan `https://raw.githubusercontent.com/Yogs4R/fuenzer-bot/main/install.sh` pada perintah `curl` di atas.
+
 Wizard `onboard` menanyakan nama pemilik, platform, key dan admin, mengecek setiap key ke layanannya, menautkan WhatsApp (kode QR atau kode pairing), menyiapkan database, lalu memasang service latar belakang (PM2 secara default, atau systemd). Untuk mengulang satu bagian saja: `fuenzer-bot onboard --section <nama>`.
 
 Panduan server lengkap (lokasi data, update, Docker, memindahkan instalasi lama, troubleshooting) ada di [docs/DEPLOY.md](docs/DEPLOY.md) (bahasa Inggris).
