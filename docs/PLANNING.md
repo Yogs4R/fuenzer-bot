@@ -219,3 +219,240 @@ Command modules in `src/commands/` support simultaneous English and Indonesian t
 - [x] **Phase 8: English Documentation & DEV Submission**
   - [x] Update `README.md` and `README.id.md` highlighting the "Slow and Steady" architecture, AES-256 privacy, AI Agent Harness, and Omnichannel 4-platform support.
   - [ ] Draft submission for DEV Challenge Week 3 (handled independently by author).
+
+---
+
+## 11. Self-Hosted Install, CLI & Service (Phase 9 to 12)
+
+> **Status:** planned, not started. Branch: `feat/cli-installer`. Written 2026-12-14 as a hand-off: a new agent session can continue from here.
+> **Reference implementation:** [fuenzer-lab](https://github.com/Yogs4R/fuenzer-lab) (`install.sh`, `src/cli/`, `src/service/`, `src/config/store.ts`, `.github/workflows/ci.yml` + `auto-release.yml`, `docs/DEPLOY.md`, `docs/RELEASING.md`). Read it, adapt it, don't copy it blindly: fuenzer-lab is TypeScript + tsup; fuenzer-bot stays **plain JavaScript (CommonJS), no build step**.
+
+### 11.1 Goal
+
+Any developer can run their own Fuenzer Bot instance on a server with one of:
+
+```bash
+curl -fsSL https://bot.fuenzer.web.id/install.sh | bash   # installs, then starts the wizard
+npx fuenzer-bot                                          # wizard on first run
+npm i -g fuenzer-bot && fuenzer-bot onboard
+```
+
+and manage it from the terminal:
+
+```
+fuenzer-bot onboard [--section <name>]   setup wizard (re-runnable per section)
+fuenzer-bot doctor [--quick]             health checks with a fix for each failure
+fuenzer-bot start                        run the bot in the foreground
+fuenzer-bot status | logs [-f] [-n N] | restart | stop
+fuenzer-bot update [--no-restart] [--hard]
+fuenzer-bot service install [--pm2|--systemd] [--no-boot] | service uninstall
+fuenzer-bot wa login [--pairing]         (re)link WhatsApp with a QR or a pairing code
+fuenzer-bot db migrate [--baseline] | db status | db sql
+fuenzer-bot --version | --help
+```
+
+Until the landing page exists (§11.10), the raw URL works too: `https://raw.githubusercontent.com/Yogs4R/fuenzer-bot/main/install.sh`.
+
+### 11.2 Decisions (agreed with the maintainer on 2026-12-14)
+
+| # | Topic | Decision |
+| :--- | :--- | :--- |
+| D1 | npm | Publish as **`fuenzer-bot`** (the name is free). Support curl, `npx` and `npm i -g`. First npm release is **`1.3.0`** (the last tag is `v1.2`). Future tags must be `vX.Y.Z`. |
+| D2 | Audience | Other developers run their own instance. The wizard is generic: choose platforms, admin IDs per platform, and optional API keys grouped by feature. |
+| D3 | Process manager | **PM2 by default**, process name stays **`fuenzerbot`**. systemd (`fuenzer-bot.service`) is an option. Refuse to start a second instance that would share the tokens and the WhatsApp session. |
+| D4 | Data location | Everything lives in **`~/.fuenzer-bot/`** (override: `FUENZER_BOT_HOME`): `.env` (secrets only, mode 600), `config.json` (settings), `auth/whatsapp/`, `credentials/`, `temp/`. **Legacy mode:** if `~/.fuenzer-bot/.env` does not exist but `<app>/.env` does, use the old layout unchanged, so merging this work does not break the live bot. |
+| D5 | Old provisioning | `install.sh` needs no sudo by default (Node via fnm, npm global prefix in `~/.local` if needed). **`--provision`** runs the old steps with sudo: 4 GB swap, apt, ffmpeg, build-essential, UFW for SSH + `PORT`. `scripts/setup-vm.sh` stays as a thin wrapper around `install.sh --provision --skip-onboard`. |
+| D6 | Supabase | The wizard **runs the SQL migrations** through `pg` with a `DATABASE_URL` (stored in `.env`). Tracked in a `schema_migrations` table. `db sql` prints the SQL as a fallback for the Supabase SQL Editor. `doctor` checks that the tables exist through the REST API (no `DATABASE_URL` needed). |
+| D7 | Install URL | `https://bot.fuenzer.web.id/install.sh`, served by a landing page built **after** this plan (`site/` folder in this repo, §11.10). |
+| D8 | WhatsApp login | Wizard and `wa login` offer **QR or pairing code** (`sock.requestPairingCode(WA_PHONE_NUMBER)`). Both refuse to run while the bot service is running (two sockets corrupt the Signal session). |
+| D9 | Docker | Keep it and update it: Node 22, one volume `FUENZER_BOT_HOME=/data`, `CMD ["node","bin/fuenzer-bot.js","start"]`, onboarding through `docker compose run --rm fuenzerbot onboard`. |
+| D10 | Node | `engines.node >= 22` (Node 20 reached end of life in April 2026). CI, Dockerfile and the installer use Node 22. |
+| D11 | Git | Branch `feat/cli-installer`. Conventional Commits. Commit author is the maintainer (`Yogs4R <ridwansuryantara@gmail.com>`). **No AI attribution:** no `Co-Authored-By` trailer, no session links. No push to `main` without asking (a push to `main` deploys to the live bot). |
+
+### 11.3 Findings in the current code (each one is covered by a task)
+
+| # | Finding | Where | Fix (task) |
+| :--- | :--- | :--- | :--- |
+| F1 | `WA_SESSION_DIR` is ignored: the session is always `<repo>/auth/whatsapp`. An npm install would lose the session on every `update`. | `src/lib/waClient.js:158` | `connectToWhatsApp({ sessionDir })` uses `paths.waSession()` (A3) |
+| F2 | `temp/` uses `process.cwd()`, and `credentials/` + `temp/` use `__dirname`. Under PM2/systemd the cwd differs, and npm installs must not write into the package folder. | `src/handlers/adapters/waMediaAdapter.js:24`, `teleMediaAdapter.js:27`, `src/config/settings.js` | all paths come from `src/config/paths.js` (A1, A3) |
+| F3 | `supabaseClient.js` throws **at require time** when keys are missing, so the whole app (and any CLI command that touches a service) crashes. This breaks the AGENTS.md rule "missing Supabase must fall back gracefully". | `src/lib/supabaseClient.js` | lazy client: no throw on require, a clear error on first use (A4) |
+| F4 | Schema is incomplete: only 2 migrations exist. `finance`, `reminders`, `user_preferences`, `command_logs`, `api_quotas`, `ai_logs` exist only as SQL in the README (and use `uuid_generate_v4()`, which needs `uuid-ossp`). | `database/migration/`, README "Supabase Database Schema" | `00000000_base_schema.sql` + migration runner (C3) |
+| F5 | Platforms can't be chosen: `startWhatsAppBot()` is **always** called, so a Telegram-only instance loops on a WhatsApp QR. Telegram/Discord/Slack start whenever a token is present. | `src/index.js:261` | `config.platforms` decides what starts; no `config.json` = today's behaviour (A5) |
+| F6 | Node versions disagree: CI and Dockerfile use Node 20, `setup-vm.sh` installs Node 22. | `.github/workflows/ci.yml`, `Dockerfile` | Node 22 everywhere, `engines >= 22` (D10, D2, E1) |
+| F7 | Env names drift and `settings.js` is mostly dead: it reads `WEATHER_API_KEY`, `SUPABASE_ANON_KEY`, `MONITOR_URL`, while the code uses `OPENWEATHER_API_KEY`, `SUPABASE_SECRET_KEY`, `MONITOR_URLS`. The version is hard-coded `1.0.0`. `TELEGRAM_SESSION_DIR` is unused. | `src/config/settings.js`, `.env.example` | `settings.js` reads `package.json` version and `paths.js`; wizard/doctor use the names the code actually reads (A1, B2) |
+
+### 11.4 Target layout
+
+```
+bin/fuenzer-bot.js            #!/usr/bin/env node → require('../src/cli')
+install.sh                    curl installer (§11.7)
+src/cli/
+  index.js                    commander program; no args + no config + TTY → onboard
+  onboard.js                  @clack/prompts wizard, sections (§11.6)
+  doctor.js  checks.js        checks return { ok, detail, fix }; --quick skips network
+  db.js                       migrate | status | sql (uses src/db/migrate.js)
+  wa.js                       wa login (QR / pairing)
+  service.js                  service install|uninstall, status, logs, restart, stop, update
+  install-kind.js             cliPath(), installKind() → { root, git }, npx detection
+src/service/
+  index.js  pm2.js  systemd.js  run.js   (backend interface as in fuenzer-lab)
+src/config/
+  paths.js                    home dir, legacy detection, every path the app uses
+  store.js                    load/save .env (600) and config.json; env bridge
+  schema.js                   sections → env keys, required/optional, validators
+  settings.js                 (kept, cleaned: version from package.json, paths from paths.js)
+src/db/migrate.js             list files, schema_migrations, apply in a transaction
+database/migration/00000000_base_schema.sql
+tests/cli/*.test.js           node:test, no network
+```
+
+Rules for the code:
+- CLI modules **lazy-require** the bot (`src/index.js`, Baileys, discord.js, googleapis, …) so `--help`, `doctor --quick` and the wizard start fast under `npx`.
+- `src/index.js` keeps working when run directly (`node src/index.js`), because the live PM2 process runs it that way until migration (§11.9).
+- Commands stay in `src/commands/<category>/`; the CLI adds no chat commands. `isAdmin()` stays the admin check and keeps reading `ADMIN_*` from `process.env`.
+
+### 11.5 Config and secrets
+
+- **Load order** (first wins): real environment → `.env` (home dir, or `<app>/.env` in legacy mode) → `config.json` bridged into `process.env`. The bridge sets only keys that are still unset, so the existing code that reads `process.env.X` keeps working without changes.
+- **`.env` (secrets only, mode 600):** bot tokens, API keys, `SUPABASE_SECRET_KEY`, `DATABASE_URL`, `ENCRYPTION_KEY`, `AUTO_BROADCAST_RELEASE`, Google client secret. It is written atomically (temp file + rename, `chmod 600`), keys outside the wizard's sections are preserved, and values are quoted when needed.
+- **`config.json` (settings):** `platforms` (`whatsapp|telegram|discord|slack: boolean`), `service` (`pm2|systemd|null`), `port`, `defaultLanguage`, admin IDs per platform, `WA_PHONE_NUMBER`, `BOT_WA_LID`, `DISCORD_CLIENT_ID`, monitor channels, `MONITOR_URLS`/`MONITOR_INTERVAL`, `GEMMA_MODEL`, ElevenLabs voice/model IDs, RPM limits.
+- **Relative paths** in `WA_SESSION_DIR` resolve against the home dir (new layout) or the app dir (legacy mode).
+- **Never** print or log a secret value. Unit files and PM2 args contain no secrets: the bot reads `.env` itself. `doctor` prints only "set / not set" and the API's answer (such as the bot username).
+- `ENCRYPTION_KEY` is generated (32 random bytes, hex) only if missing, and **never overwritten** (that would make the encrypted `chat_buffer`/finance data unreadable). The wizard warns about this.
+- `AUTO_BROADCAST_RELEASE`: paste it, or generate one. If generated, show it once with the hint to store it as the GitHub secret of the same name.
+
+### 11.6 Commands in detail
+
+**`onboard`**: sections, each re-runnable with `--section <name>`. Enter keeps a saved value; secrets use masked input.
+1. `platforms`: multiselect WhatsApp / Telegram / Discord / Slack.
+2. `whatsapp`: phone number, admin numbers, then login (QR or pairing code, D8).
+3. `telegram`: token (checked with `getMe`, which also fills `TELEGRAM_BOT_USERNAME`), admin IDs.
+4. `discord`: token (`GET /users/@me`), client ID, monitor channels, admin IDs.
+5. `slack`: bot token (`auth.test`), app token (`xapp-`), signing secret, monitor channels, admin IDs.
+6. `database`: `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, optional `DATABASE_URL` (hint: use the Supabase **Session pooler** URI, which works over IPv4), then offer `db migrate`. Without `DATABASE_URL`, point to `fuenzer-bot db sql`.
+7. `security`: `ENCRYPTION_KEY` (generate if missing), `AUTO_BROADCAST_RELEASE`.
+8. `ai`: `OPENROUTER_API_KEY` (checked with `GET /api/v1/key`), `GEMINI_API_KEY`, `GEMMA_MODEL` (all optional).
+9. `extras` (optional, grouped): ElevenLabs, Browserbase, Google/GAS, converters (remove.bg, HCTI, CloudConvert), OpenWeather, finance API, server monitor.
+10. End: run `doctor --quick`, then offer `service install` (PM2 default, D3).
+
+**`doctor [--quick]`**: one `✔`/`✖`/`!` line per check, and a fix line under each failure; exit code 1 if any required check fails.
+- Always: Node ≥ 22, ffmpeg on PATH (fix: `sudo apt-get install -y ffmpeg` or `install.sh --provision`), `.env` exists with mode 600, required keys per enabled platform, WhatsApp session folder (exists, `creds.json` registered), `PORT` free (or held by our own service), install kind (warn when running from the npx cache).
+- Network (skipped by `--quick`): Telegram `getMe`, Discord `/users/@me`, Slack `auth.test`, Supabase reachability + each table (`select … head`), OpenRouter `/key`. Paid or slow calls (ElevenLabs TTS, Browserbase sessions) are never made; only "key set" is reported.
+
+**`start`**: refuses if the service is already running (PM2 `fuenzerbot` online, systemd active) or a PID lock in the home dir is held; then loads config and requires `src/index.js`.
+
+**`wa login [--pairing]`**: refuses while the bot is running; connects with the session dir; QR in the terminal or an 8-character pairing code; exits once `connection === 'open'` and the creds are saved. `connectToWhatsApp` gets an options object (`sessionDir`, `mode`, `phoneNumber`, `onQr`, `onPairingCode`); the runtime path in `src/index.js` keeps its reconnect logic unchanged (see the AGENTS.md pitfalls).
+
+**`db migrate [--baseline] | status | sql`**: files in `database/migration/` in name order; each file in its own transaction; recorded in `schema_migrations(name text primary key, applied_at timestamptz)`. `--baseline` records all files as applied without running them (for a database created by hand). `00000000_base_schema.sql` is idempotent: `CREATE TABLE IF NOT EXISTS`, `gen_random_uuid()`, `ENABLE ROW LEVEL SECURITY`, and seeds `api_quotas` with `INSERT … ON CONFLICT DO NOTHING` (no `UPDATE` that would reset live limits).
+
+**Service (`service install|uninstall`, `status`, `logs`, `restart`, `stop`)**: the same backend interface as fuenzer-lab (`unavailable`, `install`, `status`, `logs`, `restart`, `stop`, `uninstall`).
+- PM2: `pm2 start <cliPath> --name fuenzerbot --interpreter <node> --kill-timeout 15000 --restart-delay 3000 --time -- start`, then `pm2 save` and, with boot, `pm2 startup` (sudo).
+- systemd: `/etc/systemd/system/fuenzer-bot.service` with `User`, `Environment=HOME`, `FUENZER_BOT_HOME` if set, `WorkingDirectory=<home dir>`, `ExecStart=<node> <cliPath> start`, `Restart=always`, no secrets.
+- `cliPath` is always the permanent install (global npm or git checkout), **never the npx cache** (`/_npx/` → error with "run `npm i -g fuenzer-bot` first").
+- Switching backend uninstalls the previous one first; installing refuses when the other backend still runs the bot.
+- **Legacy detection:** with no `service` in `config.json`, `status`/`restart`/`update` look for a PM2 process named `fuenzerbot` (the one started today with `pm2 start src/index.js`) and act on it.
+
+**`update [--no-restart] [--hard]`**
+- Git checkout: `git pull --ff-only` (refuses if the tree is dirty, unless `--hard`, which does `git fetch` + `git reset --hard origin/<branch>` like today's deploy; `.env`, `auth/`, `credentials/` are git-ignored and untouched), then `npm ci --omit=dev --no-audit --no-fund`, then restart.
+- npm install: `npm i -g fuenzer-bot@latest`, then restart.
+- Prints `old → new` version.
+
+### 11.7 Installer (`install.sh`)
+
+Based on fuenzer-lab's installer. Flags: `--version <x.y.z>`, `--skip-onboard`, `--allow-root`, `--uninstall`, `--provision`.
+- Linux and macOS (`--provision` is Linux/apt only). Refuses root without `--allow-root`.
+- Node ≥ 22 or install Node 22 with fnm (no sudo); global npm prefix falls back to `~/.local`.
+- `npm install -g fuenzer-bot@<version>`, then `fuenzer-bot onboard </dev/tty` (curl-pipe safe).
+- `--uninstall`: `fuenzer-bot service uninstall`, `npm rm -g fuenzer-bot`; keeps `~/.fuenzer-bot` and says so (WhatsApp session, keys).
+- `--provision`: swap 4 GB if none, `apt-get update`, `apt-get install -y git curl unzip build-essential ffmpeg ca-certificates`, UFW allow SSH + `PORT` if UFW exists. No `apt upgrade` without asking (it can restart services).
+
+### 11.8 CI, release and docs
+
+- **`ci.yml`:** keep the sensitive-file guard and Gitleaks. Then a `check` job on Node 22: `npm ci`, `npm test`, `node --check` on all JS, `node bin/fuenzer-bot.js --help`, `bash -n install.sh`, `npm pack --dry-run`. Then a `deploy` job (main only, after `check`, `concurrency: deploy-vm`), using today's secrets **`HOST`, `USERNAME`, `SSH_KEY`** (optional `APP_DIR`, default `~/fuenzer-bot`), runs over `bash -l`:
+  ```bash
+  cd "$APP_DIR"
+  [ -f bin/fuenzer-bot.js ] || { git fetch origin && git reset --hard origin/main; }   # first deploy only
+  node bin/fuenzer-bot.js update --hard
+  sleep 10; node bin/fuenzer-bot.js status | grep -q running || { node bin/fuenzer-bot.js logs -n 40; exit 1; }
+  ```
+  `deploy.yml` is removed (merged into `ci.yml`, so a deploy only happens after green checks). `ci.yml` also gets `workflow_call` for the release.
+- **`auto-release.yml`:** trigger `v*.*.*`; check that the tag equals the `package.json` version; run CI; `npm publish --provenance --access public` (secret `NPM_TOKEN`, skipped with a warning when missing); GitHub Release with notes from `.github/changelog-config.json`; keep the `/webhook-release` broadcast (`VM_IP`, `AUTO_BROADCAST_RELEASE`).
+- **`package.json`:** name `fuenzer-bot`, version `1.3.0`, `bin`, `files` (`bin`, `src`, `database`, `install.sh`, `.env.example`), `engines`, `author`, `repository`, `homepage`, `bugs`, `keywords`. New deps: `commander`, `@clack/prompts`, `picocolors`, `pg`. Check `npm pack --dry-run`: no `tests/`, `docs/`, `assets/`, `.env`, `auth/`.
+- **Docs:** README.md + README.id.md Quick start (curl / npx / npm), the command table, and the new config location, replacing the "VM Deployment Tutorial" and "Updating Local Code" parts; new `docs/DEPLOY.md` (server setup, service, migration from the old layout, GitHub secrets); new `docs/RELEASING.md` (version bump, tag, `NPM_TOKEN`); update `docs/CICD.md`; `docs/ARCHITECTURE.md` gets a "Service & CLI" section; `AGENTS.md` gets the new layout, commands and data paths; `.env.example` lists the keys the code really reads.
+
+### 11.9 Migrating the live server (maintainer runs it; the agent only prepares the commands)
+
+The agent **must post the exact commands and wait for approval** before anything touches the live server (PM2 process, `.env`, WhatsApp session). Outline:
+
+1. Merge the PR → CI deploys → the old PM2 process `fuenzerbot` restarts in **legacy mode** (still `./.env`, `./auth`). Nothing to do by hand.
+2. Check: `cd ~/fuenzer-bot && node bin/fuenzer-bot.js doctor --quick`.
+3. Make the CLI global from the checkout: `npm link` (or `npm i -g .`).
+4. Stop, copy (don't move: the old folders stay as a backup), switch:
+   ```bash
+   pm2 stop fuenzerbot
+   mkdir -p ~/.fuenzer-bot && chmod 700 ~/.fuenzer-bot
+   cp -a ~/fuenzer-bot/auth ~/fuenzer-bot/credentials ~/.fuenzer-bot/ 2>/dev/null || true
+   install -m 600 ~/fuenzer-bot/.env ~/.fuenzer-bot/.env
+   fuenzer-bot db status            # then, if the tables already exist: fuenzer-bot db migrate --baseline
+   fuenzer-bot service install --pm2
+   fuenzer-bot doctor && fuenzer-bot logs -n 50
+   ```
+   The WhatsApp session survives because its files are copied while the only socket is stopped. If `WA_SESSION_DIR` in `.env` points to the old absolute path, update it first.
+5. Rollback: `pm2 delete fuenzerbot && mv ~/.fuenzer-bot ~/.fuenzer-bot.off && cd ~/fuenzer-bot && pm2 start src/index.js --name fuenzerbot`.
+
+### 11.10 Landing page (after Phases 9 to 12)
+
+`site/` in this repo, a static page for `bot.fuenzer.web.id` with Quick start, features and a link to the docs. The build copies `install.sh` from the repo root to `site/install.sh`, so the served script always matches `main`. Hosting (Cloudflare Pages, Vercel, …) and DNS are to be decided then. `site/**` goes into the CI `paths-ignore`, so a site-only change does not deploy the bot.
+
+### 11.11 Tests (no network, no tokens)
+
+`node --test tests/cli/` is appended to `npm test`, and each test sets `FUENZER_BOT_HOME` to a temp dir.
+- `.env` writer: mode 600, quoting (`#`, spaces, quotes, newlines), unknown keys preserved, atomic write.
+- Config: load order, env bridge does not override, legacy detection, relative `WA_SESSION_DIR` resolution, `ENCRYPTION_KEY` never overwritten.
+- Service: systemd unit text and PM2 args (contain no secret values, point at `cliPath`, never at `/_npx/`).
+- Install kind: git vs npm vs npx detection.
+- Migrations: file ordering, pending computation, baseline (with a fake client).
+- Doctor: check formatting and the `--quick` filter (fake checks).
+- Existing tests keep passing.
+
+### 11.12 Roadmap
+
+- [ ] **Phase 9: Config & runtime foundation** (no behaviour change for the live bot)
+  - [ ] A1 `src/config/paths.js` + legacy detection; `settings.js` cleanup (F2, F7)
+  - [ ] A2 `src/config/store.js` + `schema.js`: `.env` read/write (600), `config.json`, env bridge
+  - [ ] A3 `waClient.js` takes `sessionDir` (F1); media adapters use `paths.temp()` (F2)
+  - [ ] A4 lazy Supabase client (F3)
+  - [ ] A5 `config.platforms` gates each platform in `src/index.js` (F5)
+  - [ ] A6 tests for A1 to A5
+- [ ] **Phase 10: CLI & service**
+  - [ ] B1 `package.json` (D1, D10), `bin/fuenzer-bot.js`, `src/cli/index.js`
+  - [ ] B2 `onboard` with sections; `wa login` (QR + pairing, D8)
+  - [ ] B3 `doctor` + `--quick`
+  - [ ] B4 `src/service/` (PM2 default, systemd), `status`/`logs`/`restart`/`stop`/`start`, single-instance guard, legacy PM2 detection
+  - [ ] B5 `update` (git / npm, `--hard`)
+  - [ ] B6 tests
+- [ ] **Phase 11: Database & installer**
+  - [ ] C1 `00000000_base_schema.sql` (F4)
+  - [ ] C2 `src/db/migrate.js` + `db migrate|status|sql`, wired into the wizard
+  - [ ] C3 `install.sh` (+ `--provision`), `scripts/setup-vm.sh` wrapper
+  - [ ] C4 Dockerfile + docker-compose (D9)
+- [ ] **Phase 12: CI, release, docs**
+  - [ ] E1 `ci.yml` (check + deploy via `update`), remove `deploy.yml`, Node 22 (F6)
+  - [ ] E2 `auto-release.yml` (npm publish, tag check)
+  - [ ] E3 README.md, README.id.md, `docs/DEPLOY.md`, `docs/RELEASING.md`, `docs/CICD.md`, `docs/ARCHITECTURE.md`, `AGENTS.md`, `.env.example`
+  - [ ] E4 open the PR (only when the maintainer asks), then prepare the §11.9 commands
+- [ ] **Phase 13: Landing page** `site/` for `bot.fuenzer.web.id` (§11.10)
+
+### 11.13 Rules for the agent continuing this work
+
+- Reply to the maintainer in **Bahasa Indonesia**; code and docs in English (except `README.id.md`).
+- Work on `feat/cli-installer`. **Never push to `main`** without asking: it deploys to the live bot. Open a PR only when asked.
+- Commit as the maintainer, Conventional Commits (`type(scope): summary`), **no** `Co-Authored-By` or session links.
+- Never ask for tokens in chat; never write secrets to the repo, logs, unit files or test fixtures. `.env`, `auth/`, `credentials/` are read-only for agents (AGENTS.md).
+- Before any change on the live server, post the exact commands and wait.
+- Keep `npm test` green after every phase; tests make no network calls.
+
+### 11.14 Open questions (ask when reached)
+
+- Landing page hosting and DNS for `bot.fuenzer.web.id` (Phase 13).
+- Whether `NPM_TOKEN` is set in the repo secrets before tagging `v1.3.0`.
