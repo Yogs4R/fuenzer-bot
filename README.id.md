@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/Yogs4R/fuenzer-bot/releases"><img src="https://img.shields.io/github/v/release/Yogs4R/fuenzer-bot?style=flat-square&color=blue" alt="Release" /></a>
   <a href="https://github.com/Yogs4R/fuenzer-bot/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Yogs4R/fuenzer-bot/ci.yml?style=flat-square&label=CI" alt="CI Status" /></a>
-  <img src="https://img.shields.io/badge/Node.js-20_LTS-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js" />
+  <img src="https://img.shields.io/badge/Node.js-22-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js" />
   <img src="https://img.shields.io/badge/WhatsApp-Baileys-25D366?style=flat-square&logo=whatsapp&logoColor=white" alt="WhatsApp" />
   <img src="https://img.shields.io/badge/Telegram-Telegraf-2CA5E0?style=flat-square&logo=telegram&logoColor=white" alt="Telegram" />
   <img src="https://img.shields.io/badge/Discord-discord.js-5865F2?style=flat-square&logo=discord&logoColor=white" alt="Discord" />
@@ -88,15 +88,10 @@
 - [Tabel Referensi Command](#tabel-referensi-command)
   - [Tabel Command Admin](#tabel-command-admin)
 - [Installation](#installation)
+  - [Daftar Command CLI](#daftar-command-cli)
 - [Configuration](#configuration)
-- [Tutorial Deploy di VM (Dari Nol Sampai PM2 Start)](#tutorial-deploy-di-vm-dari-nol-sampai-pm2-start)
+  - [Database (Supabase)](#database-supabase)
 - [CI/CD dan Auto Release](#cicd-dan-auto-release)
-  - [A. Setup Secrets Repo & Variables GitHub](#a-setup-secrets-repo--variables-github)
-  - [B. Setup Firewall untuk Auto Broadcast Webhook](#b-setup-firewall-untuk-auto-broadcast-webhook)
-  - [C. Ringkasan Workflow & Trigger Rilis](#c-ringkasan-workflow--trigger-rilis)
-  - [D. Panduan Lengkap CI/CD & Troubleshooting](#d-panduan-lengkap-cicd--troubleshooting)
-- [Skema Database Supabase](#skema-database-supabase)
-- [Cara Update Kode Lokal Tanpa Kehilangan Perubahan](#cara-update-kode-lokal-tanpa-kehilangan-perubahan)
 - [Tutorial Integrasi Google Sheets (Customer Service)](#tutorial-integrasi-google-sheets-customer-service)
 
 ## Features
@@ -295,292 +290,85 @@ Sistem tiket sederhana untuk menerima pertanyaan dan masukan pengguna:
 
 ## Installation
 
-1. Clone repositori
+Kebutuhan: Linux (atau macOS untuk uji coba), Node.js 22.12 atau lebih baru, `git` dan `ffmpeg`. Installer akan memasang Node 22 jika belum ada. Siapkan juga nomor WhatsApp cadangan untuk bot, serta key dari layanan yang ingin dipakai (Supabase, OpenRouter, Telegram, …).
+
+Pilih salah satu:
+
 ```bash
-git clone https://github.com/Yogs4R/fuenzer-bot.git
-cd yoga-bot
+# 1. Installer (direkomendasikan): Node 22 bila perlu, PM2, fuenzer-bot, lalu wizard setup
+curl -fsSL https://bot.fuenzer.web.id/install.sh | bash
+
+# VM Ubuntu/Debian baru: sekaligus swap, git, ffmpeg, build tools dan aturan firewall (memakai sudo)
+curl -fsSL https://bot.fuenzer.web.id/install.sh | bash -s -- --provision
+
+# 2. npm
+npm install -g fuenzer-bot && fuenzer-bot onboard
+
+# 3. Coba tanpa install
+npx fuenzer-bot
+
+# 4. Docker
+git clone https://github.com/Yogs4R/fuenzer-bot.git && cd fuenzer-bot
+docker compose run --rm fuenzerbot onboard
+docker compose up -d
 ```
 
-2. Instal dependensi
-```bash
-npm install
-```
+Wizard `onboard` menanyakan nama pemilik, platform, key dan admin, mengecek setiap key ke layanannya, menautkan WhatsApp (kode QR atau kode pairing), menyiapkan database, lalu memasang service latar belakang (PM2 secara default, atau systemd). Untuk mengulang satu bagian saja: `fuenzer-bot onboard --section <nama>`.
 
-3. Konfigurasi kredensial
-Salin file `.env.example` menjadi `.env` lalu sesuaikan dengan kunci API dan token Anda (Supabase, Telegram, OpenRouter, CloudConvert, RemoveBg).
+Panduan server lengkap (lokasi data, update, Docker, memindahkan instalasi lama, troubleshooting) ada di [docs/DEPLOY.md](docs/DEPLOY.md) (bahasa Inggris).
 
-4. Jalankan aplikasi
-```bash
-npm start
-```
+### Daftar Command CLI
+
+| Command | Fungsi |
+| :--- | :--- |
+| `fuenzer-bot onboard [--section x]` | Wizard setup |
+| `fuenzer-bot doctor [--quick]` | Cek konfigurasi, key, sesi WhatsApp, ffmpeg, port dan database |
+| `fuenzer-bot start` | Jalankan di foreground (yang dijalankan oleh service) |
+| `fuenzer-bot status` | Versi, folder data, platform, status service |
+| `fuenzer-bot logs [-f] [-n 100]` | Log service |
+| `fuenzer-bot restart` / `stop` | Kendalikan service |
+| `fuenzer-bot update [--hard]` | Update kode lalu restart |
+| `fuenzer-bot service install [--pm2\|--systemd]` / `uninstall` | Service latar belakang |
+| `fuenzer-bot wa login [--pairing] [--reset]` | Tautkan WhatsApp |
+| `fuenzer-bot db migrate [--baseline] [--dry-run]` / `status` / `sql` | Skema database |
 
 ## Configuration
 
-File `.env` berisi seluruh konfigurasi penting. Pastikan Anda menyalin `.env.example` menjadi `.env` dan mengisi nilainya dengan benar (tanpa kutip tambahan).
+Pengaturan disimpan di `~/.fuenzer-bot` (bisa diganti dengan `FUENZER_BOT_HOME`):
 
-**Penjelasan Konfigurasi Kunci:**
-- **WhatsApp**: `WA_SESSION_DIR` (Folder data auth), `WA_PHONE_NUMBER` (Nomor bot), `BOT_WA_LID` (ID LID khusus bot bila diperlukan).
-- **Telegram**: `TELEGRAM_BOT_TOKEN` dan `TELEGRAM_BOT_USERNAME` (Dari BotFather), serta `TELEGRAM_SESSION_DIR` (Folder session).
-- **Discord**: `DISCORD_BOT_TOKEN`, `DISCORD_CLIENT_ID`, `DISCORD_MONITOR_CHANNELS` (Daftar ID channel yang dipantau untuk buffer grup, dipisahkan koma), serta `ADMIN_DISCORD_IDS` (Daftar ID User admin Discord).
-- **Slack**: `SLACK_BOT_TOKEN`, `SLACK_APP_TOKEN` (App-level token untuk Socket Mode `xapp-...`), `SLACK_SIGNING_SECRET`, `SLACK_MONITOR_CHANNELS` (Daftar ID channel yang dipantau untuk buffer grup, dipisahkan koma), serta `ADMIN_SLACK_IDS` (Daftar ID User admin Slack).
-- **Database (Supabase)**: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (Role anon), `SUPABASE_SECRET_KEY` (Service role untuk bypass RLS bot admin).
-- **API AI**: `GEMINI_API_KEY` atau `OPENROUTER_API_KEY` (dengan opsi `GEMMA_MODEL` untuk model default summarizer, default: `google/gemma-4-26b-a4b-it`).
-- **Internasionalisasi (i18n)**: `DEFAULT_LANGUAGE` (Bahasa default bot, `en` untuk Inggris atau `id` untuk Indonesia).
-- **Partner API (Audio & Suara - ElevenLabs)**: `ELEVENLABS_API_KEY` untuk sintesis voice note briefing audio, dengan opsi tambahan `ELEVENLABS_VOICE_ID` (default: Rachel `21m00Tcm4TlvDq8ikWAM`) dan `ELEVENLABS_MODEL_ID` (default: `eleven_multilingual_v2`).
-- **Partner API (Cloud Browser Automation - Browserbase)**: `BROWSERBASE_API_KEY` dan `BROWSERBASE_PROJECT_ID` untuk eksekusi cloud browser anti-bot/CAPTCHA bypass, pengambilan screenshot, serta tautan live debug inspector.
-- **API Lainnya**: `OPENWEATHER_API_KEY` untuk info cuaca, `REMOVEBG_API_KEY`, `CLOUDCONVERT_API_KEY`, *HCTI* (ss web), dan `GAS_WEBAPP_URL` untuk layanan Google Sheets feedback.
-- **Keamanan & Privasi Data (AES-256-GCM)**: `ENCRYPTION_KEY` (Kunci rahasia 32-byte untuk enkripsi percakapan grup). Generate kunci hex 64-karakter (32 byte) dengan perintah:
-  ```bash
-  node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-  ```
-- **Monitoring**: `MONITOR_URLS` (Web yang dicek oleh bot) dan `MONITOR_INTERVAL` (Jeda cek, misalnya 300000ms = 5 menit).
+| Path | Isi |
+| :--- | :--- |
+| `.env` | Secret dan key (mode 600), ditulis oleh wizard |
+| `config.json` | Platform, jenis service dan pengaturan lain |
+| `auth/whatsapp/` | Sesi WhatsApp |
+| `credentials/`, `temp/` | File service account, media sementara |
 
-*Catatan: Cron job laporan kesehatan server berjalan setiap pagi (06:00, zona waktu server) dan hanya mengirim pesan saat ada website monitor yang down. Jika semua website normal, pesan tidak akan dikirim.*
+Sebaiknya gunakan wizard daripada mengedit `.env` secara manual. [`.env.example`](.env.example) berisi semua key yang dibaca bot, dikelompokkan seperti bagian wizard, beserta keterangan singkat. Beberapa yang penting:
 
----
+- `BOT_OWNER_NAME`: nama Anda, dipakai asisten AI saat menyebut pemiliknya.
+- `DEFAULT_LANGUAGE`: `en` (default) atau `id` untuk pengguna baru; tiap pengguna bisa mengganti dengan `/lang`.
+- `ENCRYPTION_KEY`: key hex 64 karakter untuk mengenkripsi chat grup di database (AES-256-GCM). Wizard bisa membuatkannya, atau jalankan `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+- `MONITOR_URLS`: website yang dipantau server monitor. Laporan kesehatan berjalan setiap pagi (06:00 waktu server) dan hanya mengirim pesan jika ada website yang down.
 
-## Tutorial Deploy di VM (Dari Nol Sampai PM2 Start)
+### Database (Supabase)
 
-Panduan ini telah diuji pada Ubuntu 22.04 / 24.04 LTS dan Debian 12.
-
-### Opsi 1: Setup Otomatis 1-Baris (Direkomendasikan)
-Jalankan script otomasi provision kami langsung di terminal VM Anda untuk menginstal Node.js 20 LTS, `ffmpeg`, `build-essential`, `pm2`, dan konfigurasi firewall UFW secara otomatis:
+Buat project Supabase, lalu berikan ke wizard URL project, secret key dan `DATABASE_URL` (Supabase → Connect → **Session pooler**). Wizard akan membuat tabelnya. Perubahan skema berikutnya diterapkan dengan:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Yogs4R/fuenzer-bot/main/scripts/setup-vm.sh | bash
+fuenzer-bot db status     # migrasi mana yang sudah diterapkan
+fuenzer-bot db migrate    # terapkan migrasi baru
+fuenzer-bot db sql        # atau cetak SQL-nya untuk ditempel di SQL editor Supabase
 ```
 
-Setelah script selesai, Anda cukup menjalankan bot dengan langkah berikut:
-```bash
-# 1. Clone repository
-git clone https://github.com/Yogs4R/fuenzer-bot.git ~/fuenzer-bot
-cd ~/fuenzer-bot
-
-# 2. Install dependensi & siapkan file .env
-npm install
-cp .env.example .env
-nano .env
-
-# 3. Jalankan dan simpan proses dengan PM2
-pm2 start src/index.js --name fuenzerbot
-pm2 save
-pm2 startup
-```
-
-<details>
-<summary><b>Opsi 2: Instalasi Manual Step-by-Step</b></summary>
-
-1. **Masuk ke VM via SSH:**
-   ```bash
-   ssh username@ip-vm
-   ```
-2. **Install dependensi sistem & ffmpeg:**
-   ```bash
-   sudo apt update && sudo apt upgrade -y
-   sudo apt install -y git curl build-essential ffmpeg ca-certificates
-   ```
-3. **Install Node.js 20 LTS & PM2:**
-   ```bash
-   curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
-   sudo apt install -y nodejs
-   sudo npm install -g pm2
-   ```
-4. **Konfigurasi Firewall UFW (Buka SSH & Webhook 3000):**
-   ```bash
-   sudo ufw allow ssh
-   sudo ufw allow 3000/tcp
-   sudo ufw reload
-   ```
-5. **Clone, Konfigurasi & Jalankan:**
-   ```bash
-   git clone https://github.com/Yogs4R/fuenzer-bot.git
-   cd fuenzer-bot
-   npm install
-   cp .env.example .env
-   nano .env
-   pm2 start src/index.js --name fuenzerbot
-   pm2 save
-   pm2 startup
-   ```
-</details>
-
-### Command Operasional PM2:
-```bash
-pm2 status                  # Cek status bot & penggunaan memori
-pm2 logs fuenzerbot --lines 100 # Lihat log live bot
-pm2 restart fuenzerbot      # Restart bot
-pm2 stop fuenzerbot         # Hentikan bot
-```
-
----
+`db migrate` menolak mengubah database yang tabelnya tidak terlihat seperti milik fuenzer-bot. Jika sebelumnya Anda membuat tabel secara manual, `fuenzer-bot db migrate --baseline` mencatatnya tanpa menjalankan SQL apa pun.
 
 ## CI/CD dan Auto Release
 
-Repositori ini telah dilengkapi dengan automasi workflow GitHub Actions untuk pengujian CI, auto-deploy ke VM via SSH, pembuatan rilis GitHub otomatis, dan broadcast notifikasi rilis secara real-time ke pengguna WhatsApp & Telegram.
+- **Setiap push** menjalankan [`ci.yml`](.github/workflows/ci.yml): penjaga file sensitif, pemindaian secret, cek sintaks, test (dengan PostgreSQL), smoke test CLI, cek installer dan build Docker.
+- **Push ke `main`:** jika semua cek lolos, job `deploy` masuk ke server via SSH dan menjalankan `fuenzer-bot update --hard`, lalu memastikan bot berjalan.
+- **Tag `v*.*.*`:** [`auto-release.yml`](.github/workflows/auto-release.yml) memublikasikan paket ke npm, membuat GitHub Release dengan catatan dari prefix commit, dan meminta bot menyiarkan changelog ke admin lewat `POST /webhook-release`.
 
-### A. Setup Secrets Repo & Variables GitHub
-Agar CI/CD dapat bekerja dan fitur auto broadcast release berjalan, buat repository secrets di GitHub repo Anda (`Settings > Secrets and variables > Actions > New repository secret`):
-- `HOST`: IP VM Anda (digunakan untuk auto-deploy SSH).
-- `USERNAME`: Username remote akses VM Anda (contoh: `my_vm`).
-- `SSH_KEY`: Private SSH Key untuk autentikasi deploy otomatis dari GitHub ke VM Anda.
-- `VM_IP`: Alamat IP VM Anda (digunakan sebagai alamat target hit webhook auto-broadcast).
-- `AUTO_BROADCAST_RELEASE`: Password secret webhook yang harus sama dengan yang Anda tulis di dalam `.env` VM Anda.
-
-### B. Setup Firewall untuk Auto Broadcast Webhook
-Pastikan server (VM) telah membuka port TCP `3000` (atau PORT env server Anda) agar Webhook otomatis GitHub Actions bisa berkomunikasi. Pastikan juga akses SSH (`22`) tidak ditutup agar Anda tidak kehilangan akses.
-
-```bash
-sudo ufw allow ssh
-sudo ufw allow 3000/tcp
-sudo ufw reload
-sudo ufw status
-```
-
-### C. Ringkasan Workflow & Trigger Rilis
-1. **Pull Request & Commit (`ci.yml`):** Otomatis dipindai oleh Gitleaks untuk mencegah kebocoran secret, diverifikasi agar tidak ada file kredensial (`.env`, `auth/`, `credentials/`) yang ter-commit, dan divalidasi keabsahan sintaksis JavaScript-nya.
-2. **Push ke `main` (`deploy.yml`):** Otomatis menarik kode terbaru ke VM Anda via SSH dan me-restart proses PM2 (`fuenzerbot`).
-3. **Memicu Auto Release (`auto-release.yml`):**
-   Gunakan format commit konvensional (`feat:`, `fix:`, `refactor:`, `chore:`) lalu buat dan push tag versi:
-   ```bash
-   git tag v1.1.0
-   git push origin v1.1.0
-   ```
-   Pipeline akan otomatis merangkum changelog, membuat GitHub Release, dan memicu webhook bot untuk menyiarkan pesan rilis ke pengguna.
-
-### D. Panduan Lengkap CI/CD & Troubleshooting
-Untuk dokumentasi teknis mendalam—termasuk aturan `.github/changelog-config.json`, panduan smoke test pipeline, solusi error umum (`Empty CHANGELOG`, `401 Unauthorized`), hingga cara rollback tag jika salah versi—silakan baca panduan terpisah:
-👉 **[Panduan Lengkap CI/CD & Rilis (`docs/CICD.md`)](./docs/CICD.md)**
-
----
-
-## Skema Database Supabase
-
-Pastikan RLS (Row Level Security) menyala saat Anda membuat tabel-tabel di Supabase:
-
-```sql
--- command_logs table:
--- Menyimpan riwayat penggunaan command oleh user untuk keperluan statistik.
-CREATE TABLE command_logs (
-    id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
-    user_id TEXT NOT NULL,
-    platform TEXT NOT NULL,
-    command TEXT NOT NULL,
-    created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- user_preferences table:
--- Menyimpan preferensi pengguna, seperti model AI yang sedang aktif.
-CREATE TABLE user_preferences (
-    user_id TEXT PRIMARY KEY,
-    platform TEXT,
-    active_model TEXT DEFAULT 'openai/gpt-oss-120b',
-    language VARCHAR(5) DEFAULT 'en',
-    updated_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- ai_logs table:
--- Menyimpan log penggunaan AI, termasuk model yang dipakai dan jumlah token.
-CREATE TABLE ai_logs (
-    id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
-    user_id TEXT NOT NULL,
-    platform TEXT NOT NULL,
-    model TEXT NOT NULL,
-    prompt TEXT,
-    input_tokens INT,
-    output_tokens INT,
-    created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- api_quotas table:
--- Mengatur limit dan melacak penggunaan kuota API pihak ketiga (removebg, cloudconvert, dll).
-CREATE TABLE public.api_quotas (
-  service text not null,
-  usage integer null default 0,
-  updated_at timestamp with time zone null default now(),
-  "limit" integer null default 50,
-  constraint api_quotas_pkey primary key (service)
-) TABLESPACE pg_default;
-
--- Note: Untuk cloudconvert batas defaultnya diset berbeda
-UPDATE api_quotas SET "limit" = 10 WHERE service = 'cloudconvert';
-
--- finance table:
--- Menyimpan data catatan keuangan (pemasukan & pengeluaran) pengguna.
-CREATE TABLE public.finance (
-  id uuid not null default gen_random_uuid (),
-  user_id text null,
-  amount bigint null,
-  type text null,
-  description text null,
-  created_at timestamp with time zone null default now(),
-  platform text null,
-  updated_at timestamp with time zone null,
-  constraint finance_pkey primary key (id)
-) TABLESPACE pg_default;
-
--- reminders table:
--- Menyimpan catatan pengingat dan loop dari fitur reminder.
-CREATE TABLE reminders (
-  id TEXT PRIMARY KEY,
-  user_id TEXT NOT NULL,
-  message TEXT NOT NULL,
-  trigger_time BIGINT NOT NULL,
-  is_loop BOOLEAN DEFAULT FALSE,
-  loop_interval BIGINT
-);
-
--- chat_buffer table:
--- Menyimpan pesan grup terenkripsi AES-256-GCM secara efemeral untuk ringkasan AI pagi hari.
-CREATE TABLE chat_buffer (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    platform VARCHAR(30) NOT NULL,            -- 'whatsapp', 'telegram', 'discord', 'slack'
-    chat_id VARCHAR(100) NOT NULL,            -- Group / Room identifier
-    chat_name TEXT,                           -- Nama grup terenkripsi (AES-256-GCM)
-    sender_name TEXT,                         -- Nama pengirim terenkripsi (AES-256-GCM)
-    message_text TEXT NOT NULL,               -- Isi pesan terenkripsi (AES-256-GCM)
-    is_summarized BOOLEAN DEFAULT FALSE,
-    created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
-CREATE INDEX idx_chat_buffer_unsummarized 
-    ON chat_buffer(platform, chat_id, is_summarized, created_at);
-
-CREATE INDEX idx_chat_buffer_cleanup 
-    ON chat_buffer(is_summarized, created_at);
-
--- user_summarize_settings table:
--- Menyimpan preferensi jadwal pengiriman briefing pagi per user atau grup.
-CREATE TABLE user_summarize_settings (
-    user_id VARCHAR(100) PRIMARY KEY,
-    platform VARCHAR(30) NOT NULL,
-    is_active BOOLEAN DEFAULT TRUE,
-    schedule_time VARCHAR(5) DEFAULT '08:00',  -- Format 24 jam (HH:mm)
-    voice_note_enabled BOOLEAN DEFAULT TRUE,
-    language VARCHAR(5) DEFAULT 'en',          -- 'en' atau 'id'
-    last_run_at TIMESTAMPTZ
-);
-```
-
----
-
-## Cara Update Kode Lokal Tanpa Kehilangan Perubahan
-
-Jika Anda (atau kolaborator) telah memodifikasi kode secara lokal dan ingin mengambil update terbaru dari repositori tanpa menghilangkan modifikasi tersebut, gunakan kombinasi perintah git berikut:
-
-```bash
-# Opsi 1: Menggunakan Git Stash
-# 1. Simpan perubahan lokal Anda sementara
-git stash
-# 2. Ambil update terbaru dari repository
-git pull origin main
-# 3. Kembalikan perubahan lokal yang disimpan
-git stash pop
-
-# Opsi 2: Menggunakan Git Rebase Autostash (Satu baris)
-# Perintah ini secara otomatis menyimpan sementara (stash) perubahan Anda,
-# melakukan rebase terhadap commit terbaru, lalu mengembalikan (pop) modifikasi tersebut.
-git pull --rebase --autostash
-```
+Secret, setup firewall dan troubleshooting: [docs/CICD.md](docs/CICD.md). Cara membuat rilis: [docs/RELEASING.md](docs/RELEASING.md) (bahasa Inggris).
 
 ---
 
@@ -644,8 +432,5 @@ Fitur `/ask` dan `/feedback` membutuhkan URL Web App dari Google Apps Script (GA
 7. Klik **Terapkan (Deploy) > Deployment baru**.
 8. Pilih jenis **Aplikasi Web (Web App)**. Set "Akses" ke **Siapa saja (Anyone)**.
 9. Salin URL Web App yang dihasilkan (berakhiran `/exec`).
-10. Buka file `.env` dan tambahkan variabel environment berikut lalu restart bot:
-   ```env
-   GAS_WEBAPP_URL="URL_WEBAPP_ANDA_DISINI"
-   ```
+10. Di server, jalankan `fuenzer-bot onboard --section extras`, pilih **Google Apps Script** dan tempel URL-nya, lalu `fuenzer-bot restart`. (Disimpan sebagai `GAS_WEBAPP_URL` di `~/.fuenzer-bot/.env`.)
 

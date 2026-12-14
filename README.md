@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/Yogs4R/fuenzer-bot/releases"><img src="https://img.shields.io/github/v/release/Yogs4R/fuenzer-bot?style=flat-square&color=blue" alt="Release" /></a>
   <a href="https://github.com/Yogs4R/fuenzer-bot/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Yogs4R/fuenzer-bot/ci.yml?style=flat-square&label=CI" alt="CI Status" /></a>
-  <img src="https://img.shields.io/badge/Node.js-20_LTS-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js" />
+  <img src="https://img.shields.io/badge/Node.js-22-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js" />
   <img src="https://img.shields.io/badge/WhatsApp-Baileys-25D366?style=flat-square&logo=whatsapp&logoColor=white" alt="WhatsApp" />
   <img src="https://img.shields.io/badge/Telegram-Telegraf-2CA5E0?style=flat-square&logo=telegram&logoColor=white" alt="Telegram" />
   <img src="https://img.shields.io/badge/Discord-discord.js-5865F2?style=flat-square&logo=discord&logoColor=white" alt="Discord" />
@@ -88,15 +88,10 @@
 - [Command Reference Table](#command-reference-table)
   - [Admin Commands Table](#admin-commands-table)
 - [Installation](#installation)
+  - [Commands](#commands)
 - [Configuration](#configuration)
-- [VM Deployment Tutorial (From Scratch to PM2 Start)](#vm-deployment-tutorial-from-scratch-to-pm2-start)
+  - [Database (Supabase)](#database-supabase)
 - [CI/CD and Auto Release](#cicd-and-auto-release)
-  - [A. Setup Repository Secrets & Variables](#a-setup-repository-secrets--variables)
-  - [B. Setup Firewall for Auto Broadcast Webhook](#b-setup-firewall-for-auto-broadcast-webhook)
-  - [C. Workflow Overview & Triggering Releases](#c-workflow-overview--triggering-releases)
-  - [D. Detailed CI/CD & Troubleshooting Guide](#d-detailed-cicd--troubleshooting-guide)
-- [Supabase Database Schema](#supabase-database-schema)
-- [Updating Local Code (Without Losing Changes)](#updating-local-code-without-losing-changes)
 - [Google Sheets Integration Tutorial (Customer Service)](#google-sheets-integration-tutorial-customer-service)
 
 ## Features
@@ -295,292 +290,85 @@ Simple ticketing system to receive user questions and feedback:
 
 ## Installation
 
-1. Clone the repository
+Requirements: Linux (or macOS for testing), Node.js 22.12 or newer, `git` and `ffmpeg`. The installer sets up Node 22 for you when it is missing. A spare WhatsApp number for the bot, and the keys of the services you want to use (Supabase, OpenRouter, Telegram, …).
+
+Pick one:
+
 ```bash
-git clone https://github.com/Yogs4R/fuenzer-bot.git
-cd yoga-bot
+# 1. Installer (recommended): Node 22 if needed, PM2, fuenzer-bot, then the setup wizard
+curl -fsSL https://bot.fuenzer.web.id/install.sh | bash
+
+# Fresh Ubuntu/Debian VM: also swap, git, ffmpeg, build tools and firewall rules (uses sudo)
+curl -fsSL https://bot.fuenzer.web.id/install.sh | bash -s -- --provision
+
+# 2. npm
+npm install -g fuenzer-bot && fuenzer-bot onboard
+
+# 3. Try it without installing
+npx fuenzer-bot
+
+# 4. Docker
+git clone https://github.com/Yogs4R/fuenzer-bot.git && cd fuenzer-bot
+docker compose run --rm fuenzerbot onboard
+docker compose up -d
 ```
 
-2. Install dependencies
-```bash
-npm install
-```
+The `onboard` wizard asks for the owner name, platforms, keys and admins, checks each key against its service, links WhatsApp (QR code or pairing code), prepares the database and installs the background service (PM2 by default, or systemd). Run one part again later with `fuenzer-bot onboard --section <name>`.
 
-3. Configure credentials
-Copy the `.env.example` file to `.env` and adjust it with your API keys and tokens (Supabase, Telegram, OpenRouter, CloudConvert, RemoveBg).
+The full server guide (data layout, updating, Docker, moving an older install, troubleshooting) is in [docs/DEPLOY.md](docs/DEPLOY.md).
 
-4. Run the application
-```bash
-npm start
-```
+### Commands
+
+| Command | What it does |
+| :--- | :--- |
+| `fuenzer-bot onboard [--section x]` | Setup wizard |
+| `fuenzer-bot doctor [--quick]` | Check config, keys, WhatsApp session, ffmpeg, port and database |
+| `fuenzer-bot start` | Run in the foreground (what the service runs) |
+| `fuenzer-bot status` | Version, data folder, platforms, service state |
+| `fuenzer-bot logs [-f] [-n 100]` | Service logs |
+| `fuenzer-bot restart` / `stop` | Control the service |
+| `fuenzer-bot update [--hard]` | Update the code and restart |
+| `fuenzer-bot service install [--pm2\|--systemd]` / `uninstall` | Background service |
+| `fuenzer-bot wa login [--pairing] [--reset]` | Link WhatsApp |
+| `fuenzer-bot db migrate [--baseline] [--dry-run]` / `status` / `sql` | Database schema |
 
 ## Configuration
 
-The `.env` file contains all essential configuration strings. Copy `.env.example` to `.env` and fill the variables completely (without any extra quotes).
+Settings live in `~/.fuenzer-bot` (change it with `FUENZER_BOT_HOME`):
 
-**Key Configuration Explanations:**
-- **WhatsApp**: `WA_SESSION_DIR` (Auth data folder), `WA_PHONE_NUMBER` (Bot's phone number), `BOT_WA_LID` (Specific bot WhatsApp LID if needed).
-- **Telegram**: `TELEGRAM_BOT_TOKEN` and `TELEGRAM_BOT_USERNAME` (From BotFather), and `TELEGRAM_SESSION_DIR` (Session folder).
-- **Discord**: `DISCORD_BOT_TOKEN`, `DISCORD_CLIENT_ID`, `DISCORD_MONITOR_CHANNELS` (Comma-separated channel IDs for group chat buffering), and `ADMIN_DISCORD_IDS` (Comma-separated admin User IDs).
-- **Slack**: `SLACK_BOT_TOKEN`, `SLACK_APP_TOKEN` (App-level token for Socket Mode `xapp-...`), `SLACK_SIGNING_SECRET`, `SLACK_MONITOR_CHANNELS` (Comma-separated channel IDs for group chat buffering), and `ADMIN_SLACK_IDS` (Comma-separated admin User IDs).
-- **Database (Supabase)**: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (Anon public key), `SUPABASE_SECRET_KEY` (Service role to bypass RLS for admin).
-- **AI APIs**: `GEMINI_API_KEY` or `OPENROUTER_API_KEY` (with optional `GEMMA_MODEL` for default summarizer model, default: `google/gemma-4-26b-a4b-it`).
-- **Internationalization (i18n)**: `DEFAULT_LANGUAGE` (Default bot locale, `en` for English or `id` for Indonesian).
-- **Partner APIs (Speech & Audio - ElevenLabs)**: `ELEVENLABS_API_KEY` for text-to-speech voice note synthesis, with optional `ELEVENLABS_VOICE_ID` (default: Rachel `21m00Tcm4TlvDq8ikWAM`) and `ELEVENLABS_MODEL_ID` (default: `eleven_multilingual_v2`).
-- **Partner APIs (Cloud Browser Automation - Browserbase)**: `BROWSERBASE_API_KEY` and `BROWSERBASE_PROJECT_ID` for managed cloud browser execution, anti-bot/CAPTCHA bypass, screenshot rendering, and live debug inspector links.
-- **Other APIs**: `OPENWEATHER_API_KEY` for weather features, `REMOVEBG_API_KEY`, `CLOUDCONVERT_API_KEY`, *HCTI* (web screenshots), and `GAS_WEBAPP_URL` for Google Sheets feedback service.
-- **Security & Data Privacy (AES-256-GCM)**: `ENCRYPTION_KEY` (32-byte secret key used to encrypt group chats at rest). Generate a secure 64-character hex key (32 bytes) by running:
-  ```bash
-  node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-  ```
-- **Monitoring**: `MONITOR_URLS` (Websites monitored by the bot) and `MONITOR_INTERVAL` (Interval gap, e.g. 300000ms = 5 minutes).
+| Path | Content |
+| :--- | :--- |
+| `.env` | Secrets and keys (mode 600), written by the wizard |
+| `config.json` | Platforms, service type and other settings |
+| `auth/whatsapp/` | WhatsApp session |
+| `credentials/`, `temp/` | Service account files, temporary media |
 
-*Note: The cron job for server health reports runs every morning (06:00, server time) and sends a message only when one or more monitored websites are down. If all websites are healthy, no alert message is sent.*
+Prefer the wizard over editing `.env` by hand. [`.env.example`](.env.example) lists every key the bot reads, grouped like the wizard sections, with a short note on each. A few worth knowing:
 
----
+- `BOT_OWNER_NAME`: your name, used by the AI assistant when it talks about its owner.
+- `DEFAULT_LANGUAGE`: `en` (default) or `id` for new users; each user can switch with `/lang`.
+- `ENCRYPTION_KEY`: 64-character hex key that encrypts group chats at rest (AES-256-GCM). The wizard can generate it, or run `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+- `MONITOR_URLS`: websites checked by the server monitor. The health report runs every morning (06:00, server time) and sends a message only when a site is down.
 
-## VM Deployment Tutorial (From Scratch to PM2 Start)
+### Database (Supabase)
 
-This guide is tested on Ubuntu 22.04 / 24.04 LTS and Debian 12.
-
-### Option 1: Automated 1-Line Setup (Recommended)
-Run our automated provisioning script directly on your clean VM terminal to automatically install Node.js 20 LTS, `ffmpeg`, `build-essential`, `pm2`, and configure UFW firewall rules:
+Create a Supabase project, then give the wizard the project URL, the secret key and the `DATABASE_URL` (Supabase → Connect → **Session pooler**). The wizard creates the tables. Later schema changes are applied with:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Yogs4R/fuenzer-bot/main/scripts/setup-vm.sh | bash
+fuenzer-bot db status     # which migrations are applied
+fuenzer-bot db migrate    # apply new ones
+fuenzer-bot db sql        # print the SQL to paste into the Supabase SQL editor instead
 ```
 
-Once the script completes, simply launch the bot:
-```bash
-# 1. Clone repository
-git clone https://github.com/Yogs4R/fuenzer-bot.git ~/fuenzer-bot
-cd ~/fuenzer-bot
-
-# 2. Install dependencies & configure .env
-npm install
-cp .env.example .env
-nano .env
-
-# 3. Start & persist process with PM2
-pm2 start src/index.js --name fuenzerbot
-pm2 save
-pm2 startup
-```
-
-<details>
-<summary><b>Option 2: Manual Step-by-Step Installation</b></summary>
-
-1. **SSH into your VM:**
-   ```bash
-   ssh username@vm-ip
-   ```
-2. **Install system dependencies & ffmpeg:**
-   ```bash
-   sudo apt update && sudo apt upgrade -y
-   sudo apt install -y git curl build-essential ffmpeg ca-certificates
-   ```
-3. **Install Node.js 20 LTS & PM2:**
-   ```bash
-   curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
-   sudo apt install -y nodejs
-   sudo npm install -g pm2
-   ```
-4. **Configure UFW Firewall (SSH + Webhook 3000):**
-   ```bash
-   sudo ufw allow ssh
-   sudo ufw allow 3000/tcp
-   sudo ufw reload
-   ```
-5. **Clone, Configure & Start:**
-   ```bash
-   git clone https://github.com/Yogs4R/fuenzer-bot.git
-   cd fuenzer-bot
-   npm install
-   cp .env.example .env
-   nano .env
-   pm2 start src/index.js --name fuenzerbot
-   pm2 save
-   pm2 startup
-   ```
-</details>
-
-### Useful PM2 Commands:
-```bash
-pm2 status                  # Check bot status & memory usage
-pm2 logs fuenzerbot --lines 100 # View live bot logs
-pm2 restart fuenzerbot      # Restart bot process
-pm2 stop fuenzerbot         # Stop bot
-```
-
----
+`db migrate` refuses to touch a database whose tables do not look like fuenzer-bot's. If you created the tables by hand before, `fuenzer-bot db migrate --baseline` records them without running any SQL.
 
 ## CI/CD and Auto Release
 
-This repository uses automated workflows for CI testing, remote VM deployment, automated GitHub releases, and real-time broadcast announcements to WhatsApp & Telegram.
+- **Every push** runs [`ci.yml`](.github/workflows/ci.yml): sensitive-file guard, secret scanning, syntax checks, tests (with PostgreSQL), a CLI smoke test, the installer checks and a Docker build.
+- **Push to `main`:** when all checks pass, the `deploy` job connects to your server over SSH and runs `fuenzer-bot update --hard`, then checks that the bot is running.
+- **Tag `v*.*.*`:** [`auto-release.yml`](.github/workflows/auto-release.yml) publishes the package to npm, creates the GitHub Release with notes built from the commit prefixes, and asks the bot to broadcast the changelog to its admins through `POST /webhook-release`.
 
-### A. Setup Repository Secrets & Variables
-To enable CI/CD auto-deployment and the auto broadcast release feature, configure Secrets in your GitHub Repository (`Settings > Secrets and variables > Actions > New repository secret`):
-- `HOST`: Your VM IP address (used for SSH deploy, optional but recommended).
-- `USERNAME`: Your VM SSH username (e.g., `my_vm`).
-- `SSH_KEY`: Your private SSH key for accessing the VM automatically.
-- `VM_IP`: Your VM IP (used as the webhook URL target).
-- `AUTO_BROADCAST_RELEASE`: The secret password you set in the `.env` file of your VM for the webhook endpoint security.
-
-### B. Setup Firewall for Auto Broadcast Webhook
-The auto-broadcast webhook endpoint runs on port `3000` by default. You must open this port in your VM internal firewall securely so GitHub Actions can reach it. Make sure not to block your SSH access (`22`).
-
-```bash
-sudo ufw allow ssh
-sudo ufw allow 3000/tcp
-sudo ufw reload
-sudo ufw status
-```
-
-### C. Workflow Overview & Triggering Releases
-1. **Pull Requests & Commits (`ci.yml`):** Automatically scanned by Gitleaks for secrets, verified against forbidden credential files (`.env`, `auth/`, `credentials/`), and checked for JS syntax validity.
-2. **Push to `main` (`deploy.yml`):** Automatically pulls the latest code to your VM via SSH and restarts PM2 (`fuenzerbot`).
-3. **Triggering a Release (`auto-release.yml`):**
-   Follow conventional commits (`feat:`, `fix:`, `refactor:`, `chore:`) and push a semver version tag:
-   ```bash
-   git tag v1.1.0
-   git push origin v1.1.0
-   ```
-   This automatically generates formatted release notes, creates the GitHub Release, and POSTs a webhook to your bot to broadcast the *What's New* changelog directly to users.
-
-### D. Detailed CI/CD & Troubleshooting Guide
-For the complete technical breakdown—including `.github/changelog-config.json` rules, CI/CD smoke test commands, common errors (`Empty CHANGELOG`, `401 Unauthorized`), and tag rollback procedures—see the dedicated documentation:
-👉 **[Detailed CI/CD & Release Documentation (`docs/CICD.md`)](./docs/CICD.md)**
-
----
-
-## Supabase Database Schema
-
-Please make sure to have RLS (Row Level Security) enabled when creating these tables under your Supabase project.
-
-```sql
--- command_logs table:
--- Stores the command usage history by users for statistical purposes.
-CREATE TABLE command_logs (
-    id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
-    user_id TEXT NOT NULL,
-    platform TEXT NOT NULL,
-    command TEXT NOT NULL,
-    created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- user_preferences table:
--- Stores user preferences, such as their currently active AI model.
-CREATE TABLE user_preferences (
-    user_id TEXT PRIMARY KEY,
-    platform TEXT,
-    active_model TEXT DEFAULT 'openai/gpt-oss-120b',
-    language VARCHAR(5) DEFAULT 'en',
-    updated_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- ai_logs table:
--- Stores AI interaction logs, including the used model and token consumption.
-CREATE TABLE ai_logs (
-    id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
-    user_id TEXT NOT NULL,
-    platform TEXT NOT NULL,
-    model TEXT NOT NULL,
-    prompt TEXT,
-    input_tokens INT,
-    output_tokens INT,
-    created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- api_quotas table:
--- Manages limits and tracks the usage of third-party API quotas (removebg, cloudconvert, etc.).
-CREATE TABLE public.api_quotas (
-  service text not null,
-  usage integer null default 0,
-  updated_at timestamp with time zone null default now(),
-  "limit" integer null default 50,
-  constraint api_quotas_pkey primary key (service)
-) TABLESPACE pg_default;
-
--- Note: CloudConvert has a different limit
-UPDATE api_quotas SET "limit" = 10 WHERE service = 'cloudconvert';
-
--- finance table:
--- Stores users' financial records (income & expenses).
-CREATE TABLE public.finance (
-  id uuid not null default gen_random_uuid (),
-  user_id text null,
-  amount bigint null,
-  type text null,
-  description text null,
-  created_at timestamp with time zone null default now(),
-  platform text null,
-  updated_at timestamp with time zone null,
-  constraint finance_pkey primary key (id)
-) TABLESPACE pg_default;
-
--- reminders table:
--- Stores reminders and loops for the reminder feature
-CREATE TABLE reminders (
-  id TEXT PRIMARY KEY,
-  user_id TEXT NOT NULL,
-  message TEXT NOT NULL,
-  trigger_time BIGINT NOT NULL,
-  is_loop BOOLEAN DEFAULT FALSE,
-  loop_interval BIGINT
-);
-
--- chat_buffer table:
--- Stores ephemeral, AES-256-GCM encrypted group messages for AI morning summarization.
-CREATE TABLE chat_buffer (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    platform VARCHAR(30) NOT NULL,            -- 'whatsapp', 'telegram', 'discord', 'slack'
-    chat_id VARCHAR(100) NOT NULL,            -- Group / Room identifier
-    chat_name TEXT,                           -- Encrypted group title (AES-256-GCM)
-    sender_name TEXT,                         -- Encrypted sender display name (AES-256-GCM)
-    message_text TEXT NOT NULL,               -- Encrypted message body (AES-256-GCM)
-    is_summarized BOOLEAN DEFAULT FALSE,
-    created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
-CREATE INDEX idx_chat_buffer_unsummarized 
-    ON chat_buffer(platform, chat_id, is_summarized, created_at);
-
-CREATE INDEX idx_chat_buffer_cleanup 
-    ON chat_buffer(is_summarized, created_at);
-
--- user_summarize_settings table:
--- Stores preferences for automated morning briefing delivery per user or group.
-CREATE TABLE user_summarize_settings (
-    user_id VARCHAR(100) PRIMARY KEY,
-    platform VARCHAR(30) NOT NULL,
-    is_active BOOLEAN DEFAULT TRUE,
-    schedule_time VARCHAR(5) DEFAULT '08:00',  -- 24h format (HH:mm)
-    voice_note_enabled BOOLEAN DEFAULT TRUE,
-    language VARCHAR(5) DEFAULT 'en',          -- 'en' or 'id'
-    last_run_at TIMESTAMPTZ
-);
-```
-
----
-
-## Updating Local Code (Without Losing Changes)
-
-If you have modified the code locally and want to pull the latest updates from the repository without losing your changes, you can use the following git commands:
-
-```bash
-# Option 1: Using Git Stash
-# 1. Stash your local changes
-git stash
-# 2. Pull the latest updates from the repository
-git pull origin main
-# 3. Apply your stashed changes back
-git stash pop
-
-# Option 2: Using Auto-Stash on Rebase (One liner)
-# Automatically stashes unsaved changes, rebases against the latest main, 
-# and pops the changes back seamlessly.
-git pull --rebase --autostash
-```
+Secrets, firewall setup and troubleshooting: [docs/CICD.md](docs/CICD.md). How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ---
 
@@ -644,8 +432,5 @@ The `/ask` and `/feedback` features require a Web App URL from Google Apps Scrip
 7. Click **Deploy > New deployment**.
 8. Select **Web app** as the deployment type. Set "Who has access" to **Anyone**.
 9. Once successfully deployed, copy the generated Web App URL (ends with `/exec`).
-10. Open your server's `.env` file and append the following environment variable then restart the bot:
-   ```env
-   GAS_WEBAPP_URL="YOUR_WEBAPP_URL_HERE"
-   ```
+10. On your server, run `fuenzer-bot onboard --section extras`, choose **Google Apps Script** and paste the URL, then `fuenzer-bot restart`. (It is stored as `GAS_WEBAPP_URL` in `~/.fuenzer-bot/.env`.)
 
