@@ -267,7 +267,7 @@ Until the landing page exists (§11.10), the raw URL works too: `https://raw.git
 | D8 | WhatsApp login | Wizard and `wa login` offer **QR or pairing code** (`sock.requestPairingCode(WA_PHONE_NUMBER)`). Both refuse to run while the bot service is running (two sockets corrupt the Signal session). |
 | D9 | Docker | Keep it and update it: Node 22, one volume `FUENZER_BOT_HOME=/data`, `CMD ["node","bin/fuenzer-bot.js","start"]`, onboarding through `docker compose run --rm fuenzerbot onboard`. |
 | D10 | Node | `engines.node >= 22` (Node 20 reached end of life in April 2026). CI, Dockerfile and the installer use Node 22. |
-| D11 | Git | Branch `feat/cli-installer`. Conventional Commits. Commit author is the maintainer (`Yogs4R <ridwansuryantara@gmail.com>`). **No AI attribution:** no `Co-Authored-By` trailer, no session links. No push to `main` without asking (a push to `main` deploys to the live bot). |
+| D11 | Git | Branch `feat/cli-installer`. Conventional Commits. Commits are authored by the maintainer (GitHub `Yogs4R`; set `git config user.name/user.email` to the maintainer's identity in each new session). **No AI attribution:** no `Co-Authored-By` trailer, no session links. No push to `main` without asking (a push to `main` deploys to the live bot). |
 
 ### 11.3 Findings in the current code (each one is covered by a task)
 
@@ -463,7 +463,10 @@ The agent **must post the exact commands and wait for approval** before anything
 
 - **npm:** no account setup yet and no `NPM_TOKEN`. Not needed until the `v1.3.0` tag (end of Phase 12). Without it, `auto-release.yml` skips the publish with a warning.
 - **Cloudflare Pages + DNS** for `bot.fuenzer.web.id`: set by the maintainer after the first Pages deploy (Phase 13).
-- **Test instance:** wizard, `wa login`, service and `install.sh` are tested on a machine other than the live VM, with separate test tokens (a test Telegram bot, a spare WhatsApp number) and a separate Supabase project, because two instances with the same tokens conflict.
+- **Test instance (recommended, not required):** a throwaway VPS owned by the maintainer, deleted after testing. Use a test Telegram bot (BotFather) and a separate Supabase project, because two instances with the same tokens conflict and `db migrate` must not hit production first. Discord/Slack only if convenient.
+  - **WhatsApp:** no spare number. Do **not** link the live bot number to the test VPS (two companions would both answer). Either skip WhatsApp on the test VPS (wizard with Telegram only, which also proves F5), or link the maintainer's personal number briefly and unlink it afterwards in WhatsApp → Linked devices. The live WhatsApp path is covered by §11.9 (session files are copied, never re-linked) plus its rollback.
+  - What runs without any VPS: the unit tests, `--help`, `doctor --quick`, `install.sh` in a container, PM2 service in a container (systemd needs a real VM).
+- **Live server facts (2026-12-14):** non-root user, Node v22.23.5, PM2 7.1.1, app at `~/fuenzer-bot` (has `auth/`), `.env` has `WA_SESSION_DIR=./auth/whatsapp` (relative). After migration it resolves against `~/.fuenzer-bot`, i.e. `~/.fuenzer-bot/auth/whatsapp`, which is exactly where §11.9 copies the session, so `.env` needs no edit. Still to collect before §11.9: global npm prefix (does `npm link` need sudo?), whether `pm2 startup` is enabled, `ffmpeg` present, `credentials/` present, `git status` clean, OS version, and whether systemd is running.
 
 ### 11.15 Google Stitch prompt (TEMPORARY: delete this section once the mockup is done)
 
@@ -479,8 +482,25 @@ Brand (from the attached logo): a friendly rounded robot head with small side "e
 round eyes and a smile, on a very dark navy background (#020B1F). Gradient from azure blue (#1E90FF)
 to bright cyan/aqua (#2EE6E6), with a soft cyan glow on the eyes. Mood: calm, friendly, a little
 playful ("slow and steady", a lazy butler that does the chores for you), but technically credible.
-Dark theme first. Feel free to invent the layout, illustrations, mascot poses, micro-animations and
-section styling around this theme.
+Dark theme first. Invent the layout, mascot poses, illustrations and section styling around this
+theme, but make it look designed by a person with taste, not generated.
+
+Avoid the generic "AI landing page" look:
+- No purple/pink gradients, no aurora or blurred colour blobs, no glassmorphism cards everywhere,
+  no neon glow on every element. Use the logo gradient sparingly (logo, one key accent, a few
+  highlights); most of the page is navy, off-white text and one muted secondary tone.
+- No grid of identical icon-title-sentence cards with emoji or generic line icons. Vary the
+  feature sections: show real artefacts instead (a chat bubble with an actual morning briefing,
+  a real command and its reply, a doctor output, a voice-note player).
+- No fake social proof: no invented testimonials, user counts, star ratings, company logos or
+  stats. No stock 3D renders, floating spheres or abstract "AI brain" art.
+- No buzzword copy ("unlock", "supercharge", "seamless", "revolutionize", "next-gen",
+  "AI-powered" in every line). Short, concrete, slightly witty sentences.
+- No centered-everything layout with the same spacing for every section. Use a clear type
+  hierarchy, asymmetric layouts where it helps, generous whitespace, and at most two typefaces
+  (one sans-serif for text, one monospace for commands).
+- The mascot can appear in a few small, purposeful moments (hero, empty state, 404), drawn in the
+  same flat style as the logo, not as a 3D character.
 
 Content to include (wording can be polished, facts must stay):
 1. Hero: name, logo, tagline idea "Your personal bot for every chat. Self-hosted, in one command.",
