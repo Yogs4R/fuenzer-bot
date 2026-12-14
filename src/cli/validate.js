@@ -81,8 +81,24 @@ function isPlaceholder(v) {
   return !s || /^YOUR_/i.test(s) || /your[-_]/i.test(s) || /^https:\/\/your-project-ref/.test(s);
 }
 
+/** postgresql://user:password@host:port/db (Supabase → Connect → Session pooler). */
+function postgresUrl(v) {
+  let u;
+  try {
+    u = new URL(String(v || '').trim());
+  } catch {
+    return 'Not a valid URL (postgresql://user:password@host:5432/postgres).';
+  }
+  if (u.protocol !== 'postgresql:' && u.protocol !== 'postgres:') return 'Must start with postgresql://';
+  if (!u.hostname) return 'The URL has no host.';
+  if (!u.password) return 'The URL has no password (replace [YOUR-PASSWORD] with the database password).';
+  if (/\[.*\]/.test(decodeURIComponent(u.password))) return 'Replace [YOUR-PASSWORD] with the database password.';
+  return undefined;
+}
+
 module.exports = {
   telegramToken,
+  postgresUrl,
   slackBotToken,
   slackAppToken,
   phone,

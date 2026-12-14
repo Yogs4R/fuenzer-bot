@@ -131,6 +131,58 @@ async function createWizard() {
     }
   }
 
+  /** Offer to create or record the tables through DATABASE_URL. Never drops anything. */
+  async function migrateStep(dbUrl) {
+    const db = require('../db/migrate');
+    const s = p.spinner();
+    s.start('Connecting to the database…');
+    let client;
+    try {
+      client = await db.connect(dbUrl);
+      const st = await db.status(client);
+      s.stop(`${pc.green('✔')} Database reachable: ${st.applied.length}/${st.files.length} migrations applied`);
+      if (st.tables.foreign.length) {
+        const list = st.tables.foreign.map((f) => `${f.table} (missing ${f.missing.join(', ')})`).join('\n');
+        p.log.warn(`These tables exist but look like another app's:\n${list}\nNothing is changed. Use a separate Supabase project for the bot.`);
+        return;
+      }
+      if (!st.pending.length) return;
+      const handMade = st.tables.present.length > 0 && st.applied.length === 0;
+      const action = bail(
+        await p.select({
+          message: handMade
+            ? `The bot tables already exist (${st.tables.present.length}/${Object.keys(db.EXPECTED_COLUMNS).length}) but no migration is recorded.`
+            : `${st.pending.length} migration(s) pending. Run them now?`,
+          options: handMade
+            ? st.tables.absent.length
+              ? [
+                  { value: 'migrate', label: 'Run the migrations', hint: `idempotent: creates ${st.tables.absent.join(', ')}, keeps the rest` },
+                  { value: 'baseline', label: 'Record them as applied (runs no SQL)', hint: 'missing tables stay missing' },
+                  { value: 'skip', label: 'Skip' },
+                ]
+              : [
+                  { value: 'baseline', label: 'Record them as applied (runs no SQL)', hint: 'tables made by hand from the README' },
+                  { value: 'migrate', label: 'Run the migrations', hint: 'idempotent: adds only what is missing' },
+                  { value: 'skip', label: 'Skip' },
+                ]
+            : [
+                { value: 'migrate', label: 'Run them now' },
+                { value: 'skip', label: 'Skip (fuenzer-bot db migrate later)' },
+              ],
+        })
+      );
+      if (action === 'skip') return;
+      const r = await db.migrate(client, { baseline: action === 'baseline' });
+      p.log.success(action === 'baseline' ? `Recorded ${r.recorded.length} migration(s); no SQL was run.` : `Applied: ${r.ran.join(', ')}`);
+    } catch (err) {
+      if (client) p.log.error(err.message);
+      else s.stop(`${pc.red('✖')} ${err.message}`);
+      p.log.info('Try again later with: fuenzer-bot db migrate (or paste the SQL: fuenzer-bot db sql)');
+    } finally {
+      if (client) await client.end().catch(() => {});
+    }
+  }
+
   const sections = {
     async platforms() {
       const config = store.readConfig(t.configFile);
@@ -290,10 +342,28 @@ async function createWizard() {
       );
       save({ SUPABASE_URL: url, SUPABASE_SECRET_KEY: value || null });
       if (result && result.missing && result.missing.length) {
-        p.log.warn(
-          `Missing tables: ${result.missing.join(', ')}.\nCreate them with the SQL files in database/migration (Supabase → SQL Editor).`
-        );
+        p.log.warn(`Missing tables: ${result.missing.join(', ')}.`);
       }
+
+      p.note(
+        'Optional: lets the wizard create the tables for you.\n' +
+          'Supabase → Connect → Session pooler → URI (works over IPv4),\n' +
+          'with [YOUR-PASSWORD] replaced by the database password.\n' +
+          'Skip it to paste the SQL yourself: fuenzer-bot db sql',
+        'DATABASE_URL'
+      );
+      const dbUrl = await secret('DATABASE_URL', 'DATABASE_URL (postgresql://…)', {
+        optional: true,
+        check: validate.postgresUrl,
+      });
+      save({ DATABASE_URL: dbUrl || null });
+      if (!dbUrl) {
+        if (result && result.missing && result.missing.length) {
+          p.log.info('Create the tables later: fuenzer-bot db sql, then paste it in Supabase → SQL Editor.');
+        }
+        return;
+      }
+      await migrateStep(dbUrl);
     },
 
     async security() {

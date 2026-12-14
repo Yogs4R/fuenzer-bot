@@ -189,7 +189,7 @@ async function networkChecks(env, config) {
     'Supabase',
     has(env, 'SUPABASE_URL') && has(env, 'SUPABASE_SECRET_KEY'),
     () => verify.supabaseTables(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY),
-    'Check the URL and secret key (Supabase → Project Settings → API); create missing tables with the SQL in database/migration'
+    'Check the URL and secret key (Supabase → Project Settings → API); create missing tables: fuenzer-bot db migrate (or paste: fuenzer-bot db sql)'
   );
   await run('OpenRouter', has(env, 'OPENROUTER_API_KEY'), () => verify.openrouter(env.OPENROUTER_API_KEY), 'Create a key at https://openrouter.ai/keys, then: fuenzer-bot onboard --section ai');
   return out;

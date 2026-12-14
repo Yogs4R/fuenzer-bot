@@ -98,6 +98,28 @@ function collect(program) {
       await require('./service').uninstallService();
     });
 
+  const dbCmd = program.command('db').description('database schema (Supabase, through DATABASE_URL)');
+  dbCmd
+    .command('migrate')
+    .description('create or update the bot tables (never drops anything)')
+    .option('--baseline', 'record every migration as applied without running it (tables made by hand)')
+    .option('--dry-run', 'only list what would run')
+    .action(async (o) => {
+      await require('./db').dbMigrate({ baseline: Boolean(o.baseline), dryRun: Boolean(o.dryRun) });
+    });
+  dbCmd
+    .command('status')
+    .description('applied and pending migrations, and a check of the tables')
+    .action(async () => {
+      await require('./db').dbStatus();
+    });
+  dbCmd
+    .command('sql')
+    .description('print all migration SQL (paste it in Supabase → SQL Editor)')
+    .action(() => {
+      require('./db').dbSql();
+    });
+
   const wa = program.command('wa').description('WhatsApp');
   wa.command('login')
     .description('link the bot WhatsApp number (QR or pairing code); the bot must be stopped')
