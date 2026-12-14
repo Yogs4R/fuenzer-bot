@@ -13,7 +13,7 @@ test('lock file: own PID is not "another bot", a live PID blocks, a dead PID is 
     const file = path.join(home, 'bot.pid');
     assert.strictEqual(guard.lockFile(), file);
     guard.acquireLock(file);
-    assert.strictEqual(fs.readFileSync(file, 'utf8').trim(), String(process.pid));
+    assert.strictEqual(fs.readFileSync(file, 'utf8').trim(), `${process.pid} ${require('os').hostname()}`);
     assert.strictEqual(guard.lockedPid(file), null, 'our own lock');
 
     const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 30000)']);
@@ -29,6 +29,16 @@ test('lock file: own PID is not "another bot", a live PID blocks, a dead PID is 
     assert.strictEqual(guard.lockedPid(file), null, 'dead PID = stale lock');
     fs.writeFileSync(file, 'garbage');
     assert.strictEqual(guard.lockedPid(file), null);
+  }));
+
+test('lock file from another host (Docker container): held while its heartbeat is fresh', () =>
+  withHome({}, async (home) => {
+    const file = path.join(home, 'bot.pid');
+    fs.writeFileSync(file, '1 other-container\n');
+    assert.strictEqual(guard.lockedPid(file, { host: 'this-container' }), 1, 'PID not visible here, but fresh');
+    const old = (Date.now() - guard.STALE_MS - 1000) / 1000;
+    fs.utimesSync(file, old, old);
+    assert.strictEqual(guard.lockedPid(file, { host: 'this-container' }), null, 'no heartbeat = stale');
   }));
 
 test('assertNotRunning: a running service blocks, except the service itself', () =>
