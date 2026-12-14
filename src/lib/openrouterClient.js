@@ -3,17 +3,18 @@ const OpenAI = require('openai');
 const { AI_MODELS, getActiveModel, getModelById } = require('../services/aiPreferenceService');
 const { logAIUsage } = require('../services/logService');
 
-// Inisialisasi OpenRouter API
-const apiKey = process.env.OPENROUTER_API_KEY;
-if (!apiKey) {
-    console.error('ERROR: OPENROUTER_API_KEY tidak ditemukan di environment variables.');
-    console.error('Pastikan Anda telah membuat file .env dengan OPENROUTER_API_KEY=your_key_here');
+// OpenRouter client, created on first use so that a missing key never crashes the bot at start
+// (src/index.js warns about it once). Calls without a key fail with a clear error instead.
+let openaiClient = null;
+function getOpenAI() {
+  if (openaiClient) return openaiClient;
+  const apiKey = process.env.OPENROUTER_API_KEY;
+  if (!apiKey) {
+    throw new Error('OPENROUTER_API_KEY is not set (fuenzer-bot onboard --section ai).');
+  }
+  openaiClient = new OpenAI({ baseURL: 'https://openrouter.ai/api/v1', apiKey });
+  return openaiClient;
 }
-
-const openai = new OpenAI({
-  baseURL: 'https://openrouter.ai/api/v1',
-  apiKey
-});
 
 const modelName = AI_MODELS['gpt-oss'].id; // Default model
 const RPM_LIMIT = parseInt(process.env.OPENROUTER_RPM_LIMIT || process.env.GEMINI_RPM_LIMIT || '15', 10);
@@ -178,7 +179,7 @@ async function askGeminiDetailed(message, userId, platform, logUserId) {
     // Log untuk debugging
     console.log(`Mengirim permintaan ke OpenRouter API dengan model: ${modelId}`);
     
-    const response = await openai.chat.completions.create({
+    const response = await getOpenAI().chat.completions.create({
       model: modelId,
       messages: [
         { role: 'system', content: systemInstruction },
@@ -279,7 +280,7 @@ async function translateText(lang, text) {
 
   const translateInstruction = `You are a professional native translator. Translate the given text into ${lang} language. ONLY output the translated text. Do not add any explanations, notes, or quotes.`;
 
-  const response = await openai.chat.completions.create({
+  const response = await getOpenAI().chat.completions.create({
     model: AI_MODELS['gpt-oss'].id, // Model default yang cepat
     messages: [
       { role: 'system', content: translateInstruction },
@@ -329,7 +330,7 @@ async function createChatCompletionWithTools({
     payload.tool_choice = 'auto';
   }
 
-  const response = await openai.chat.completions.create(payload);
+  const response = await getOpenAI().chat.completions.create(payload);
 
   const usage = extractUsageMetadata(response);
   const rpm = trackRequestAndGetRpmStatus();
