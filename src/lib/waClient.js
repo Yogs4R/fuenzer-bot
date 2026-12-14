@@ -11,6 +11,7 @@ const pino = require('pino');
 const path = require('path');
 const fs = require('fs');
 const qrcode = require('qrcode-terminal');
+const paths = require('../config/paths');
 
 function createTtlCache(ttlMs = 3600000, maxEntries = 1000) {
     const store = new Map();
@@ -153,9 +154,9 @@ async function purgeCorruptedSignalSession(sock, msg, reason = '') {
     }
 }
 
-async function connectToWhatsApp() {
-    // Membuat folder auth/whatsapp jika belum ada
-    const authFolder = path.join(__dirname, '..', '..', 'auth', 'whatsapp');
+async function connectToWhatsApp(options = {}) {
+    // Folder sesi: WA_SESSION_DIR (relatif terhadap folder data) atau default auth/whatsapp
+    const authFolder = options.sessionDir || paths.waSession();
     if (!fs.existsSync(authFolder)) {
         fs.mkdirSync(authFolder, { recursive: true });
     }
