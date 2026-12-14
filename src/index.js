@@ -298,17 +298,17 @@ async function main() {
         await startSlackBot();
     }
 
-    monitorCronTask = startCronJobs(telegramBot, () => waSocket);
+    monitorCronTask = startCronJobs(telegramLaunched ? telegramBot : null, () => waSocket);
 
     if (supabase.isSupabaseConfigured()) {
         // Start Reminder Cron
-        startReminderCron(() => waSocket, telegramBot);
+        startReminderCron(() => waSocket, telegramLaunched ? telegramBot : null);
 
         // Start Chat Buffer Retention Cleanup Cron
         bufferCleanupCronTask = startBufferCleanupCron();
 
         // Start Automated Morning Briefing Cron
-        summarizeCronTask = startSummarizeCron(() => waSocket, telegramBot);
+        summarizeCronTask = startSummarizeCron(() => waSocket, telegramLaunched ? telegramBot : null);
     } else {
         console.warn('⚠️  Supabase is not configured (SUPABASE_URL, SUPABASE_SECRET_KEY): reminders, chat buffer and morning briefing are off. Run: fuenzer-bot onboard --section database');
     }
