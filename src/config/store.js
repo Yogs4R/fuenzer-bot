@@ -156,13 +156,18 @@ function saveValues(values, { envFile = paths.envFile(), configFile = paths.conf
 }
 
 let loaded = null;
+/** Keys this module put into process.env (from the files, not from the real environment). */
+const fromFiles = new Set();
 
 /**
  * Load .env and config.json into process.env without overriding variables that are already
- * set. Safe to call more than once; pass { force: true } to read the files again.
+ * set. Safe to call more than once; pass { force: true } to read the files again (values that
+ * came from the files earlier are dropped first, real environment variables are kept).
  */
 function loadEnvironment({ force = false } = {}) {
   if (loaded && !force) return loaded;
+  for (const k of fromFiles) delete process.env[k];
+  fromFiles.clear();
   const legacy = paths.isLegacy();
   const envFile = paths.envFile();
   const configFile = paths.configFile();
@@ -170,14 +175,20 @@ function loadEnvironment({ force = false } = {}) {
   if (fs.existsSync(envFile)) {
     const parsed = dotenv.parse(fs.readFileSync(envFile));
     for (const [k, v] of Object.entries(parsed)) {
-      if (process.env[k] === undefined) process.env[k] = v;
+      if (process.env[k] === undefined) {
+        process.env[k] = v;
+        fromFiles.add(k);
+      }
     }
   }
 
   const config = readConfig(configFile);
   for (const [k, v] of Object.entries(config.env || {})) {
     if (v === null || v === undefined || typeof v === 'object') continue;
-    if (process.env[k] === undefined) process.env[k] = String(v);
+    if (process.env[k] === undefined) {
+      process.env[k] = String(v);
+      fromFiles.add(k);
+    }
   }
 
   loaded = { legacy, envFile, configFile, config };
