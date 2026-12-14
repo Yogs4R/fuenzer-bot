@@ -8,7 +8,7 @@ const { readConfig, writeConfig, loadEnvironment, platformEnabled } = require('.
 const { PLATFORMS } = require('../config/schema');
 const { BACKENDS, PM2_NAME } = require('../service');
 const { capture, mustRun, which } = require('../service/run');
-const { installKind, permanentCliPath, packageVersion } = require('./install-kind');
+const { installKind, permanentCliPath, packageVersion, inDocker } = require('./install-kind');
 const { assertNotRunning, acquireLock, lockedPid } = require('./guard');
 const { pc, ok, warn, info, fmtUptime } = require('./ui');
 
@@ -51,7 +51,38 @@ async function availableBackends() {
 }
 
 /** Install (or switch to) a backend and start the bot in the background. */
+/**
+ * Node path for the service definition. Under fnm, process.execPath is a versioned folder that
+ * disappears when that version is removed; the `default` alias path stays valid across upgrades.
+ */
+function stableNodePath(execPath = process.execPath) {
+  const m = execPath.match(/^(.*)\/node-versions\/[^/]+\/installation\/bin\/node$/);
+  if (!m) return execPath;
+  const alias = path.join(m[1], 'aliases', 'default', 'bin', 'node');
+  try {
+    return fs.realpathSync(alias) === fs.realpathSync(execPath) ? alias : execPath;
+  } catch {
+    return execPath;
+  }
+}
+
+/** In Docker the container is the service; PM2/systemd and self-update do not apply. */
+const DOCKER_COMMANDS = {
+  install: 'docker compose up -d',
+  uninstall: 'docker compose down',
+  logs: 'docker compose logs -f',
+  restart: 'docker compose restart',
+  stop: 'docker compose stop',
+  update: 'git pull && docker compose up -d --build',
+};
+function notInDocker(action) {
+  if (inDocker()) {
+    throw new Error(`Inside Docker the container is the service. On the host, run: ${DOCKER_COMMANDS[action]}`);
+  }
+}
+
 async function installService(name, { boot = true } = {}) {
+  notInDocker('install');
   const backend = BACKENDS[name];
   if (!backend) throw new Error(`Unknown service type: ${name}`);
   const why = await backend.unavailable();
@@ -77,7 +108,7 @@ async function installService(name, { boot = true } = {}) {
   const workDir = paths.dataDir();
   fs.mkdirSync(workDir, { recursive: true, mode: 0o700 });
   await backend.install({
-    nodePath: process.execPath,
+    nodePath: stableNodePath(),
     cliPath,
     workDir,
     boot,
@@ -93,6 +124,7 @@ async function installService(name, { boot = true } = {}) {
 }
 
 async function uninstallService() {
+  notInDocker('uninstall');
   const backend = await requireBackend();
   await backend.uninstall();
   saveService(null);
@@ -116,8 +148,12 @@ async function status() {
   const enabled = PLATFORMS.filter((p) => platformEnabled(p, env.config));
   console.log(`Platforms: ${enabled.join(', ') || 'none'}`);
 
-  const { backend, source } = await currentBackend();
   const pid = lockedPid();
+  if (inDocker()) {
+    console.log(`Service:   docker · ${pid ? pc.green(`running (PID ${pid})`) : 'no bot running for this data volume'}`);
+    return { running: Boolean(pid) };
+  }
+  const { backend, source } = await currentBackend();
   if (!backend) {
     console.log(
       pid
@@ -139,16 +175,19 @@ async function status() {
 }
 
 async function logs({ follow, lines }) {
+  notInDocker('logs');
   await (await requireBackend()).logs({ follow: Boolean(follow), lines: Number(lines) || 100 });
 }
 
 async function restart() {
+  notInDocker('restart');
   const backend = await requireBackend();
   await backend.restart();
   ok(`restarted (${backend.name})`);
 }
 
 async function stop() {
+  notInDocker('stop');
   const backend = await requireBackend();
   await backend.stop();
   ok(`stopped (${backend.name}). It starts again on boot unless you run: fuenzer-bot service uninstall`);
@@ -172,6 +211,7 @@ function npmGlobalWritable() {
  * npm install: `npm i -g fuenzer-bot@latest`.
  */
 async function update({ restart: doRestart = true, hard = false } = {}) {
+  notInDocker('update');
   const kind = installKind();
   if (kind.npx) throw new Error('This copy runs from the npx cache; `npx fuenzer-bot@latest` always runs the latest.');
   const root = kind.root;
@@ -215,6 +255,9 @@ async function update({ restart: doRestart = true, hard = false } = {}) {
 }
 
 module.exports = {
+  DOCKER_COMMANDS,
+  stableNodePath,
+  notInDocker,
   currentBackend,
   availableBackends,
   installService,

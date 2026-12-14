@@ -1,5 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
 const { pm2StartArgs, parseJlist, findProcess } = require('../../src/service/pm2');
 const { renderUnit, parseShow } = require('../../src/service/systemd');
 const { serviceEnv } = require('../../src/service/run');
@@ -101,4 +103,20 @@ test('install kind: git checkout, npm global, npx cache', () => {
   const npx = classifyCliPath('/home/bot/.npm/_npx/1a2b/node_modules/fuenzer-bot/bin/fuenzer-bot.js', exists);
   assert.strictEqual(npx.npx, true);
   assert.strictEqual(classifyCliPath('/tmp/other.js', exists).valid, false);
+});
+
+test('stableNodePath: fnm versioned node → default alias when it points to the same node', () => {
+  const os = require('os');
+  const { stableNodePath } = require('../../src/cli/service');
+  const fnm = fs.mkdtempSync(path.join(os.tmpdir(), 'fzbot-fnm-'));
+  const bin = path.join(fnm, 'node-versions', 'v22.24.0', 'installation', 'bin');
+  fs.mkdirSync(bin, { recursive: true });
+  fs.writeFileSync(path.join(bin, 'node'), '');
+  fs.mkdirSync(path.join(fnm, 'aliases'), { recursive: true });
+  fs.symlinkSync(path.join(fnm, 'node-versions', 'v22.24.0', 'installation'), path.join(fnm, 'aliases', 'default'));
+  const exec = path.join(bin, 'node');
+  assert.strictEqual(stableNodePath(exec), path.join(fnm, 'aliases', 'default', 'bin', 'node'));
+  fs.rmSync(path.join(fnm, 'aliases', 'default'));
+  assert.strictEqual(stableNodePath(exec), exec, 'no alias → keep the real path');
+  assert.strictEqual(stableNodePath('/usr/bin/node'), '/usr/bin/node');
 });

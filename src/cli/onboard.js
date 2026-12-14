@@ -440,8 +440,12 @@ async function createWizard() {
     },
 
     async service() {
-      const { installKind } = require('./install-kind');
+      const { installKind, inDocker } = require('./install-kind');
       const { availableBackends, installService, currentBackend } = require('./service');
+      if (inDocker()) {
+        p.note('In Docker the container is the service. On the host:\n  docker compose up -d\n  docker compose logs -f', 'Background service');
+        return;
+      }
       if (installKind().npx) {
         p.note('This copy runs from the npx cache. Install it permanently, then run:\n  npm i -g fuenzer-bot\n  fuenzer-bot service install', 'Background service');
         return;

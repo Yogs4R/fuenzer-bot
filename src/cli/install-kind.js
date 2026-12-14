@@ -56,4 +56,9 @@ function packageVersion(root) {
   }
 }
 
-module.exports = { classifyCliPath, currentCliPath, installKind, permanentCliPath, packageVersion };
+/** Running inside the fuenzer-bot Docker image (set in the Dockerfile). */
+function inDocker(env = process.env) {
+  return env.FUENZER_BOT_DOCKER === '1';
+}
+
+module.exports = { classifyCliPath, currentCliPath, installKind, inDocker, permanentCliPath, packageVersion };

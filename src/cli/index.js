@@ -83,6 +83,7 @@ function collect(program) {
     .option('--no-boot', 'do not start on boot')
     .action(async (o) => {
       const svc = require('./service');
+      svc.notInDocker('install');
       let name = o.systemd ? 'systemd' : o.pm2 ? 'pm2' : null;
       if (!name) {
         const options = await svc.availableBackends();
