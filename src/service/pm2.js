@@ -31,10 +31,11 @@ function pm2StartArgs(o) {
 
 /** Parse `pm2 jlist` output (it may print warnings before the JSON). */
 function parseJlist(out) {
-  const start = out.indexOf('[');
-  if (start === -1) return [];
+  // Warnings such as "[PM2] …" may come first: start at the line that opens the JSON array.
+  const m = /^\[\s*(\{|\])/m.exec(String(out || ''));
+  if (!m) return [];
   try {
-    const list = JSON.parse(out.slice(start));
+    const list = JSON.parse(out.slice(m.index));
     return Array.isArray(list) ? list : [];
   } catch {
     return [];
