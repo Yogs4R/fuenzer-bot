@@ -60,6 +60,13 @@ const KEYS = [
   { key: 'GEMINI_RPM_LIMIT', section: 'ai', secret: false },
 
   // extras (all optional)
+  { key: 'SWYTCHCODE_TOKEN', section: 'integrations', secret: true },
+  { key: 'SWYTCHCODE_ACCESS', section: 'integrations', secret: false },
+  { key: 'SWYTCHCODE_MAX_USERS', section: 'integrations', secret: false },
+  { key: 'SWYTCHCODE_USER_DAILY_LIMIT', section: 'integrations', secret: false },
+  { key: 'SWYTCHCODE_BIN', section: 'integrations', secret: false },
+  { key: 'SWYTCHCODE_PROJECT_DIR', section: 'integrations', secret: false },
+
   { key: 'ELEVENLABS_API_KEY', section: 'voice', secret: true },
   { key: 'ELEVENLABS_VOICE_ID', section: 'voice', secret: false },
   { key: 'ELEVENLABS_MODEL_ID', section: 'voice', secret: false },

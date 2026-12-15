@@ -20,6 +20,7 @@ const SECTIONS = [
   'database',
   'security',
   'ai',
+  'integrations',
   'extras',
   'service',
 ];
@@ -510,6 +511,10 @@ async function createWizard() {
       });
       changes.GEMMA_MODEL = gemma || null;
       save(changes);
+    },
+
+    async integrations() {
+      await require('./integrations').wizardSection({ p, bail, secret, text, verifyLoop, values, save });
     },
 
     async extras() {

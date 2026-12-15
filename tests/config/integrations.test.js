@@ -221,3 +221,21 @@ test('harness tools: a write for an unconnected app asks to connect instead of a
   assert.strictEqual(sent.length, 0);
   messenger.unregister('telegram');
 });
+
+test('cli integrations: method filter and removing tools from tooling.json', () => {
+  reset('admin');
+  const { matchMethods } = require('../../src/cli/integrations');
+  const methods = [
+    { canonical_id: 'github.issue.create', summary: 'Create an issue' },
+    { canonical_id: 'github.issue.comments.create', summary: 'Create an issue comment' },
+    { canonical_id: 'github.repos.get', summary: 'Get a repository' },
+  ];
+  assert.deepStrictEqual(matchMethods(methods, 'issue comment').map((m) => m.canonical_id), ['github.issue.comments.create']);
+  const file = swy.toolingFile();
+  const before = fs.readFileSync(file, 'utf8');
+  assert.deepStrictEqual(swy.removeTools('github', ['github.issue.list']), ['github.issue.list']);
+  assert.deepStrictEqual(swy.enabledApps().map((a) => `${a.slug}/${a.tools}`), ['github/1', 'notion/1']);
+  assert.deepStrictEqual(swy.removeTools('GitHub'), ['github.issue.create']);
+  assert.deepStrictEqual(swy.enabledApps().map((a) => a.slug), ['notion']);
+  fs.writeFileSync(file, before);
+});

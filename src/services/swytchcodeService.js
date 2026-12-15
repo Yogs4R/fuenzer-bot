@@ -56,7 +56,7 @@ function binPath() {
  * Runs the CLI. Resolves to { code, stdout, stderr, json, error } and never rejects.
  * `error` is the parsed JSON error from stderr ({ error, category, ... }) when there is one.
  */
-function runCli(args, { input, timeoutMs = CLI_TIMEOUT_MS, cwd } = {}) {
+function runCli(args, { input, timeoutMs = CLI_TIMEOUT_MS, cwd, env } = {}) {
   return new Promise((resolve) => {
     const dir = cwd || paths.swytchcode();
     try {
@@ -66,7 +66,7 @@ function runCli(args, { input, timeoutMs = CLI_TIMEOUT_MS, cwd } = {}) {
     }
     let child;
     try {
-      child = spawn(binPath(), args, { cwd: dir, env: process.env, stdio: ['pipe', 'pipe', 'pipe'] });
+      child = spawn(binPath(), args, { cwd: dir, env: env ? { ...process.env, ...env } : process.env, stdio: ['pipe', 'pipe', 'pipe'] });
     } catch (err) {
       resolve({ code: -1, stdout: '', stderr: err.message, json: null, error: { error: err.message, category: 'cli_missing' } });
       return;
@@ -505,6 +505,38 @@ function suggestedTools(methods, { maxRead = 15 } = {}) {
   return reads.map((m) => m.canonical_id);
 }
 
+/** Removes an app's tools (or only the given ones) from tooling.json. Swytchcode has no remove command. */
+function removeTools(app, toolIds = []) {
+  const file = toolingFile();
+  const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const slug = providerSlug(app);
+  const removed = [];
+  for (const id of Object.keys(data.tools || {})) {
+    const match = toolIds.length ? toolIds.includes(id) : id.split('.')[0].toLowerCase() === slug;
+    if (match) {
+      delete data.tools[id];
+      removed.push(id);
+    }
+  }
+  if (!toolIds.length) {
+    for (const key of Object.keys(data.integrations || {})) {
+      if (key.toLowerCase().endsWith(`.${slug}`) || key.toLowerCase() === slug) delete data.integrations[key];
+    }
+  }
+  const tmp = `${file}.tmp`;
+  fs.writeFileSync(tmp, `${JSON.stringify(data, null, 2)}\n`);
+  fs.renameSync(tmp, file);
+  toolCache = { mtime: 0, tools: [] };
+  return removed;
+}
+
+/** Checks a token with one cheap authenticated call (provider search). */
+async function verifyToken(token) {
+  const r = await runCli(['search', 'github', '--json'], { env: { SWYTCHCODE_TOKEN: token }, timeoutMs: 30000 });
+  if (r.code === 0 && Array.isArray(r.json)) return { ok: true, detail: 'token valid' };
+  return { ok: false, detail: r.error?.error || lastLine(r.stderr) || 'token check failed' };
+}
+
 function _reset() {
   toolCache = { mtime: 0, tools: [] };
   infoCache.clear();
@@ -544,6 +576,9 @@ module.exports = {
   addApp,
   listMethods,
   suggestedTools,
+  removeTools,
+  verifyToken,
+  toolingFile,
   appName,
   providerSlug,
   _reset,

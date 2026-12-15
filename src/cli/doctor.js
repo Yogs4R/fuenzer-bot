@@ -235,7 +235,17 @@ async function networkChecks(env, config) {
   );
   await run('OpenRouter', has(env, 'OPENROUTER_API_KEY'), () => verify.openrouter(env.OPENROUTER_API_KEY), 'Create a key at https://openrouter.ai/keys, then: fuenzer-bot onboard --section ai');
   await run('Adaption', has(env, 'ADAPTION_API_KEY'), () => verify.adaption(env.ADAPTION_API_KEY), 'Create a key in the Adaption app (API keys), then: fuenzer-bot onboard --section ai');
+  await run('Swytchcode', has(env, 'SWYTCHCODE_TOKEN'), () => require('../services/swytchcodeService').verifyToken(env.SWYTCHCODE_TOKEN), 'Create an API key at swytchcode.com (Settings → API keys), then: fuenzer-bot onboard --section integrations');
   return out;
+}
+
+/** Local: how many integration tools the owner enabled (no network). */
+function integrationCheck() {
+  const swy = require('../services/swytchcodeService');
+  const apps = swy.enabledApps();
+  if (!apps.length) return { label: 'Integrations', ...warned('no apps enabled', 'Add one: fuenzer-bot integrations add github') };
+  const detail = `${apps.map((a) => `${a.name} (${a.tools})`).join(', ')}; access: ${swy.accessMode()}`;
+  return { label: 'Integrations', ...pass(detail) };
 }
 
 function printResults(results) {
@@ -271,6 +281,7 @@ async function runDoctor({ quick = false, print = true } = {}) {
     ffmpeg: ffmpeg || null,
   };
   const results = localChecks(ctx);
+  if (has(process.env, 'SWYTCHCODE_TOKEN')) results.push(integrationCheck());
 
   const port = Number(process.env.PORT) || 3000;
   const free = await portFree(port);
