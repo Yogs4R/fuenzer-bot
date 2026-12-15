@@ -125,16 +125,18 @@ async function answer({ platform, userId, id, approve }) {
     return { status: 'cancelled', text };
   }
   await messenger.update(platform, req.handle, req.to, messenger.plain(platform, t('approval.running', {}, lang)));
+  let result;
   try {
-    const result = await req.run();
-    const text = `${messenger.plain(platform, t('approval.done', {}, lang))}\n${result || ''}`.trim();
-    await messenger.send(platform, req.to, text);
-    return { status: 'done', text };
+    result = await req.run();
   } catch (err) {
     const text = messenger.plain(platform, t('approval.failed', { error: String(err.message || err).slice(0, 300) }, lang));
-    await messenger.send(platform, req.to, text);
+    await messenger.send(platform, req.to, text).catch(() => null);
     return { status: 'failed', text };
   }
+  // The action ran: a failed delivery of the result must not look like a failed action.
+  const text = messenger.plain(platform, `${t('approval.done', {}, lang)}\n${result || ''}`.trim());
+  await messenger.send(platform, req.to, text).catch((err) => console.warn(`[approval] Result not delivered on ${platform}: ${err.message}`));
+  return { status: 'done', text };
 }
 
 /** Parses a button id like "apr:<id>:y". */

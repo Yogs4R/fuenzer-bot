@@ -15,7 +15,8 @@ const { isAdmin } = require('../utils/auth');
 
 const CLI_TIMEOUT_MS = 60 * 1000;
 const RESULT_LIMIT = 6000;
-const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+// Only these run without approval (AGENTS.md); anything else, OPTIONS included, asks first.
+const READ_METHODS = new Set(['GET', 'HEAD']);
 const PLATFORM_PREFIX = { telegram: 'tg', whatsapp: 'wa', discord: 'dc', slack: 'sl' };
 
 // ---------- settings ----------

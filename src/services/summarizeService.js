@@ -133,7 +133,6 @@ async function generateGroupSummary({ platform, chatId, language = 'en', modelOv
     const { withFallback } = require('../lib/openrouterClient');
     const sent = await withFallback(selectedModel, (model) => getOpenAiClient(model).chat.completions.create({
       model,
-      model: selectedModel,
       messages: [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: userPrompt }

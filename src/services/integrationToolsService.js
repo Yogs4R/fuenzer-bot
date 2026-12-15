@@ -189,7 +189,8 @@ function buildIntegrationTools(who) {
       if (!r.ok) return explain(r);
       if (who.isGroup) {
         // Decision §13.10/1: results asked in a group go to the requester's DM.
-        const sent = await messenger.send(platform, approver, `${app}: ${tool.summary}\n${summarizeResult(r.result)}`).catch(() => null);
+        const text = messenger.plain(platform, `${app}: ${tool.summary}\n${summarizeResult(r.result)}`);
+        const sent = await messenger.send(platform, approver, text).catch(() => null);
         return sent ? { status: 'sent_to_dm' } : { error: 'dm_failed', message: t('approval.dm_failed', {}, lang) };
       }
       return { status: 'ok', result: r.result };

@@ -297,7 +297,7 @@ test('/connect: ambiguous name asks with buttons, or with a list on WhatsApp', (
     reset('admin');
     const tg = fakeMessenger('telegram');
     assert.strictEqual(await handleIntegrationsCommand('/connect', ['cal'], '1', 'telegram', { lang: 'en', chatId: '1' }), '');
-    assert.match(tg.sent[0].text, /Several apps match "cal"/);
+    assert.match(tg.sent[0].text, /Several apps match &quot;cal&quot;/);
     assert.deepStrictEqual(tg.sent[0].choices.map((c) => c.id), ['int:con:calcom', 'int:con:googlecalendar']);
 
     // Pressing a choice sends the sign-in link with an "I've signed in" button.

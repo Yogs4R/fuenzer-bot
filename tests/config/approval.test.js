@@ -142,3 +142,29 @@ test('approval adapters: Telegram buttons and callback, Slack blocks', async () 
   await approval.request({ platform: 'slack', userId: 'U1', summary: { title: 'x' }, run: async () => '' });
   assert.deepStrictEqual(posted[0].blocks[1].elements.map((e) => e.action_id), ['fz_btn_0', 'fz_btn_1']);
 });
+
+test('approval: results are escaped for HTML chats, and a lost result message is still "done"', async () => {
+  const sent = [];
+  let failSend = false;
+  messenger.register('telegram', {
+    format: 'html',
+    buttons: true,
+    send: async (to, text) => {
+      if (failSend) throw new Error('400: can\'t parse entities');
+      sent.push(text);
+      return { to };
+    },
+    update: async () => null
+  });
+  const req = await approval.request({ platform: 'telegram', userId: '9', to: '9', lang: 'en', summary: { title: 'x', lines: [] }, run: async () => 'Issue <b>#1</b> & "done"' });
+  const r = await approval.answer({ platform: 'telegram', userId: '9', id: req.id, approve: true });
+  assert.strictEqual(r.status, 'done');
+  assert.match(sent.at(-1), /Issue &lt;b&gt;#1&lt;\/b&gt; &amp; &quot;done&quot;/);
+
+  const req2 = await approval.request({ platform: 'telegram', userId: '9', to: '9', lang: 'en', summary: { title: 'x', lines: [] }, run: async () => 'ok' });
+  // Only the result message fails now: the action itself ran.
+  failSend = true;
+  const r2 = await approval.answer({ platform: 'telegram', userId: '9', id: req2.id, approve: true });
+  assert.strictEqual(r2.status, 'done');
+  messenger.unregister('telegram');
+});
