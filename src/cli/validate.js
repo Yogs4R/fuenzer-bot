@@ -96,7 +96,21 @@ function postgresUrl(v) {
   return undefined;
 }
 
+/** Cron expression for MONITOR_CRON (5 fields, or 6 with seconds first). */
+function cronExpression(v) {
+  const { isValidCron } = require('../services/monitorAlertService');
+  return isValidCron(v) ? undefined : 'Not a cron expression. Examples: 0 6 * * * (daily 06:00), */5 * * * * (every 5 minutes).';
+}
+
+/** IANA time zone for MONITOR_TZ. */
+function timeZone(v) {
+  const { isValidTimeZone } = require('../services/monitorAlertService');
+  return isValidTimeZone(v) ? undefined : 'Not a known time zone. Examples: Asia/Jakarta, Asia/Makassar, UTC.';
+}
+
 module.exports = {
+  cronExpression,
+  timeZone,
   telegramToken,
   postgresUrl,
   slackBotToken,

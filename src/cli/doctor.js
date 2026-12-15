@@ -143,6 +143,13 @@ function localChecks(ctx) {
     add('Release webhook', warned('AUTO_BROADCAST_RELEASE is not set: POST /webhook-release is closed', 'fuenzer-bot onboard --section security'));
   }
 
+  if (has(env, 'MONITOR_CRON') && validate.cronExpression(env.MONITOR_CRON)) {
+    add('Monitor schedule', warned(`MONITOR_CRON "${env.MONITOR_CRON}" is not valid: the monitor uses 0 6 * * *`, 'fuenzer-bot onboard --section extras'));
+  }
+  if (has(env, 'MONITOR_TZ') && validate.timeZone(env.MONITOR_TZ)) {
+    add('Monitor time zone', warned(`MONITOR_TZ "${env.MONITOR_TZ}" is not a known time zone: the monitor uses the server time`, 'fuenzer-bot onboard --section extras'));
+  }
+
   add(
     'ffmpeg',
     ctx.ffmpeg

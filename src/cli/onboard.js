@@ -33,6 +33,21 @@ const EXTRA_GROUPS = [
   { value: 'monitor', label: 'Server monitor', hint: 'URLs to ping' },
 ];
 
+/** Prompts with a hint and a check, for extras keys that have a format. */
+const EXTRA_PROMPTS = {
+  MONITOR_URLS: { message: 'Websites to check, comma separated', placeholder: 'https://example.com,https://api.example.com' },
+  MONITOR_CRON: {
+    message: 'When to check them, as cron (optional; empty = 0 6 * * *, daily 06:00; */5 * * * * = every 5 minutes)',
+    placeholder: '0 6 * * *',
+    check: validate.cronExpression,
+  },
+  MONITOR_TZ: {
+    message: 'Time zone for that schedule (optional; empty = the server time)',
+    placeholder: 'Asia/Jakarta',
+    check: validate.timeZone,
+  },
+};
+
 const PLATFORM_LABELS = {
   whatsapp: { label: 'WhatsApp', hint: 'linked device, QR or pairing code' },
   telegram: { label: 'Telegram', hint: 'bot token from @BotFather' },
@@ -425,9 +440,10 @@ async function createWizard() {
         p.log.step(EXTRA_GROUPS.find((g) => g.value === group).label);
         const out = {};
         for (const k of keysFor(group)) {
+          const prompt = EXTRA_PROMPTS[k.key] || {};
           out[k.key] = k.secret
             ? (await secret(k.key, k.key, { optional: true })) || null
-            : (await text(k.key, `${k.key} (optional)`)) || null;
+            : (await text(k.key, prompt.message || `${k.key} (optional)`, prompt)) || null;
         }
         save(out);
       }

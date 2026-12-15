@@ -67,6 +67,8 @@ const KEYS = [
   { key: 'CLOUDCONVERT_API_KEY', section: 'converters', secret: true },
   { key: 'OPENWEATHER_API_KEY', section: 'utilities', secret: true },
   { key: 'MONITOR_URLS', section: 'monitor', secret: false },
+  { key: 'MONITOR_CRON', section: 'monitor', secret: false },
+  { key: 'MONITOR_TZ', section: 'monitor', secret: false },
 ];
 
 /** Keys older .env files carry that no code reads any more; never imported or asked for. */
