@@ -244,5 +244,20 @@
     "missing_api_key": "Browserbase API key is not configured. Please set BROWSERBASE_API_KEY in your environment.",
     "invalid_url": "Invalid URL provided. Please specify a valid web address (e.g. /browse github.com).",
     "failed": "Failed to browse the requested webpage."
+  },
+  "approval": {
+    "title": "Confirm this action",
+    "ask_buttons": "Run it? This request expires in {minutes} minutes.",
+    "ask_text": "Reply *yes* to run it or *no* to cancel (expires in {minutes} minutes).",
+    "button_run": "✅ Run",
+    "button_cancel": "❌ Cancel",
+    "running": "⏳ Running…",
+    "done": "✅ Done.",
+    "cancelled": "❌ Cancelled. Nothing was run.",
+    "expired": "⌛ This request has expired. Ask again if you still want it.",
+    "not_yours": "This request belongs to someone else.",
+    "failed": "⚠️ It did not work: {error}",
+    "sent_to_dm": "📩 I sent the details to your private chat.",
+    "dm_failed": "I can't message you privately yet. Open a private chat with me first, then ask again."
   }
 }

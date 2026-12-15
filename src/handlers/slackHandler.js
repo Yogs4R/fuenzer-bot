@@ -7,6 +7,7 @@ const { processAiChat } = require('../commands/ai/index');
 const { logCommand } = require('../services/logService');
 const { getUserLanguage } = require('../services/languageService');
 const { stripWrappingQuotes, convertMarkdownTablesToBullets } = require('../utils/textFormatter');
+const { registerSlack } = require('./adapters/approvalAdapters');
 
 // Simple user info cache to avoid excessive Slack API rate limits
 const userDisplayCache = new Map();
@@ -178,6 +179,7 @@ async function sendSlackDispatchedReply(client, event, say, dispatched) {
  */
 function setupSlackBot(app) {
   if (!app) return;
+  registerSlack(app);
 
   // 1. Inbound Channel & DM Messages
   app.event('message', async ({ event, client, say }) => {

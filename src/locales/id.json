@@ -244,5 +244,20 @@
     "missing_api_key": "API key Browserbase belum dikonfigurasi. Silakan atur BROWSERBASE_API_KEY di file .env Anda.",
     "invalid_url": "Format URL tidak valid. Masukkan alamat web yang benar (contoh: /jelajah github.com).",
     "failed": "Gagal menjelajahi halaman web yang diminta."
+  },
+  "approval": {
+    "title": "Konfirmasi aksi ini",
+    "ask_buttons": "Jalankan? Permintaan ini berlaku {minutes} menit.",
+    "ask_text": "Balas *ya* untuk menjalankan atau *batal* untuk membatalkan (berlaku {minutes} menit).",
+    "button_run": "✅ Jalankan",
+    "button_cancel": "❌ Batal",
+    "running": "⏳ Sedang dijalankan…",
+    "done": "✅ Selesai.",
+    "cancelled": "❌ Dibatalkan. Tidak ada yang dijalankan.",
+    "expired": "⌛ Permintaan ini sudah kedaluwarsa. Minta lagi kalau masih perlu.",
+    "not_yours": "Permintaan ini milik orang lain.",
+    "failed": "⚠️ Gagal: {error}",
+    "sent_to_dm": "📩 Detailnya sudah aku kirim ke chat pribadimu.",
+    "dm_failed": "Aku belum bisa mengirim chat pribadi ke kamu. Buka chat pribadi denganku dulu, lalu minta lagi."
   }
 }

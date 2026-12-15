@@ -12,6 +12,7 @@ const { logCommand } = require('../services/logService');
 const { getUserLanguage } = require('../services/languageService');
 const { t } = require('../utils/i18n');
 const { enqueueMessage } = require('../services/chatBufferService');
+const { registerTelegram, handleTelegramCallback } = require('./adapters/approvalAdapters');
 
 const {
     isTelegramPdfDocument,
@@ -135,6 +136,8 @@ async function processMenuCommand(ctx, command, userId) {
 }
 
 function setupTelegramBot() {
+    registerTelegram(bot);
+
     bot.on('message', async (ctx) => {
         let text = ctx.message?.text || ctx.message?.caption || '';
         const userId = ctx.from.id.toString();
@@ -291,6 +294,11 @@ function setupTelegramBot() {
     bot.on('callback_query', async (ctx) => {
         const data = ctx.callbackQuery?.data || '';
         const userId = ctx.from.id.toString();
+
+        if (data.startsWith('apr:')) {
+            await handleTelegramCallback(ctx).catch((err) => console.error('[Telegram] approval button:', err.message));
+            return;
+        }
 
         try {
             if (data.startsWith('cmd:')) {

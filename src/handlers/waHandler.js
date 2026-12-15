@@ -20,6 +20,8 @@ const { getUserLanguage } = require('../services/languageService');
 const { t } = require('../utils/i18n');
 const { enqueueMessage } = require('../services/chatBufferService');
 const { purgeCorruptedSignalSession, isCorruptedSessionError } = require('../lib/waClient');
+const approvalService = require('../services/approvalService');
+const { registerWhatsApp } = require('./adapters/approvalAdapters');
 
 function normalizeWhatsAppId(value) {
   return String(value || '')
@@ -78,6 +80,7 @@ class WhatsAppHandler {
   constructor(sock) {
     this.sock = sock;
     this.chatLocks = new Map();
+    registerWhatsApp(sock);
     this.setup();
   }
 
@@ -183,6 +186,11 @@ class WhatsAppHandler {
     }
 
     if (isGroup && !cleanText && !(hasActiveMergeSession && hasPdfDocument)) {
+      return;
+    }
+
+    // A pending approval in a private chat is answered with "ya"/"batal" (PLANNING §13.9).
+    if (!isGroup && cleanText && !cleanText.startsWith('/') && await approvalService.handleTextReply('whatsapp', userId, cleanText)) {
       return;
     }
 

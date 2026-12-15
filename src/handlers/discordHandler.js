@@ -8,6 +8,7 @@ const { processAiChat } = require('../commands/ai/index');
 const { logCommand } = require('../services/logService');
 const { getUserLanguage } = require('../services/languageService');
 const { stripWrappingQuotes } = require('../utils/textFormatter');
+const { registerDiscord } = require('./adapters/approvalAdapters');
 
 /**
  * Splits a long text into chunks compatible with Discord's 2000 character message limit.
@@ -106,6 +107,7 @@ async function sendDiscordReply(message, text) {
  */
 function setupDiscordBot(client) {
   if (!client) return;
+  registerDiscord(client);
 
   client.on('messageCreate', async (message) => {
     // Ignore messages from other bots or self
