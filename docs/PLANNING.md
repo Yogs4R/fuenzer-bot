@@ -714,7 +714,7 @@ Status: **planned, not started.** The maintainer gives the go before any code is
 - `/connect <app>` (`/hubungkan`): sends the sign-in link by DM (button on Telegram/Discord/Slack, link on WhatsApp), valid 10 minutes, then a **"I've signed in" / "Sudah login"** button (WhatsApp: reply `sudah`/`done`). The bot then checks with one cheap read call (or `auth status`) and answers "✅ GitHub connected" or "not yet, try again".
 - `/disconnect <app>` (`/putuskan`).
 - Natural language through the AI Harness ("make a GitHub issue: login button broken on mobile"). If the app is not connected, the bot answers with the `/connect` step instead of an error.
-- Which apps: the owner picks them in the wizard (`integrations` section): a short list of suggestions (GitHub, Notion, Gmail, Google Calendar, Slack, Linear, Trello) plus any id from https://www.swytchcode.com/apps. The wizard runs `swy get` / `swy add` for the chosen tools (read tools + selected write tools). `fuenzer-bot integrations list|add|remove` does the same without the wizard.
+- Which apps: the owner picks them in the wizard (`integrations` section): a short list of suggestions (GitHub, Notion, Gmail, Google Calendar, Slack, Linear, Trello) plus any id from https://www.swytchcode.com/apis. The wizard runs `swy get` / `swy add` for the chosen tools (read tools + selected write tools). `fuenzer-bot integrations list|add|remove` does the same without the wizard.
 
 ### 13.8 AI Harness: generic integration tools
 
