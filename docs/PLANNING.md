@@ -622,3 +622,132 @@ Settings that were removed from the wizard and `.env.example` in Phase 12 (F22) 
 | Item | Feature idea | Notes |
 | :--- | :--- | :--- |
 | ~~Docker image on `ghcr.io`~~ **Done (2026-12-15)**: `.github/workflows/docker-publish.yml`, called by `auto-release.yml` and runnable by hand for an existing tag; `linux/amd64` only (ARM servers build from source; a multi-arch image is a later option). | Publish a ready-made image as `ghcr.io/yogs4r/fuenzer-bot` (tags `1.3.0`, `1.3`, `latest`) so Docker users run `docker pull` instead of building on a small VM (5–10 min). | One job in `auto-release.yml` after CI passes: `docker/login-action` with `GITHUB_TOKEN` (`permissions: packages: write`), `docker/build-push-action` with the existing `Dockerfile`; no new secret. Make the package public once in the repo's Packages settings. `docker-compose.yml` gets `image: ghcr.io/yogs4r/fuenzer-bot:latest` next to `build: .`; README/DEPLOY Docker sections and `docs/RELEASING.md` mention the pull. Start after the maintainer has rotated `NPM_TOKEN` to a granular token (v1.3.0 follow-up). |
+
+---
+
+## 13. Holiday Hacks: Swytchcode integrations + Adaption models (deadline 2027-01-01)
+
+Status: **planned, not started.** The maintainer gives the go before any code is written.
+
+### 13.1 Event
+
+- Holiday Hacks (https://luma.com/holiday-hacks), virtual, "one month to build a startup". Deadline **2027-01-01** (time zone to confirm on the event page).
+- Rules on the page: team of fewer than 3, project must be open source (fuenzer-bot is MIT). An existing project is allowed (no rule against it).
+- Sponsor tracks we target:
+  - **Swytchcode:** $400 first place; $2,000 credits to the winner, $1,000 to runners-up; $500 credits to every participant.
+  - **Adaption Labs:** $1,250 credits for every participant who signs up through the event referral link (the maintainer has it); $1,000 credits + Builder tier per member of the team that "makes the best use of Adaption".
+- Submission: the public repo, a short demo video and a write-up (check the event page for the exact form).
+
+### 13.2 What we build (summary)
+
+1. **Adaption as an AI provider next to OpenRouter.** Adaption's hosted open-weight models power the core: the AI Harness (tool calling) and the Morning Sloth Briefing summary.
+2. **Swytchcode integrations in the AI Harness.** The harness gets generic integration tools, so the bot can act in apps the owner enabled (GitHub, Notion, Gmail, Slack, ... out of 400+), on behalf of the person chatting.
+3. **Our own approval flow**: any action that writes, sends or deletes waits for a confirmation in chat: buttons on Telegram, Discord and Slack, a typed answer on WhatsApp.
+4. **Owner setup** in the `onboard` wizard and checks in `doctor`; docs, tests with fakes, demo video.
+
+### 13.3 Adaption (verified in the docs on 2026-12-15)
+
+- Docs: https://docs.adaptionlabs.ai. Base URL `https://api.prod.adaptionlabs.ai/api/v1`, `Authorization: Bearer pt_live_...`, env var `ADAPTION_API_KEY`. OpenAI-compatible: Chat Completions and the Responses API. "Stacks" (`stack:<slug>`) work only through the Responses API.
+- Models (credits per 1M tokens, input / output; cached input is cheaper):
+
+  | Model ID | Context | Input | Output | Use in fuenzer-bot |
+  | :--- | :--- | :--- | :--- | :--- |
+  | `deepseek-v4-flash` | 1M | 0.045 | 0.14 | default chat + AI Harness (cheap, long context) |
+  | `gemma-4-26b-a4b-it` | 256k | 0.077 | 0.26 | Morning Sloth Briefing (same Gemma family as today) |
+  | `gemma-4-31b-it` | 256k | 0.09 | 0.34 | larger Gemma, images |
+  | `qwen3.8-27b` | 262k | 0.039 | 1.25 | images |
+  | `glm-5.3-flash` | 1M | 0.15 | 0.50 | alternative |
+  | `nemotron-SEA-LION-v4.8-120b-a12b` | 262k | 0.08 | 0.45 | **Bahasa Indonesia** users (Southeast Asian languages) |
+  | `qwen-SEA-LION-v5-397b-a17b-plus` | 262k | 0.55 | 3.50 | premium SEA-LION |
+  | `qwen3.5-397b`, `glm-5.2` | | | | premium |
+
+  The list can differ per API key: `GET /models` decides at runtime. Responses are not stored unless `store: true`.
+- **(verify)** which models support function calling through Chat Completions (the docs only show it on the Responses API with `qwen3.5-397b`). If Chat Completions has no tools for a model, the harness uses `client.responses.create` for that provider (the `openai` package supports it).
+- Optional stretch, if time is left: an Adaption **stack** or Adaptive Data dataset for the finance/reminder parser, built from a **synthetic** dataset ("Invent"), never from real chats.
+
+### 13.4 Choosing the provider
+
+**Owner (wizard, `ai` section):**
+- Which providers are on: OpenRouter, Adaption or both (a provider is on when its key is set).
+- `AI_PROVIDER` = `adaption` | `openrouter`: the default for new users and for background jobs.
+- `AI_DEFAULT_MODEL` and `GEMMA_MODEL` (summary model), picked from the models of the enabled providers (the wizard reads `GET /models` to check the key and list the models).
+- `AI_FALLBACK` = `on` (default) | `off`: when the provider fails (credits used up, 5xx, timeout), retry once with the other provider's equivalent model, if its key is set. Logged in `ai_usage` with the provider name.
+- `doctor`: checks each key against `/models`; warns when `AI_DEFAULT_MODEL` or `GEMMA_MODEL` is not offered.
+
+**Users (chat), building on the existing `/model_info` and `/switch <alias>`:**
+- `AI_MODELS` in `src/services/aiPreferenceService.js` gets a `provider` field and Adaption aliases (e.g. `deepseek`, `gemma4`, `sealion`, `glm`). `/switch` stays per user (stored as today); the provider follows the model.
+- Only models whose provider has a key are listed or accepted. Premium models stay limited as today.
+- No separate "provider switch" command: users pick a model, not a vendor.
+
+**Code:** `src/lib/openrouterClient.js` becomes a small provider registry (`src/lib/aiClients.js`): one lazily created OpenAI client per provider (base URL + key), `clientFor(modelId)`. No client is created at require time; a missing key fails the call with a clear message (AGENTS.md rule).
+
+### 13.5 Swytchcode (verified in the docs on 2026-12-15)
+
+- Docs: https://docs.swytchcode.com. Swytchcode is a tool-calling execution layer: it validates the input, applies policies, signs in to the app and retries.
+- The SDK `@swytchcode/runtime` runs tools **only if they are enabled in the project's `.swytchcode/tooling.json`** (fail-closed). Enabling is done by the owner with the CLI (`swy get <integration>`, `swy add <tool_id>`). The bot cannot enable an app on its own.
+- Auth for the bot: `SWYTCHCODE_TOKEN` (API key `swy_key_...`, read from the environment).
+- Multi-tenant: `connect({ provider, tenantId })` returns `{ url }`: a one-time sign-in link valid for 10 minutes. After sign-in, Swytchcode keeps the user's app token; the bot never sees it. `exec(toolId, args, { tenantId })` runs a tool for that user; `disconnect({ provider, tenantId })`.
+- **No webhook** when a sign-in completes: the next call for that tenant stops failing with `tenant_not_connected` (or the CLI: `swy auth status --tenant <id>`).
+- For LLMs: `client.tools.get({ toolkits: [...] })` returns tool definitions; the MCP profile has `swytchcode_discover` / `swytchcode_info` / `swytchcode_exec`.
+- Billing (free plan): 1,000 live executions/month, 10 connected end users. **An end user is one `tenantId`** (one person connecting several apps counts once). Dry runs and `--explain` are free.
+- **(verify)** before coding, with a real key:
+  - which JS surface is current: `new SwytchcodeRuntime().execute({ tool, input })` or the named `exec` / `connect` exports;
+  - whether the SDK needs the `swy` CLI installed (it says it uses the same engine) and where it looks for `.swytchcode/` (it must live under the data home from `src/config/paths.js`, e.g. `~/.fuenzer-bot/swytchcode/`, not the app folder);
+  - the exact format of `tools.get` (OpenAI tool schema or not);
+  - whether calls go through Swytchcode's servers (privacy note in the docs and the wizard).
+
+### 13.6 Access mode, tenants and groups
+
+- `SWYTCHCODE_ACCESS` = `admin` (**default**) | `users`, chosen in the wizard.
+  - `admin`: only `isAdmin()` users. They all share **one** tenant (`owner`): the owner's own connected accounts, **one** end user on the plan no matter how many people use the bot.
+  - `users`: every person gets their own tenant (`<platform>:<userId>`, e.g. `tg:12345`) and connects their own accounts. **Each person who connects counts as one end user** (free plan: 10). Per-person daily limit `SWYTCHCODE_USER_DAILY_LIMIT` (default 20 executions). The same person on two platforms is two tenants (linking identities is out of scope).
+- The tenant comes from the sender (server side), never from the message text.
+- **Groups** (WhatsApp group, Telegram group, Discord channel, Slack channel):
+  - Integration actions work, but always for the **person who asked** (their tenant), never "the group".
+  - Sign-in links are **never** posted in a group: DM on WhatsApp (sender JID), Telegram (works only if the person has started the bot; else the bot replies "open a chat with me first" with a deep link), Discord (`user.send`, or an ephemeral reply), Slack (`chat.postEphemeral` or a DM).
+  - Results: (decision needed, §13.10 Q1).
+  - Approval buttons in a group react only to the person who asked; anyone else gets "this is not your request".
+
+### 13.7 Chat flow
+
+- `/integrations` (`/integrasi`): the apps the owner enabled, each with ✅ connected / ❌ not connected for the person asking, plus what the bot can do in it. With `admin` mode and a non-admin: "not available".
+- `/connect <app>` (`/hubungkan`): sends the sign-in link by DM (button on Telegram/Discord/Slack, link on WhatsApp), valid 10 minutes, then a **"I've signed in" / "Sudah login"** button (WhatsApp: reply `sudah`/`done`). The bot then checks with one cheap read call (or `auth status`) and answers "✅ GitHub connected" or "not yet, try again".
+- `/disconnect <app>` (`/putuskan`).
+- Natural language through the AI Harness ("make a GitHub issue: login button broken on mobile"). If the app is not connected, the bot answers with the `/connect` step instead of an error.
+- Which apps: the owner picks them in the wizard (`integrations` section): a short list of suggestions (GitHub, Notion, Gmail, Google Calendar, Slack, Linear, Trello) plus any id from https://www.swytchcode.com/apps. The wizard runs `swy get` / `swy add` for the chosen tools (read tools + selected write tools). `fuenzer-bot integrations list|add|remove` does the same without the wizard.
+
+### 13.8 AI Harness: generic integration tools
+
+- Two tools only, so the prompt stays small whatever the number of apps:
+  - `integration_search({ query })`: searches the **enabled** tools (from `tooling.json` / `tools.get`) and returns the few best matches with their input schema.
+  - `integration_run({ tool, input })`: validates `tool` against the enabled list and `input` against its schema (zod), then runs it with the sender's tenant.
+- Read-only tools run directly. Tools that write, send or delete go through the approval flow (§13.9). A tool counts as writing unless its id or method is clearly a read (`get`, `list`, `search`, `read`); the owner can override per tool in config.
+- Results are trimmed before they go back to the LLM (size limit) and are never stored in Supabase. Nothing from `chat_buffer` or finance data is sent to an integration unless the user asked for exactly that in the same message.
+- Logged like other tools (`cmd_usage` / `ai_usage`): tool id, tenant, ok/error, never the arguments' content.
+
+### 13.9 Approval flow (our own, all platforms)
+
+- `src/services/approvalService.js`: pending requests in memory (like `mergeSessions`): `{ id, platform, chatId, userId, tenantId, tool, input, summary, expiresAt }`. Expires after **5 minutes**, one use only, cleared on restart (safe default).
+- Message: what will run, in plain words ("Create an issue in *Yogs4R/fuenzer-bot*: title …, body …"), in the user's language.
+  - **Telegram:** inline keyboard ✅ Run / ❌ Cancel (`callback_query`, data `apr:<id>:y|n`); the message is edited to "Done" / "Cancelled" / "Expired".
+  - **Discord:** `ButtonBuilder` buttons (customId `apr:<id>:y|n`), `interaction.update`.
+  - **Slack:** Block Kit buttons, `app.action('apr_yes'|'apr_no')`, `respond({ replace_original: true })`.
+  - **WhatsApp:** "Reply *yes* to run or *no* to cancel" (accepts ya/yes/y, batal/no/n/cancel), only from the same person in the same chat; any other message leaves it pending until it expires.
+- Only the requester can answer; admins cannot approve for someone else.
+- The approval layer is generic, so other risky actions can use it later (e.g. `/broadcast`).
+
+### 13.10 Open questions for the maintainer
+
+1. **Results in groups:** (a) the reply goes to the group like any other bot reply, (b) results go to the requester's DM and the group gets "sent to your DM", or (c) integrations are off in groups.
+2. Demo apps for the video (2–3 that the maintainer can connect): e.g. GitHub + Notion + Google Calendar (check they are in the Swytchcode directory).
+3. Default AI provider for new installs once Adaption is in: `adaption` or `openrouter` (proposal: `openrouter` stays the default for other people; the maintainer's instance uses `adaption`).
+
+### 13.11 Tasks (one PR per group, in order)
+
+- [ ] H1 **Verify** the §13.3 / §13.5 (verify) items with the real keys (maintainer creates `ADAPTION_API_KEY` and `SWYTCHCODE_TOKEN`; the agent asks for them through the session's credential form, never in chat).
+- [ ] H2 **Adaption provider**: `aiClients.js` registry, `provider` on `AI_MODELS`, Adaption aliases, `AI_PROVIDER` / `AI_DEFAULT_MODEL` / `AI_FALLBACK`, summary via `GEMMA_MODEL` on either provider, fallback, wizard + `doctor` + schema + `.env.example`, tests with a fake OpenAI client.
+- [ ] H3 **Approval service** + the four platform adapters (Telegram, Discord, Slack buttons; WhatsApp text), tests with fake chats.
+- [ ] H4 **Swytchcode service** (lazy SDK load, tenant rules, access mode, daily limit, `.swytchcode/` under the data home), `/integrations`, `/connect`, `/disconnect` in `src/commands/integrations/` (bilingual aliases), wizard `integrations` section, `fuenzer-bot integrations list|add|remove`, `doctor` check, tests with a fake runtime.
+- [ ] H5 **Harness tools** `integration_search` / `integration_run` with approval, zod validation, trimming, logging.
+- [ ] H6 **Docs**: README / README.id (Integrations section, providers), ARCHITECTURE (new AD for the approval flow and the tenant rule), DEPLOY, `.env.example`; Docker image check (if the `swy` CLI is needed, it goes into the image).
+- [ ] H7 **Submission**: release v1.4.0, demo video (connect an app from Telegram, approve with a button, same action from WhatsApp; Morning Briefing on Adaption Gemma; a SEA-LION reply in Bahasa Indonesia), write-up.
