@@ -10,7 +10,7 @@
 | **Status** | **Final Draft (Review Ready)** |
 | **Version** | `1.1.0-draft` |
 | **Last Updated** | 2026-10-22 |
-| **Target Milestone** | Hacktoberfest 2026 Challenge Week 3 ("Slow and Steady") & Production Hardening |
+| **Target Milestone** | Morning briefing ("Slow and Steady" summarizer) & Production Hardening |
 | **Associated Planning** | [`docs/PLANNING.md`](./PLANNING.md) |
 
 ---
@@ -199,12 +199,12 @@ gantt
     6 Months Production Battle-Testing :done, 2026-04-01, 2026-10-15
     AGENTS.md & Architecture Audit     :done, 2026-10-22, 2026-10-22
     PRD & Architecture Documentation   :active, 2026-10-22, 2026-10-23
-    section Phase 2: Hacktoberfest Week 3 ("Slow and Steady")
+    section Phase 2: Morning Briefing ("Slow and Steady")
     Supabase Chat Buffer & Migration   :2026-10-23, 2026-10-24
     Gemma Summarizer & node-cron       :2026-10-24, 2026-10-24
     ElevenLabs Voice Note Pipeline     :2026-10-24, 2026-10-25
     Browserbase Standalone Command     :2026-10-25, 2026-10-25
-    DEV Challenge Submission           :2026-10-25, 2026-10-26
+    Docs & Release                     :2026-10-25, 2026-10-26
     section Phase 3: Code Refactoring
     waHandler.js modular extraction    :2026-10-26, 2026-10-30
     Discord & Slack Adapters           :2026-11-01, 2026-11-10

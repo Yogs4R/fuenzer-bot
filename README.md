@@ -112,7 +112,7 @@ Typed commands (`/saldo`, `/catat`, …) keep working on every platform, menu or
 
 ### 🌐 Bilingual Support & i18n
 Seamless internationalization catering to both global and Indonesian users:
-- **Default English (`en`)**: Ready for international evaluation and global communities.
+- **Default English (`en`)**: Ready for international users and global communities.
 - **Indonesian (`id`) Toggle**: Switch language preferences on-the-fly using `/lang en` or `/lang id` (or `/bahasa id`).
 - **1-to-1 Bilingual Aliases**: Execute commands seamlessly in either English or Indonesian (e.g., `/balance` ↔ `/saldo`, `/record` ↔ `/catat`, `/weather` ↔ `/cuaca`, `/remind` ↔ `/ingatkan`).
 - **Tolerant Caching & Fallbacks**: In-memory caching with Supabase persistence and graceful offline fallback.
@@ -125,7 +125,7 @@ Strict zero-knowledge data privacy engineered for conversational security:
 - **Ephemeral 24-Hour Retention**: Group messages buffered for AI morning summaries are subject to an automated 24-hour grace period purge after processing, and inactive unsummarized messages expire after 7 days.
 
 ### 🦥 Automated Morning Briefing & Chat Summarizer (Google Gemma & ElevenLabs)
-Designed for the DEV Challenge Week 3 ("Slow and Steady"):
+A "slow and steady" helper that does the catching up for you:
 - **Google Gemma 4 (`google/gemma-4-26b-a4b-it`)**: Reads through cluttered group conversations to eliminate the chore of manually catching up on hundreds of unread messages.
 - **Three-Part Structured Sloth Briefing**:
   1. 🦥 **Sloth TL;DR**: 2–3 sentence executive summary of core discussions and group sentiment.
@@ -167,7 +167,7 @@ Dedicated cloud-based web automation agent triggered via `/browse <url>` (EN) or
 - **Anti-Bot & CAPTCHA Bypass**: Automatically bypasses bot-detection firewalls (`solveCaptchas: true` and `blockAds: true`) to navigate challenging dynamic websites.
 - **Visual Viewport Capture**: Delivers a crisp, high-resolution JPEG screenshot directly into your WhatsApp or Telegram chat.
 - **Readable Content Excerpt**: Extracts clean DOM text snippets from the destination page without manual scraping scripts.
-- **Live Debugger Inspector**: Generates a shareable session debug URL (`debuggerFullscreenUrl`) allowing developers and judges to inspect execution traces and replay interactions in real time.
+- **Live Debugger Inspector**: Generates a shareable session debug URL (`debuggerFullscreenUrl`) allowing developers to inspect execution traces and replay interactions in real time.
 
 ### 📚 Research Tools
 Research references powered by multiple public APIs (no API key required):

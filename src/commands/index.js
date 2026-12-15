@@ -90,7 +90,7 @@ async function dispatchCommand(command, args = [], userId = '', platform = 'tele
         case '/switch':
             return handleAiCommand(cmd, args, userId, platform, enrichedContext);
 
-        // Chat Summarizer (DEV Challenge Morning Briefing)
+        // Chat Summarizer (Morning Briefing)
         case '/summarize':
         case '/ringkas':
             return handleSummarizeCommand(cmd, args, userId, platform, enrichedContext);

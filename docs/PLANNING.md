@@ -1,24 +1,22 @@
-# Fuenzer Bot — DEV Challenge Week 3: "Slow and Steady"
+# Fuenzer Bot — Planning
 ## Project Architecture & Feature Planning (`PLANNING.md`)
 
 ---
 
 ## 1. Overview & Context
 
-* **Event:** Hacktoberfest Open-Source AI Challenge Week 3 (`#hf26challenge`)
-* **Theme:** **"Slow and Steady"** (In honor of International Sloth Day 🦥)
-* **Theme Mandate:** Build something with open-source AI or open-weight models that rewards laziness, eliminates dreaded daily chores, and does the heavy lifting so the user doesn't have to.
+* **Design idea:** "slow and steady" 🦥: open-weight AI models take daily chores off the user and do the heavy lifting so the user doesn't have to.
 * **Core Value Proposition:** An intelligent, omnichannel personal bot that passively buffers cluttered group chats across multiple platforms and automatically delivers a concise **Morning Sloth Briefing (Text & Voice Note)** at a scheduled hour.
 
 ---
 
-## 2. Target Partner Categories
+## 2. External Services
 
-| Partner Category | Target | Implementation in Fuenzer Bot |
-| :--- | :--- | :--- |
-| **Best Use of Gemma** | $200 *(Featured)* | Uses **Google Gemma** (via serverless OpenRouter/Groq API) for long-context understanding, spam/noise filtering, action-item extraction, and executive summaries. |
-| **Best Use of ElevenLabs** | $100 *(Partner)* | Converts the daily morning summary into a relaxed **30–45 second Voice Note** sent directly to the user's private chat (zero-effort listening from bed). |
-| **Best Use of Browserbase** | $100 *(Partner)* | Headless cloud browser infrastructure reserved for a dedicated autonomous web-browsing/scraping command (to be defined). |
+| Service | Implementation in Fuenzer Bot |
+| :--- | :--- |
+| **Google Gemma** | Uses **Google Gemma** (via serverless OpenRouter/Groq API) for long-context understanding, spam/noise filtering, action-item extraction, and executive summaries. |
+| **ElevenLabs** | Converts the daily morning summary into a relaxed **30–45 second Voice Note** sent directly to the user's private chat (zero-effort listening from bed). |
+| **Browserbase** | Headless cloud browser infrastructure reserved for a dedicated autonomous web-browsing/scraping command (to be defined). |
 
 ---
 
@@ -133,7 +131,7 @@ CREATE TABLE user_summarize_settings (
 
 ## 6. Internationalization (i18n) & Bilingual Command Aliasing
 
-To deliver an exceptional experience for the international DEV Challenge Week 3 jury while maintaining full backwards-compatibility for existing Indonesian users:
+To give international users a native English experience while keeping full backwards-compatibility for existing Indonesian users:
 
 ### A. Default Language: English (`en`)
 * All command responses, help texts, system alerts, and AI morning briefing prompts default to **English (`en`)**.
@@ -216,9 +214,8 @@ Command modules in `src/commands/` support simultaneous English and Indonesian t
   - [x] Implement Slack Bolt Socket Mode transport adapter (`src/lib/slackClient.js` & `src/handlers/slackHandler.js`) with message buffering, command dispatching, and AI chat.
   - [x] Post-Phase 6 verification fixes: DM group chat buffer resolution, model switch persistence, markdown table converter, Telegram asterisks fix, and resilient ElevenLabs voice briefing delivery.
   - [x] Non-blocking conditional initialization in `src/index.js` and automated tests in `tests/omnichannel.test.js`.
-- [x] **Phase 8: English Documentation & DEV Submission**
+- [x] **Phase 8: English Documentation**
   - [x] Update `README.md` and `README.id.md` highlighting the "Slow and Steady" architecture, AES-256 privacy, AI Agent Harness, and Omnichannel 4-platform support.
-  - [ ] Draft submission for DEV Challenge Week 3 (handled independently by author).
 
 ---
 

@@ -112,7 +112,7 @@ Command yang diketik (`/saldo`, `/catat`, …) tetap jalan di semua platform, ad
 
 ### 🌐 Dukungan Dwibahasa (Bilingual & i18n)
 Internasionalisasi penuh untuk kenyamanan pengguna lokal maupun internasional:
-- **Default Bahasa Inggris (`en`)**: Siap untuk evaluasi global dan standar internasional.
+- **Default Bahasa Inggris (`en`)**: Siap untuk pengguna internasional dan komunitas global.
 - **Pilihan Bahasa Indonesia (`id`)**: Ganti preferensi bahasa dengan mudah kapan saja via `/lang en` atau `/lang id` (atau `/bahasa id`).
 - **Alias Command 1-ke-1**: Jalankan setiap perintah dalam bahasa Inggris maupun bahasa Indonesia (contoh: `/balance` ↔ `/saldo`, `/record` ↔ `/catat`, `/weather` ↔ `/cuaca`, `/remind` ↔ `/ingatkan`).
 - **Tolerant Caching & Fallback**: Preferensi bahasa disimpan dalam cache in-memory dan disinkronkan ke Supabase PostgreSQL tanpa risiko crash saat koneksi offline.
@@ -125,7 +125,7 @@ Keamanan privasi percakapan tingkat tinggi yang dirancang tanpa kompromi:
 - **Retensi Efemeral 24 Jam**: Pesan grup yang telah diringkas memiliki batas simpan 24 jam sebelum dihapus permanen secara otomatis, dan pesan pasif yang belum diringkas akan dibersihkan setelah 7 hari.
 
 ### 🦥 Briefing Pagi Otomatis & Ringkasan Chat (Google Gemma & ElevenLabs)
-Dirancang khusus untuk DEV Challenge Week 3 ("Slow and Steady"):
+Asisten "pelan tapi pasti" yang membacakan ketinggalan obrolan untuk Anda:
 - **Google Gemma 4 (`google/gemma-4-26b-a4b-it`)**: Membaca tumpukan percakapan grup yang panjang tanpa perlu repot membaca ratusan pesan yang belum terbaca secara manual.
 - **Tiga Bagian Terstruktur (Sloth Briefing)**:
   1. 🦥 **Sloth TL;DR**: Ringkasan eksekutif 2–3 kalimat yang menangkap poin utama dan sentimen percakapan grup.

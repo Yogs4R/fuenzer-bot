@@ -38,7 +38,7 @@ async function runTests() {
   // Test 2: System prompt reflects bilingual sloth butler persona
   const promptEn = buildHarnessSystemPrompt('en');
   assert.ok(promptEn.includes('sloth butler'), 'English prompt must define sloth butler persona');
-  assert.ok(promptEn.includes('slow, steady, and deliberate'), 'English prompt must include hackathon slogan');
+  assert.ok(promptEn.includes('slow, steady, and deliberate'), 'English prompt must include the "slow and steady" persona');
   assert.ok(promptEn.includes('English'), 'English prompt must enforce English language');
 
   const promptId = buildHarnessSystemPrompt('id');
