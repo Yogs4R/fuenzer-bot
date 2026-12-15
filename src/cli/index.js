@@ -121,6 +121,42 @@ function collect(program) {
       require('./db').dbSql();
     });
 
+  const integ = program.command('integrations').description('app integrations (Swytchcode): which apps and tools the bot may use');
+  integ
+    .command('list')
+    .description('list enabled apps and tools')
+    .action(async () => {
+      await require('./integrations').list();
+    });
+  integ
+    .command('add <app> [tools...]')
+    .description('fetch an app and enable tools (asks which ones when no tool ids are given)')
+    .option('--search <word>', 'only list the methods that match a word')
+    .action(async (app, tools, o) => {
+      await require('./integrations').add(app, { tools, search: o.search });
+    });
+  integ
+    .command('remove <app> [tools...]')
+    .description('disable an app, or only the given tools')
+    .action(async (app, tools) => {
+      await require('./integrations').remove(app, { tools });
+    });
+
+  const menus = program.command('menus').description('the "/" command menus (Telegram and Discord set them at start; Slack needs its manifest)');
+  menus
+    .command('slack')
+    .description('print the slash_commands list for the Slack app manifest')
+    .action(() => {
+      console.log(JSON.stringify({ slash_commands: require('../commands/catalog').slackManifestCommands() }, null, 2));
+    });
+  menus
+    .command('telegram')
+    .description('print the command list in BotFather /setcommands format')
+    .option('--admin', 'include admin commands')
+    .action((o) => {
+      console.log(require('../commands/catalog').botFatherList({ admin: Boolean(o.admin) }));
+    });
+
   const wa = program.command('wa').description('WhatsApp');
   wa.command('login')
     .description('link the bot WhatsApp number (QR or pairing code); the bot must be stopped')

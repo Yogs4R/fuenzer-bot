@@ -64,6 +64,17 @@ async function openrouter(key) {
   return { ok: false, detail: r.status === 401 ? 'key rejected' : `HTTP ${r.status}` };
 }
 
+/** Adaption Labs: the key lists the hosted models it can use. */
+async function adaption(key, baseURL = process.env.ADAPTION_BASE_URL || 'https://api.prod.adaptionlabs.ai/api/v1') {
+  const host = new URL(baseURL).host;
+  const r = await getJson(`${baseURL}/models`, { headers: { Authorization: `Bearer ${key}` } }, [key]);
+  if (r.error) return { ok: false, detail: `cannot reach ${host}: ${r.error}` };
+  if (r.status === 200 && r.body && Array.isArray(r.body.data)) {
+    return { ok: true, detail: `key valid, ${r.body.data.length} models`, models: r.body.data.map((m) => m.id) };
+  }
+  return { ok: false, detail: r.status === 401 || r.status === 403 ? 'key rejected' : `HTTP ${r.status}` };
+}
+
 /** Tables the bot reads and writes (database/migration). */
 const TABLES = [
   'user_preferences',
@@ -117,4 +128,4 @@ async function supabaseTables(url, key) {
   return { ok: true, detail: `${TABLES.length} tables found`, missing };
 }
 
-module.exports = { telegram, discord, slack, openrouter, supabaseTables, TABLES, scrub };
+module.exports = { telegram, discord, slack, openrouter, adaption, supabaseTables, TABLES, scrub };

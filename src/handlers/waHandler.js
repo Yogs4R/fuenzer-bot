@@ -20,6 +20,9 @@ const { getUserLanguage } = require('../services/languageService');
 const { t } = require('../utils/i18n');
 const { enqueueMessage } = require('../services/chatBufferService');
 const { purgeCorruptedSignalSession, isCorruptedSessionError } = require('../lib/waClient');
+const approvalService = require('../services/approvalService');
+const { handleTextReply: handleIntegrationTextReply } = require('../commands/integrations/index');
+const { registerWhatsApp } = require('./adapters/approvalAdapters');
 
 function normalizeWhatsAppId(value) {
   return String(value || '')
@@ -78,6 +81,7 @@ class WhatsAppHandler {
   constructor(sock) {
     this.sock = sock;
     this.chatLocks = new Map();
+    registerWhatsApp(sock);
     this.setup();
   }
 
@@ -186,6 +190,14 @@ class WhatsAppHandler {
       return;
     }
 
+    // Private chat replies to the bot's own questions (PLANNING §13.7, §13.9): "ya"/"batal" for a
+    // pending approval, "sudah"/"done" after a sign-in link. Both the LID and the phone JID count.
+    if (!isGroup && cleanText && !cleanText.startsWith('/')) {
+      const ids = [userId, resolveWhatsAppSenderJid(msg, userId)].filter(Boolean);
+      if (await approvalService.handleTextReply('whatsapp', ids, cleanText)) return;
+      if (await handleIntegrationTextReply('whatsapp', ids, cleanText)) return;
+    }
+
     let replyText = '';
 
     // PDF merge interactive session inbound receiver
@@ -218,6 +230,8 @@ class WhatsAppHandler {
       const dispatched = await dispatchCommand(command, args, realId, 'whatsapp', {
         lang,
         chatId: msg.key.remoteJid,
+        senderJid: userId,
+        senderName: msg.pushName || '',
         quotedText,
         notifyAdmin: async (textToAdmin) => {
           await this.sock.sendMessage(
@@ -351,7 +365,7 @@ class WhatsAppHandler {
             });
           }
 
-          const chatResult = await processAiChat(aiPayload, realId || userId, 'whatsapp', { realId });
+          const chatResult = await processAiChat(aiPayload, realId || userId, 'whatsapp', { realId, chatId: msg.key.remoteJid, senderJid: userId, isGroup });
           replyText = chatResult.fullText;
         } catch (error) {
           console.error('Error saat memproses AI di WhatsApp:', error);

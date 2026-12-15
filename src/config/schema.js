@@ -50,11 +50,23 @@ const KEYS = [
 
   // ai
   { key: 'OPENROUTER_API_KEY', section: 'ai', secret: true },
+  { key: 'ADAPTION_API_KEY', section: 'ai', secret: true },
+  { key: 'AI_PROVIDER', section: 'ai', secret: false },
+  { key: 'AI_DEFAULT_MODEL', section: 'ai', secret: false },
+  { key: 'AI_HARNESS_MODEL', section: 'ai', secret: false },
+  { key: 'AI_FALLBACK', section: 'ai', secret: false },
   { key: 'GEMMA_MODEL', section: 'ai', secret: false },
   { key: 'OPENROUTER_RPM_LIMIT', section: 'ai', secret: false },
   { key: 'GEMINI_RPM_LIMIT', section: 'ai', secret: false },
 
   // extras (all optional)
+  { key: 'SWYTCHCODE_TOKEN', section: 'integrations', secret: true },
+  { key: 'SWYTCHCODE_ACCESS', section: 'integrations', secret: false },
+  { key: 'SWYTCHCODE_MAX_USERS', section: 'integrations', secret: false },
+  { key: 'SWYTCHCODE_USER_DAILY_LIMIT', section: 'integrations', secret: false },
+  { key: 'SWYTCHCODE_BIN', section: 'integrations', secret: false },
+  { key: 'SWYTCHCODE_PROJECT_DIR', section: 'integrations', secret: false },
+
   { key: 'ELEVENLABS_API_KEY', section: 'voice', secret: true },
   { key: 'ELEVENLABS_VOICE_ID', section: 'voice', secret: false },
   { key: 'ELEVENLABS_MODEL_ID', section: 'voice', secret: false },

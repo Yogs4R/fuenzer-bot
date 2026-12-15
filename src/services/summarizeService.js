@@ -1,23 +1,14 @@
-const OpenAI = require('openai');
 const chatBufferService = require('./chatBufferService');
 const { t } = require('../utils/i18n');
+const aiClients = require('../lib/aiClients');
+const { resolveModelId, providerOfModel } = require('./aiPreferenceService');
 
+// Gemma on OpenRouter by default; GEMMA_MODEL may name any model or alias, on either provider.
 const DEFAULT_GEMMA_MODEL = 'google/gemma-4-26b-a4b-it';
 
-let openAiClient = null;
-
-function getOpenAiClient() {
-  if (!openAiClient) {
-    const apiKey = process.env.OPENROUTER_API_KEY;
-    if (!apiKey) {
-      console.warn('[summarizeService] OPENROUTER_API_KEY is not defined in environment variables.');
-    }
-    openAiClient = new OpenAI({
-      baseURL: 'https://openrouter.ai/api/v1',
-      apiKey: apiKey || 'dummy-key-for-offline-test'
-    });
-  }
-  return openAiClient;
+/** Client for the provider that serves `model` (src/lib/aiClients.js). */
+function getOpenAiClient(model = DEFAULT_GEMMA_MODEL) {
+  return aiClients.clientFor(providerOfModel(model));
 }
 
 /**
@@ -136,19 +127,20 @@ async function generateGroupSummary({ platform, chatId, language = 'en', modelOv
   const transcript = formatChatTranscript(messages);
   const { systemPrompt, userPrompt } = buildSummarizePrompt(transcript, resolvedLang);
 
-  const selectedModel = modelOverride || process.env.GEMMA_MODEL || DEFAULT_GEMMA_MODEL;
-  const client = getOpenAiClient();
+  const selectedModel = resolveModelId(modelOverride || process.env.GEMMA_MODEL) || DEFAULT_GEMMA_MODEL;
 
   try {
-    const completion = await client.chat.completions.create({
-      model: selectedModel,
+    const { withFallback } = require('../lib/openrouterClient');
+    const sent = await withFallback(selectedModel, (model) => getOpenAiClient(model).chat.completions.create({
+      model,
       messages: [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: userPrompt }
       ],
       temperature: 0.7,
       max_tokens: 1500
-    });
+    }));
+    const completion = sent.result;
 
     const summaryText = completion.choices?.[0]?.message?.content?.trim();
 
@@ -167,7 +159,7 @@ async function generateGroupSummary({ platform, chatId, language = 'en', modelOv
       summaryText,
       messageCount: messages.length,
       messageIds,
-      model: selectedModel,
+      model: sent.model,
       usage: completion.usage
     };
   } catch (err) {

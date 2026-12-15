@@ -31,6 +31,6 @@ test('openrouter client: calls work once a key is set (no stale guards)', () =>
 
 test('openrouter client: calls without a key fail with a clear error', () =>
   withHome({ OPENROUTER_API_KEY: undefined }, async () => {
-    await assert.rejects(openrouter.translateText('en', 'halo'), /API key OpenRouter/);
-    await assert.rejects(openrouter.createChatCompletionWithTools({ messages: [] }), /API key OpenRouter/);
+    await assert.rejects(openrouter.translateText('en', 'halo'), /OPENROUTER_API_KEY is not set/);
+    await assert.rejects(openrouter.createChatCompletionWithTools({ messages: [] }), /OPENROUTER_API_KEY is not set/);
   }));

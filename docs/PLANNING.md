@@ -652,7 +652,7 @@ Status: **planned, not started.** The maintainer gives the go before any code is
 
   | Alias | Model ID | Context | Input | Output | Images | Use in fuenzer-bot |
   | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-  | `deepseek` | `deepseek-v4-flash` | 1M | 0.045 | 0.14 | no | **harness brain** (default `AI_HARNESS_MODEL`), cheap, long context |
+  | `deepseek` | `deepseek-v4.1-flash-1017` | 1M | 0.045 | 0.14 | no | **harness brain** (default `AI_HARNESS_MODEL`), cheap, long context |
   | `glm` | `glm-5.3-flash` | 1M | 0.15 | 0.50 | yes | general chat with images |
   | `sealion` | `nemotron-SEA-LION-v4.8-120b-a12b` | 262k | 0.08 | 0.45 | no | **Bahasa Indonesia** and other Southeast Asian languages |
   | `sealion-plus` | `qwen-SEA-LION-v5-397b-a17b-plus` | 262k | 0.55 | 3.50 | yes | premium SEA-LION |
@@ -681,12 +681,12 @@ Status: **planned, not started.** The maintainer gives the go before any code is
   | Premium (OpenRouter) | `gemma4` |
   | Adaption (hosted open-weight, paid from credits) | `deepseek`, `glm`, `sealion`, `sealion-plus` |
 
-- The OpenRouter `deepseek` (`deepseek/deepseek-v4.1-flash-1017`) is **removed**; the alias `deepseek` now means Adaption `deepseek-v4-flash`. Users whose saved model is the old id get the Adaption one when its key is set, else the default.
+- The OpenRouter `deepseek` (`deepseek/deepseek-v4.1-flash-1017`) is **removed**; the alias `deepseek` now means Adaption `deepseek-v4.1-flash-1017`. Users whose saved model is the old id get the Adaption one when its key is set, else the default.
 - Only models whose provider has a key are listed or accepted.
 - The image-capable list (`visionModelsAliases`) becomes `gemma4`, `glm`, `sealion-plus`.
 
 **Harness brain (the combination):**
-- `AI_HARNESS_MODEL` (wizard): default `deepseek` on Adaption when `ADAPTION_API_KEY` is set, otherwise the user's own model (today's behaviour).
+- `AI_HARNESS_MODEL` (wizard): default `deepseek` (`deepseek-v4.1-flash-1017`) on Adaption when `ADAPTION_API_KEY` is set, otherwise the user's own model (today's behaviour).
 - A user who picked a model with `/switch` keeps it for the conversation; if that model fails on tool calling or the request needs integrations (§13.8), the turn continues on the harness brain.
 - Fallback chain for every harness turn: user's model (if chosen) → harness brain (Adaption) → `gemma4` (OpenRouter). Each step is logged with its provider.
 - The harness loop becomes multi-step (today it does one round of tools): up to 4 rounds, so `integration_search` → `integration_run` → answer fits in one message.
@@ -756,19 +756,71 @@ Status: **planned, not started.** The maintainer gives the go before any code is
 - Only the requester can answer; admins cannot approve for someone else.
 - The approval layer is generic, so other risky actions can use it later (e.g. `/broadcast`).
 
+### 13.9a Verified with the real keys (H1, 2026-12-15)
+
+**Adaption**
+- `GET /models` lists the models of §13.3; the DeepSeek id is **`deepseek-v4.1-flash-1017`** (the docs page said `deepseek-v4-flash`).
+- **Chat Completions with `tools` works** on all four models we use (`deepseek-v4.1-flash-1017`, `glm-5.3-flash`, `nemotron-SEA-LION-v4.8-120b-a12b`, `qwen-SEA-LION-v5-397b-a17b-plus`): "catat 35rb buat kopi" → `add_transaction({amount: 35000, note: "kopi"})` in 0.8–2 s. The responses carry `reasoning_content`; the bot ignores it. So the existing `openai` client works with only a different base URL and key; no Responses API needed.
+- Dev note: in a Claude Code cloud session, Node's `fetch` must run with `NODE_USE_ENV_PROXY=1` so the proxy adds the key. Not needed on a real server.
+
+**Swytchcode** (CLI 2.28.3, runtime SDK 1.2.1)
+- The SDK `@swytchcode/runtime` is a thin wrapper that runs the `swytchcode` CLI with **`spawnSync`**, which would block the bot's event loop. **Decision: no SDK.** `src/services/swytchcodeService.js` runs the CLI itself with async `child_process.spawn` (JSON on stdin/stdout, timeout, one call at a time per tenant).
+- The CLI comes from the npm package `swytchcode` (pinned): a static Go binary per platform (`linux-x64`, `linux-arm64`, also fine on Alpine), about 21 MB. Path override `SWYTCHCODE_BIN`.
+- Account: `SWYTCHCODE_TOKEN` (`Authorization: Bearer swy_key_...` to `https://api-v2.swytchcode.com`). The maintainer's workspace is on **Business** (event offer, 3 months): 1,000,000 executions/month, 10,000 end users, approvals included. Defaults for other installs stay the free plan's (`SWYTCHCODE_MAX_USERS=10`).
+- Project folder: `swytchcode init --project <data home>/swytchcode --mode production --editor none --non-interactive` creates `.swytchcode/tooling.json`. Every CLI call runs with that folder as `cwd`.
+- Apps: `search <name> --json` → `["GitHub"]`; GitHub, Notion and Google Calendar exist. `get <provider> --non-interactive --yes` fetches the bundle; `list methods <provider> --json` → `{methods: [{canonical_id, http_method, endpoint, summary, added}]}` (GitHub alone: 1,199 methods). `add method <id>` enables one; `list tooling --json` lists enabled ones.
+- **Read vs write:** `http_method` decides it: `GET`/`HEAD` read (runs directly), everything else writes (approval).
+- Input schema: `info <id> --json` → `[{..., http_method, inputs: [{name: {LOCATION: path|query|body, REQUIRED, TYPE, schema}}], requires_connected_account}]`. We turn `inputs` into a JSON schema for the LLM and split the arguments into `{params, body}` for `exec`.
+- Run: `exec <id> --stdin --json --tenant <id>` with `{"params": {...}, "body": {...}}` on stdin. **`--stdin` is required**: without it the CLI ignores stdin and fails with "missing required field" (found in the VPS test; `--dry-run` shows the built request without calling the app). Execution is local (the "kernel" reads local files); for OAuth apps it refreshes the user's token from Swytchcode, then calls the app's API from our server.
+- Errors: JSON on stderr `{error, category, suggested_action, docs_url}`; exit 3 with `category: "tenant_not_connected"` when the user has not connected the app → the bot answers with the `/connect` step.
+- Sign-in: `auth connect <provider> --tenant <id> --json` → `{authorization_url: "https://auth.swytchcode.com/?state=...", connected_account_uuid, provider_slug, tenant_id}`. `auth status --tenant <id>` is text only ("has no connected accounts") and `auth disconnect <provider> --tenant <id>` disconnects. Connected-check after "I've signed in": `auth status --tenant` text, matching the provider name.
+- Dev note: the Go binary ignores the cloud session's proxy, so tests in a cloud session go through a local forwarder (`SWYTCHCODE_API_URL=http://127.0.0.1:<port>`). Not needed on a real server. Unit tests use a fake CLI script (`SWYTCHCODE_BIN`), no network.
+
 ### 13.10 Decisions (2026-12-15)
 
 1. Results of integration actions asked in a group, and their approval requests, go to the requester's DM.
 2. Demo apps: GitHub, Notion and Google Calendar (if it is in the Swytchcode directory). A video only if the organizers require it.
-3. OpenRouter stays the default provider for new installs; Adaption is the harness brain when its key is set (§13.4). Adaption models: `deepseek-v4-flash`, `glm-5.3-flash`, `nemotron-SEA-LION-v4.8-120b-a12b`, `qwen-SEA-LION-v5-397b-a17b-plus`. The OpenRouter DeepSeek model is removed.
+3. OpenRouter stays the default provider for new installs; Adaption is the harness brain when its key is set (§13.4). Adaption models: `deepseek-v4.1-flash-1017`, `glm-5.3-flash`, `nemotron-SEA-LION-v4.8-120b-a12b`, `qwen-SEA-LION-v5-397b-a17b-plus`. The OpenRouter DeepSeek model is removed.
 4. `SWYTCHCODE_ACCESS` defaults to `admin`; `users` is opt-in in the wizard, with `SWYTCHCODE_MAX_USERS` (default 10).
 
 ### 13.11 Tasks (one PR per group, in order)
 
-- [ ] H1 **Verify** the §13.3 / §13.5 (verify) items with the real keys (maintainer creates `ADAPTION_API_KEY` and `SWYTCHCODE_TOKEN`; the agent asks for them through the session's credential form, never in chat).
-- [ ] H2 **Adaption provider**: `aiClients.js` registry, `provider` on `AI_MODELS`, the new model list (OpenRouter DeepSeek removed, saved old id mapped), `AI_PROVIDER` / `AI_DEFAULT_MODEL` / `AI_HARNESS_MODEL` / `AI_FALLBACK`, multi-step harness loop with the fallback chain, summary via `GEMMA_MODEL`, wizard + `doctor` + schema + `.env.example`, tests with a fake OpenAI client.
-- [ ] H3 **Approval service** + the four platform adapters (Telegram, Discord, Slack buttons; WhatsApp text), tests with fake chats.
-- [ ] H4 **Swytchcode service** (lazy SDK load, tenant rules, access mode, user limit + friendly full message, daily limit, `.swytchcode/` and `tenants.json` under the data home), `/integrations` (paging, search, buttons), `/connect`, `/disconnect`, admin `/integrations users|remove` in `src/commands/integrations/` (bilingual aliases), DM delivery for groups, wizard `integrations` section, `fuenzer-bot integrations list|add|remove`, `doctor` check, tests with a fake runtime.
-- [ ] H5 **Harness tools** `integration_search` / `integration_run` with approval, zod validation, trimming, logging.
-- [ ] H6 **Docs**: README / README.id (Integrations section, providers), ARCHITECTURE (new AD for the approval flow and the tenant rule), DEPLOY, `.env.example`; Docker image check (if the `swy` CLI is needed, it goes into the image).
+- [x] H1 **Verify** the §13.3 / §13.5 (verify) items with the real keys (maintainer creates `ADAPTION_API_KEY` and `SWYTCHCODE_TOKEN`; the agent asks for them through the session's credential form, never in chat).
+- [x] H2 **Adaption provider**: `aiClients.js` registry, `provider` on `AI_MODELS`, the new model list (OpenRouter DeepSeek removed, saved old id mapped), `AI_PROVIDER` / `AI_DEFAULT_MODEL` / `AI_HARNESS_MODEL` / `AI_FALLBACK`, multi-step harness loop with the fallback chain, summary via `GEMMA_MODEL`, wizard + `doctor` + schema + `.env.example`, tests with a fake OpenAI client.
+- [x] H3 **Approval service** + the four platform adapters (Telegram, Discord, Slack buttons; WhatsApp text), tests with fake chats.
+- [x] H4 **Swytchcode service** (lazy SDK load, tenant rules, access mode, user limit + friendly full message, daily limit, `.swytchcode/` and `tenants.json` under the data home), `/integrations` (paging, search, buttons), `/connect`, `/disconnect`, admin `/integrations users|remove` in `src/commands/integrations/` (bilingual aliases), DM delivery for groups, wizard `integrations` section, `fuenzer-bot integrations list|add|remove`, `doctor` check, tests with a fake runtime.
+- [x] H5 **Harness tools** `integration_search` / `integration_run` with approval, zod validation, trimming, logging.
+- [x] H6 **Docs**: README / README.id (Integrations section, providers), ARCHITECTURE (new AD for the approval flow and the tenant rule), DEPLOY, `.env.example`; Docker image check (if the `swy` CLI is needed, it goes into the image).
 - [ ] H7 **Submission**: release v1.4.0, write-up; demo video only if required (connect GitHub from Telegram, approve with a button, a Notion page from WhatsApp, a SEA-LION reply in Bahasa Indonesia).
+
+### 13.12 Status and what is left (2026-12-15, end of the build session)
+
+Done on `feat/holiday-hacks` (79 tests pass, no network in tests):
+- H2 Adaption provider and harness brain; H3 approvals on all four platforms; H4 `swytchcodeService` (async CLI, no SDK), `/integrations` (`/integrasi`), `/connect` (`/hubungkan`), `/disconnect` (`/putuskan`), admin `/integrations users|remove`, wizard section `integrations`, `fuenzer-bot integrations list|add|remove`, doctor checks; H5 `integration_search` / `integration_run`; H6 README, README.id, ARCHITECTURE `[AD-12]` / `[AD-13]`, AGENTS, `.env.example`.
+- Checked live in the cloud session: Adaption DeepSeek searched and ran the GitHub tools through the real Swytchcode CLI; a write asked for approval; an unconnected account got the `/connect github` step. `doctor` showed the token as valid.
+
+Follow-ups built the same day (decisions from the maintainer):
+- `/integrations` pages with ◀ / ▶ buttons that edit the same message (Telegram, Discord, Slack); WhatsApp keeps `/integrations 2`.
+- After `/connect`, an **"I've signed in" / "Sudah login"** button checks the connection (`auth status`); on WhatsApp the user replies `sudah` / `done` within 10 minutes.
+- App names: an exact name or slug, or a single match, is used directly; when several apps match (`cal` → Cal.com and Google Calendar) the bot asks which one (buttons, or a `/connect <slug>` list on WhatsApp), never guesses. Matching order: exact, name prefix, word prefix or initials (`gcal`), substring, then a one-letter typo only when nothing better matched (`note` → Notion or OneNote).
+- User limit full: the admins **of the platform where the request came from** get one DM a day (decision A).
+- WhatsApp groups: the sign-in link and approvals go by DM to the sender, first the phone JID, then the LID JID (Baileys 6.7 can send to `@lid`); only if both fail does the group get "open a private chat with me". `user_preferences.user_id` stores the WhatsApp JID (LID or phone form); it is an id, not a LID → phone map, so the bot accepts either id when the person answers.
+- `/info` has an "App integrations" section; the `/admin` menu lists `/integrations users|remove`.
+- Buttons are routed by prefix through `messengerService.onChoice` (`apr:` approvals, `int:` integrations).
+- After the first VPS test (maintainer): the CLI is called with `exec --stdin` (inputs were ignored without it); tool arguments in the wrong place are moved (Gemma put `owner`/`repo` inside `body`); no RPM line in the AI footer; an empty model answer is asked once more.
+- **"/" command menus** from one list, `src/commands/catalog.js`: Telegram `setMyCommands` at start (commands that run without input; admin commands only in admin chats; en + id), Discord global slash commands at start (input as one optional/required `input` option; admin commands hidden from non-admins of a server), Slack `app.command` handlers plus `fuenzer-bot menus slack` for the app manifest (Slack built-ins `/me`, `/remind`, `/feedback`, `/browse` become `/aboutme`, `/reminder`, `/suggestion`, `/webpage`). The Telegram `/admin` menu has an **Integrations** button (`/integrations users`).
+
+Still different from the plan:
+- Before asking for approval, `integration_run` checks the connection first, so nobody approves an action that would fail.
+- Validation of tool arguments is by hand (enabled-tool check, required inputs, object type); the bot has no `zod` dependency.
+- Telegram: when the bot cannot DM someone who never started it, the reply is the generic "could not DM you" text, without a deep link.
+- The same person can be two tenants on WhatsApp if Baileys gives only a LID in one chat and a phone JID in another (users mode).
+- Removing tools edits `tooling.json` (the CLI has no remove command).
+
+Left to do (maintainer or a later session):
+1. **Test on the VPS** with real bots (cannot be done from a cloud session): Telegram/Discord/Slack buttons, the WhatsApp "ya/batal" reply and message edit, `/connect github` → sign in → `/integrations` shows ✅ → "create an issue …" → approve → issue created. On the server: `fuenzer-bot onboard --section integrations` (or `--section ai` for the Adaption key), `fuenzer-bot integrations add github`, then `fuenzer-bot doctor`.
+2. **Docker**: the CLI binary comes from the `swytchcode-cli-linux-<arch>` optional dependency (`npm ci --omit=dev` keeps optional deps). Check the next image: `docker run --rm ghcr.io/yogs4r/fuenzer-bot:<tag> integrations list`.
+3. Notion and Google Calendar: enable tools with `fuenzer-bot integrations add notion` / `add googlecalendar` and try one read and one write each.
+4. Nice to have: a Telegram deep link when the bot cannot DM someone.
+5. **H7**: PR `feat/holiday-hacks` → `main` (after the maintainer's OK), release v1.4.0 (`docs/RELEASING.md`), the Holiday Hacks write-up. Video only if the organizers require one.
+

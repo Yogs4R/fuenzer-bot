@@ -103,6 +103,13 @@ Berjalan ganda secara independen namun terintegrasi penuh:
 - **Discord Bot** (powered by discord.js dengan Gateway intents dan dukungan Guild/DM)
 - **Slack Bot** (powered by Slack Bolt for JavaScript dengan Socket Mode dan app mentions)
 
+**Menu command "/".** Command yang muncul saat orang mengetik `/` berasal dari satu daftar, `src/commands/catalog.js`:
+- **Telegram:** bot mengatur menunya sendiri saat start (command yang jalan tanpa input; command admin hanya di chat admin; bahasa Inggris dan Indonesia). Pengaturan di BotFather akan tertimpa. `fuenzer-bot menus telegram --admin` mencetak daftarnya kalau Anda butuh.
+- **Discord:** bot mendaftarkan slash command saat start. Command admin hanya tampil untuk admin server (bot tetap mengecek `ADMIN_DISCORD_IDS`).
+- **Slack:** slash command ada di pengaturan app Slack. Jalankan `fuenzer-bot menus slack`, lalu di [api.slack.com/apps](https://api.slack.com/apps) → app Anda → **App Manifest**, taruh daftar `slash_commands` hasil cetakan di bawah `features`, simpan, lalu reinstall app saat Slack meminta. Slack sudah punya `/me`, `/remind`, `/feedback` dan `/browse`, jadi di sana namanya `/aboutme`, `/reminder`, `/suggestion` dan `/webpage`.
+
+Command yang diketik (`/saldo`, `/catat`, …) tetap jalan di semua platform, ada di menu atau tidak.
+
 ### 🌐 Dukungan Dwibahasa (Bilingual & i18n)
 Internasionalisasi penuh untuk kenyamanan pengguna lokal maupun internasional:
 - **Default Bahasa Inggris (`en`)**: Siap untuk evaluasi global dan standar internasional.
@@ -135,7 +142,8 @@ Dirancang khusus untuk DEV Challenge Week 3 ("Slow and Steady"):
   - `/summarize status` / `/ringkas status` : Cek status jadwal aktif, status pesan suara, antrean buffer, dan model AI yang digunakan.
 
 ### 🤖 AI Assistant
-Asisten cerdas tingkat lanjut yang ditenagai oleh model bahasa besar (LLM) melalui integrasi OpenRouter API. Siap menjawab pertanyaan teknis, diskusi, dan coding.
+Asisten cerdas tingkat lanjut yang ditenagai oleh model bahasa besar (LLM) melalui dua provider: **OpenRouter** dan **Adaption** (model open-weight yang di-hosting: DeepSeek V4.1 Flash, GLM 5.3 Flash, SEA-LION). Siap menjawab pertanyaan teknis, diskusi, dan coding.
+- **Dua provider**: OpenRouter tetap default untuk chat; dengan key Adaption, DeepSeek di Adaption menjadi otak AI Harness (tool calling). Jika satu provider gagal, bot mencoba sekali di provider lain (`AI_FALLBACK`). `/model_info` dan `/switch` hanya menampilkan model yang provider-nya punya key.
 - Dukungan **Multimodal** (mampu membaca file Gambar, dan mengekstrak isi Dokumen teks).
 - **AI Agent Harness (Natural Language Tool Calling)**: Selain perintah slash manual, pengguna dapat berbicara secara santai dalam bahasa Indonesia atau Inggris untuk mencatat pengeluaran (*"Bro, catat 35rb buat beli kopi dan cek cuaca Bandung"*), pasang pengingat (*"Ingatkan 1 jam lagi untuk kirim laporan"*), cek jadwal sholat, atau cari buku referensi. Harness secara otomatis memetakan maksud pengguna ke tools domain terkait dengan konfirmasi bernada santai.
 - Fitur **Penerjemah Bahasa** cepat menggunakan command `/translate`.
@@ -143,6 +151,15 @@ Asisten cerdas tingkat lanjut yang ditenagai oleh model bahasa besar (LLM) melal
 - Metadata penggunaan model di balasan (token usage dan label RPM).
 - Mendukung jawaban multi-bahasa dengan menyesuaikan bahasa input pengguna.
 - Mendukung alias perintah dwibahasa penuh dan respons output yang terlokalisasi di seluruh modul.
+
+### 🔌 Integrasi Aplikasi (Swytchcode)
+Bertindak di aplikasi sungguhan langsung dari chat: *"buat issue GitHub di Yogs4R/fuenzer-bot: tombol login rusak di mobile"*, *"tampilkan issue saya yang masih open"*, *"tambah halaman Notion..."*.
+- **Tool dipilih pemilik**: pemilik bot mengaktifkan aplikasi dan tool lewat wizard atau `fuenzer-bot integrations add github`; bot tidak pernah mengaktifkan apa pun sendiri.
+- **Login privat**: `/hubungkan github` mengirim link login Swytchcode sekali pakai (lewat DM jika diminta di grup) dengan tombol *Sudah login* (WhatsApp: balas *sudah*). Bot tidak pernah melihat password atau token aplikasi. Jika nama cocok dengan beberapa aplikasi (`cal`: Cal.com atau Google Calendar), bot bertanya maksudnya yang mana.
+- **`/integrasi`** menampilkan aplikasi aktif, yang sudah terhubung lebih dulu, 10 per halaman dengan tombol ◀ ▶ (WhatsApp: `/integrasi 2`).
+- **Konfirmasi sebelum menulis**: aksi baca langsung jalan; aksi yang membuat, mengubah, atau menghapus meminta konfirmasi dulu, dengan tombol ✅ Jalankan / ❌ Batal di Telegram, Discord, dan Slack, atau balasan *ya/batal* di WhatsApp. Hanya peminta yang bisa menjawab; permintaan kedaluwarsa setelah 5 menit.
+- **Mode akses**: `admin` (default, admin memakai akun milik pemilik) atau `users` (setiap orang menghubungkan aplikasinya sendiri, dengan batas jumlah pengguna dan batas harian).
+- Hasil yang diminta di grup dikirim ke DM peminta.
 
 ### 🌐 Agen Cloud Browser (Browserbase Automation)
 Agen otomasi browser cloud mandiri yang dipanggil via command `/jelajah <url>` (ID) atau `/browse <url>` (EN):
@@ -245,6 +262,9 @@ Sistem tiket sederhana untuk menerima pertanyaan dan masukan pengguna:
 | `/sticker` | Ubah gambar atau video pendek jadi stiker | stickerService | `/sticker` (balas foto) |
 | `/short`, `/shortlink` | Pendekkan link URL dengan is.gd | shortenerService, is.gd API | `/short https://github.com` |
 | `/donate` | Tampilkan tautan donasi & QRIS | donateService | `/donate` |
+| `/integrations [hal\|kata]` | Daftar aplikasi aktif beserta status koneksi Anda (10 per halaman) | swytchcodeService | `/integrations`, `/integrations git` |
+| `/connect <app>` | Dapatkan link login privat untuk aplikasi | swytchcodeService | `/connect github` |
+| `/disconnect <app>` | Putuskan aplikasi | swytchcodeService | `/disconnect github` |
 
 ### 2. Alias Perintah Bahasa Indonesia (`id` - Bahasa Indonesia)
 
@@ -274,6 +294,9 @@ Sistem tiket sederhana untuk menerima pertanyaan dan masukan pengguna:
 | `/shortlink`, `/pendekkan` | `/short` | Pendekkan link URL | `/shortlink https://...` |
 | `/hapusbg` | `/removebg` | Hapus latar belakang gambar | `/hapusbg` |
 | `/tosticker` | `/sticker` | Ubah media jadi stiker | `/tosticker` |
+| `/integrasi` | `/integrations` | Daftar aplikasi terintegrasi | `/integrasi 2` |
+| `/hubungkan` | `/connect` | Hubungkan aplikasi | `/hubungkan github` |
+| `/putuskan` | `/disconnect` | Putuskan aplikasi | `/putuskan github` |
 
 ### Tabel Command Admin
 
@@ -285,6 +308,10 @@ Sistem tiket sederhana untuk menerima pertanyaan dan masukan pengguna:
 | /ai_usage | Tampilkan statistik penggunaan AI per model | modul admin, log service | /ai_usage |
 | /broadcast | Kirim broadcast admin ke pengguna | modul admin, WhatsApp/Telegram clients | /broadcast maintenance malam ini |
 | /answer | Balas pertanyaan user khusus admin | csService, admin modul | /answer 628123xxx pesan admin |
+| /integrations users | Orang yang menghubungkan aplikasi (mode users) | swytchcodeService | /integrations users |
+| /integrations remove | Putuskan aplikasi seseorang dan kosongkan slotnya | swytchcodeService | /integrations remove tg:12345 |
+
+Di Telegram, `/admin` juga punya tombol Monitor, Broadcast, Cmd Usage, AI Usage dan Integrations (`/integrations users`).
 
 ---
 
@@ -334,6 +361,7 @@ Panduan server lengkap (lokasi data, update, Docker, memindahkan instalasi lama,
 | `fuenzer-bot service install [--pm2\|--systemd]` / `uninstall` | Service latar belakang |
 | `fuenzer-bot wa login [--pairing] [--reset]` | Tautkan WhatsApp |
 | `fuenzer-bot db migrate [--baseline] [--dry-run]` / `status` / `sql` | Skema database |
+| `fuenzer-bot integrations list` / `add <app> [tools…] [--search w]` / `remove <app> [tools…]` | Aplikasi dan tool yang boleh dipakai bot (Swytchcode) |
 
 ## Configuration
 
@@ -352,6 +380,9 @@ Sebaiknya gunakan wizard daripada mengedit `.env` secara manual. [`.env.example`
 - `DEFAULT_LANGUAGE`: `en` (default) atau `id` untuk pengguna baru; tiap pengguna bisa mengganti dengan `/lang`.
 - `ENCRYPTION_KEY`: key hex 64 karakter untuk mengenkripsi chat grup di database (AES-256-GCM). Wizard bisa membuatkannya, atau jalankan `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
 - `MONITOR_URLS`, `MONITOR_LABELS`, `MONITOR_CRON`, `MONITOR_TZ`: server monitor mengecek website ini (ditampilkan dengan nama dari `MONITOR_LABELS` sesuai urutan, atau nama domainnya) sesuai jadwal cron (default `0 6 * * *`, setiap hari 06:00; `*/5 * * * *` berarti tiap 5 menit) dalam zona waktu yang diatur (default: waktu server, misalnya `Asia/Jakarta`). Admin mendapat satu pesan saat website down, satu saat pulih, dan pengingat sekali sehari selama masih down.
+
+- `ADAPTION_API_KEY`, `AI_PROVIDER`, `AI_DEFAULT_MODEL`, `AI_HARNESS_MODEL`, `AI_FALLBACK`: provider dan model AI (`fuenzer-bot onboard --section ai`).
+- `SWYTCHCODE_TOKEN`, `SWYTCHCODE_ACCESS`, `SWYTCHCODE_MAX_USERS`, `SWYTCHCODE_USER_DAILY_LIMIT`: integrasi aplikasi (`fuenzer-bot onboard --section integrations`). Aktifkan aplikasi dan tool dengan `fuenzer-bot integrations add <app>` (menanyakan tool mana; `--search <kata>` menampilkan daftarnya), cek dengan `fuenzer-bot integrations list`. CLI Swytchcode ikut terpasang dari paket npm (binary statis untuk Linux x64/arm64 dan macOS); folder proyeknya `<data dir>/swytchcode`.
 
 ### Database (Supabase)
 

@@ -1,5 +1,6 @@
 // AI commands and reasoning isolation handler
-const { AI_MODELS, buildModelInfoMessage, setActiveModel, getActiveModel } = require('../../services/aiPreferenceService');
+const { AI_MODELS, availableModels, buildModelInfoMessage, setActiveModel, getActiveModel } = require('../../services/aiPreferenceService');
+const { buildIntegrationTools } = require('../../services/integrationToolsService');
 const { askAiDetailed, translateText } = require('../../lib/openrouterClient');
 const { runAiHarnessChat } = require('../../services/aiHarnessService');
 const { getUserLanguage } = require('../../services/languageService');
@@ -10,26 +11,22 @@ function buildAiStatsFooter(aiMeta = {}, platform = 'whatsapp', lang = 'en') {
   const model = aiMeta.modelName || aiMeta.model || '-';
   const tokenIn = aiMeta.usage?.promptTokenCount ?? 0;
   const tokenOut = aiMeta.usage?.candidatesTokenCount ?? 0;
-  const rpmLabel = aiMeta.rpm?.label || '-';
   const labelModel = t('ai.stats_model', {}, lang) || 'Model';
   const labelIn = t('ai.stats_token_in', {}, lang) || 'Token In';
   const labelOut = t('ai.stats_token_out', {}, lang) || 'Token Out';
-  const labelRpm = t('ai.stats_rpm', {}, lang) || 'RPM';
 
   if (platform === 'whatsapp') {
     return [
       '—'.repeat(19),
       `*${labelModel}:* ${model}`,
-      `*${labelIn}:* ${tokenIn} | *${labelOut}:* ${tokenOut}`,
-      `*${labelRpm}:* ${rpmLabel}`
+      `*${labelIn}:* ${tokenIn} | *${labelOut}:* ${tokenOut}`
     ].join('\n');
   }
 
   return [
     '—'.repeat(19),
     `${labelModel}: ${model}`,
-    `${labelIn}: ${tokenIn} | ${labelOut}: ${tokenOut}`,
-    `${labelRpm}: ${rpmLabel}`
+    `${labelIn}: ${tokenIn} | ${labelOut}: ${tokenOut}`
   ].join('\n');
 }
 
@@ -90,8 +87,9 @@ async function handleAiCommand(command, args = [], userId = '', platform = 'what
         return t('ai.switch_missing_alias', { alias: 'gpt-oss' }, lang);
       }
 
-      if (!AI_MODELS[alias]) {
-        const knownAliases = Object.keys(AI_MODELS).join(', ');
+      const usable = availableModels();
+      if (!usable.some((model) => model.alias === alias)) {
+        const knownAliases = usable.map((model) => model.alias).join(', ') || '-';
         return t('ai.switch_unknown_alias', { aliases: knownAliases }, lang);
       }
 
@@ -130,12 +128,21 @@ async function processAiChat(payload, userId, platform = 'whatsapp', extra = {})
     // Use AI Agent Harness with Tool Calling for plain-text conversational messages
     if (typeof payload === 'string') {
       try {
+        const integrations = buildIntegrationTools({
+          platform,
+          userId: realId || userId,
+          lang,
+          chatId: extra?.chatId,
+          senderJid: extra?.senderJid,
+          isGroup: Boolean(extra?.isGroup)
+        });
         aiResult = await runAiHarnessChat({
           text: payload,
           userId,
           platform,
           lang,
-          realId
+          realId,
+          ...(integrations || {})
         });
       } catch (harnessErr) {
         console.warn(`[processAiChat] Harness execution failed, falling back to askAiDetailed:`, harnessErr.message);

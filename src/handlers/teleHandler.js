@@ -12,6 +12,8 @@ const { logCommand } = require('../services/logService');
 const { getUserLanguage } = require('../services/languageService');
 const { t } = require('../utils/i18n');
 const { enqueueMessage } = require('../services/chatBufferService');
+const { registerTelegram, handleTelegramCallback } = require('./adapters/approvalAdapters');
+const { syncTelegramMenu } = require('./adapters/commandMenus');
 
 const {
     isTelegramPdfDocument,
@@ -83,6 +85,7 @@ function buildAdminMenuKeyboard() {
     return Markup.inlineKeyboard([
         [Markup.button.callback('📡 Monitor', 'admin:monitor'), Markup.button.callback('📣 Broadcast', 'admin:broadcast')],
         [Markup.button.callback('🧾 Cmd Usage', 'admin:cmd_usage'), Markup.button.callback('🤖 AI Usage', 'admin:ai_usage')],
+        [Markup.button.callback('🧩 Integrations', 'admin:integrations')],
     ]);
 }
 
@@ -135,6 +138,9 @@ async function processMenuCommand(ctx, command, userId) {
 }
 
 function setupTelegramBot() {
+    registerTelegram(bot);
+    syncTelegramMenu(bot);
+
     bot.on('message', async (ctx) => {
         let text = ctx.message?.text || ctx.message?.caption || '';
         const userId = ctx.from.id.toString();
@@ -192,6 +198,8 @@ function setupTelegramBot() {
             });
 
             if (dispatched !== null) {
+                // '' = handled, the command already sent its own message (e.g. one with buttons)
+                if (dispatched === '') return;
                 if (command === '/answer' && args[0]) {
                     await updateStatusAnswered(args[0]);
                 }
@@ -281,7 +289,7 @@ function setupTelegramBot() {
                 return;
             }
 
-            const chatResult = await processAiChat(text, userId, 'telegram');
+            const chatResult = await processAiChat(text, userId, 'telegram', { chatId: String(ctx.chat.id), isGroup });
             const formattedReply = formatTelegramHtml(chatResult.fullText);
             const finalReply = formatBodyBold(formattedReply);
             await ctx.reply(finalReply, { parse_mode: 'HTML' });
@@ -291,6 +299,14 @@ function setupTelegramBot() {
     bot.on('callback_query', async (ctx) => {
         const data = ctx.callbackQuery?.data || '';
         const userId = ctx.from.id.toString();
+
+        // Buttons owned by services (approvals "apr:", integrations "int:").
+        if (await handleTelegramCallback(ctx).catch((err) => {
+            console.error('[Telegram] button:', err.message);
+            return true;
+        })) {
+            return;
+        }
 
         try {
             if (data.startsWith('cmd:')) {
@@ -362,6 +378,23 @@ function setupTelegramBot() {
                 await logCommand(userId, 'telegram', adminCommand);
                 const replyText = await handleAdminCommand(adminCommand, [], userId, 'telegram');
                 await sendTelegramReply(ctx, replyText);
+                return;
+            }
+
+            if (data === 'admin:integrations') {
+                await ctx.answerCbQuery();
+                if (!isAdmin(userId, 'telegram')) {
+                    await ctx.reply('<b>AKSES DITOLAK</b> ❌\n\nCommand ini khusus admin.', { parse_mode: 'HTML' });
+                    return;
+                }
+                await logCommand(userId, 'telegram', '/integrations');
+                const lang = await getUserLanguage(userId, 'telegram');
+                const replyText = await dispatchCommand('/integrations', ['users'], userId, 'telegram', {
+                    lang,
+                    chatId: String(ctx.chat?.id || userId),
+                    isGroup: ctx.chat?.type === 'group' || ctx.chat?.type === 'supergroup'
+                });
+                if (replyText) await sendTelegramReply(ctx, replyText);
                 return;
             }
 

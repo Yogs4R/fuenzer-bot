@@ -97,6 +97,8 @@ temp/
 # Credentials (do not commit)
 credentials/
 auth/
+# Swytchcode project folder in legacy mode (tooling.json, tenants.json)
+/swytchcode/
 .aider*
 
 
