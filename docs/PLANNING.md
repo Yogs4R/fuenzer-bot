@@ -576,12 +576,19 @@ Content to include (wording can be polished, facts must stay):
              (image ghcr.io/yogs4r/fuenzer-bot)
    with a copy button; buttons "Get started" (docs) and "GitHub" (github.com/Yogs4R/fuenzer-bot),
    plus a small text link to the npm package (npmjs.com/package/fuenzer-bot).
-2. Platforms: WhatsApp, Telegram, Discord, Slack. One bot, one brain, the same commands everywhere.
+2. Platforms: WhatsApp, Telegram, Discord, Slack. One bot, one brain, the same commands everywhere,
+   with a native "/" command menu on Telegram, Discord and Slack.
 3. Features (cards):
    - Morning Sloth Briefing: buffers busy group chats and sends a short daily summary (Google Gemma)
      plus a voice note (ElevenLabs).
    - AI assistant with natural-language actions: "log 35k for coffee and remind me at 5"
-     (finance, reminders, weather, prayer times, research).
+     (finance, reminders, weather, prayer times, research). Runs on open-weight models through
+     Adaption (DeepSeek, SEA-LION for Bahasa Indonesia) or OpenRouter; switch with /switch.
+   - App integrations (via Swytchcode): each person connects their own apps with /connect and a
+     one-time sign-in link, then asks in plain words ("create an issue: login button broken",
+     "what's on my calendar tomorrow?"). Reads run at once; anything that creates, changes or
+     deletes waits for the person's OK (buttons, or "yes" on WhatsApp). The bot never sees
+     passwords or app tokens.
    - Privacy: group messages and finance data encrypted at rest with AES-256-GCM, auto-purged.
    - Cloud browser agent (/browse, via Browserbase): screenshot and summarize any page.
    - Media tools: stickers, converters, PDF merge, downloaders.
@@ -589,10 +596,22 @@ Content to include (wording can be polished, facts must stay):
    - Server uptime monitor: checks your sites on your own schedule and time zone, alerts once
      when a site goes down, once when it recovers, and a daily reminder while it stays down.
    - Bilingual: English and Bahasa Indonesia, with command aliases (/balance = /saldo).
+3b. Integrations showcase (its own section, not a card): a calm wall of app names, grouped, as
+   plain text chips or simple monochrome marks (this is a list of what you can connect, not
+   social proof; no "trusted by"):
+     Google: Gmail, Calendar, Drive, Sheets, Meet, Analytics, YouTube
+     Work: Notion, Jira, Cal.com, Zoom, HubSpot, Salesforce
+     Developers: GitHub, Sentry
+     Social: LinkedIn, X, Reddit
+   with the line "…and any other app with a sign-in in the Swytchcode catalog". Next to it, one
+   real artefact: a chat bubble where the bot asks "Create an issue in GitHub? Yogs4R/fuenzer-bot ·
+   Login button broken on mobile" with two buttons "✅ Run" and "❌ Cancel", then a reply
+   "✅ Done. Issue #12 created".
 4. "How it works" in 3 steps: Install -> Onboard wizard (choose platforms, paste keys, scan the
    WhatsApp QR or enter a pairing code) -> Runs in the background (PM2, systemd or Docker).
 5. A terminal demo block showing the CLI:
    fuenzer-bot onboard | doctor | status | logs -f | restart | update | wa login | db migrate
+   | integrations add "Google Calendar"
    and a sample "doctor" output with green check marks and one red cross with a fix hint.
 6. Self-hosted and open source: your keys stay on your server (~/.fuenzer-bot), MIT license,
    Supabase for data (the wizard creates the tables), Node.js 22 or the Docker image.
@@ -807,6 +826,7 @@ Follow-ups built the same day (decisions from the maintainer):
 - `/info` has an "App integrations" section; the `/admin` menu lists `/integrations users|remove`.
 - Buttons are routed by prefix through `messengerService.onChoice` (`apr:` approvals, `int:` integrations).
 - After the first VPS test (maintainer): the CLI is called with `exec --stdin` (inputs were ignored without it); tool arguments in the wrong place are moved (Gemma put `owner`/`repo` inside `body`); no RPM line in the AI footer; an empty model answer is asked once more.
+- **App names and sign-in types** (found while checking the full Swytchcode catalog, fixed 2026-12-15): tool ids do not always start with the app's slug (Google Calendar → `calendar.*`, Google Sheets → `google_sheets.*`, Cal.com → `cal_v2.*`), and each CLI command accepts different names (`auth connect` takes `google-calendar` or the display name, `list methods` takes `calendar` or the display name). The bot now passes the display name to the CLI everywhere, keeps a kebab-case slug for people (`/connect google-calendar`), and finds a tool's app from its `integration` field, never from the id prefix. `list methods` is filtered to the app's own methods (it also returned other apps' methods that mention the name). `/connect` explains apps that sign in with an API key (Stripe, Airtable: a secret would have to be typed into the chat) or that need a one-time workspace setup (Todoist, Asana, Google Cloud); `integrations add` warns about both. The wizard suggests only apps with an OAuth sign-in (Linear and Trello were removed: they are not in the catalog).
 - **"/" command menus** from one list, `src/commands/catalog.js`: Telegram `setMyCommands` at start (commands that run without input; admin commands only in admin chats; en + id), Discord global slash commands at start (input as one optional/required `input` option; admin commands hidden from non-admins of a server), Slack `app.command` handlers plus `fuenzer-bot menus slack` for the app manifest (Slack built-ins `/me`, `/remind`, `/feedback`, `/browse` become `/aboutme`, `/reminder`, `/suggestion`, `/webpage`). The Telegram `/admin` menu has an **Integrations** button (`/integrations users`).
 
 Still different from the plan:
@@ -819,7 +839,7 @@ Still different from the plan:
 Left to do (maintainer or a later session):
 1. **Test on the VPS** with real bots (cannot be done from a cloud session): Telegram/Discord/Slack buttons, the WhatsApp "ya/batal" reply and message edit, `/connect github` → sign in → `/integrations` shows ✅ → "create an issue …" → approve → issue created. On the server: `fuenzer-bot onboard --section integrations` (or `--section ai` for the Adaption key), `fuenzer-bot integrations add github`, then `fuenzer-bot doctor`.
 2. **Docker**: the CLI binary comes from the `swytchcode-cli-linux-<arch>` optional dependency (`npm ci --omit=dev` keeps optional deps). Check the next image: `docker run --rm ghcr.io/yogs4r/fuenzer-bot:<tag> integrations list`.
-3. Notion and Google Calendar: enable tools with `fuenzer-bot integrations add notion` / `add googlecalendar` and try one read and one write each.
+3. Notion and Google Calendar: enable tools with `fuenzer-bot integrations add Notion` / `add "Google Calendar"` and try one read and one write each.
 4. Nice to have: a Telegram deep link when the bot cannot DM someone.
 5. **H7**: ~~PR `feat/holiday-hacks` → `main`~~ (merged as #57 on 2026-12-15, after the VPS test on all four platforms), ~~release v1.4.0~~ (done 2026-12-15), the Holiday Hacks write-up. Video only if the organizers require one.
 
