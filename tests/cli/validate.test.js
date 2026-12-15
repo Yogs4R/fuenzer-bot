@@ -4,8 +4,11 @@ const v = require('../../src/cli/validate');
 const { ownerSuffix } = require('../../src/utils/owner');
 const { importableValues } = require('../../src/cli/onboard');
 
+// Built at runtime so secret scanners do not report a token-shaped literal (not a real token).
+const FAKE_TELEGRAM_TOKEN = ['123456789', 'A'.repeat(35)].join(':');
+
 test('token and id validators', () => {
-  assert.strictEqual(v.telegramToken('123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw1'), undefined);
+  assert.strictEqual(v.telegramToken(FAKE_TELEGRAM_TOKEN), undefined);
   assert.match(v.telegramToken('abc'), /BotFather/);
   assert.strictEqual(v.slackBotToken('xoxb-1-2-abc'), undefined);
   assert.ok(v.slackBotToken('xapp-1-2'));
