@@ -134,11 +134,12 @@ fuenzer-bot/
 │   │   ├── aiPreferenceService.js # Model switching & token statistics
 │   │   ├── csService.js       # Google Sheets customer service sync
 │   │   ├── monitorService.js  # OS metrics & HTTP website health ping
+│   │   ├── monitorAlertService.js # MONITOR_CRON/MONITOR_TZ schedule, down/recovered/daily-reminder decisions
 │   │   ├── downloaderService.js # Social media video/audio extractors
 │   │   ├── aiHarnessService.js# (Upcoming) Natural language tool-calling & butler harness
 │   │   └── summarizeService.js# (Upcoming) Gemma prompt builder & ElevenLabs voice synth
 │   ├── jobs/                  # Background Cron Daemons
-│   │   ├── serverMonitor.js   # Periodic website uptime polling
+│   │   ├── serverMonitor.js   # Website uptime polling on MONITOR_CRON
 │   │   ├── reminderCron.js    # Supabase reminder trigger polling
 │   │   └── summarizeCron.js   # (Upcoming) Daily 08:00 AM Sloth Briefing & Buffer Purge
 │   ├── lib/                   # Outbound API Client Wrappers

@@ -350,7 +350,7 @@ Sebaiknya gunakan wizard daripada mengedit `.env` secara manual. [`.env.example`
 - `BOT_OWNER_NAME`: nama Anda, dipakai asisten AI saat menyebut pemiliknya.
 - `DEFAULT_LANGUAGE`: `en` (default) atau `id` untuk pengguna baru; tiap pengguna bisa mengganti dengan `/lang`.
 - `ENCRYPTION_KEY`: key hex 64 karakter untuk mengenkripsi chat grup di database (AES-256-GCM). Wizard bisa membuatkannya, atau jalankan `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
-- `MONITOR_URLS`: website yang dipantau server monitor. Laporan kesehatan berjalan setiap pagi (06:00 waktu server) dan hanya mengirim pesan jika ada website yang down.
+- `MONITOR_URLS`, `MONITOR_CRON`, `MONITOR_TZ`: server monitor mengecek website ini sesuai jadwal cron (default `0 6 * * *`, setiap hari 06:00; `*/5 * * * *` berarti tiap 5 menit) dalam zona waktu yang diatur (default: waktu server, misalnya `Asia/Jakarta`). Admin mendapat satu pesan saat website down, satu saat pulih, dan pengingat sekali sehari selama masih down.
 
 ### Database (Supabase)
 
