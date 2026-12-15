@@ -237,6 +237,7 @@ sequenceDiagram
     Dev->>Git: git push origin v1.3.0 (tag)
     Git->>GHA: auto-release.yml (verify tag, run ci.yml)
     GHA->>NPM: npm publish --provenance
+    GHA->>GHA: docker-publish.yml: image to ghcr.io
     GHA->>GHA: Changelog + GitHub Release
     GHA->>VM: POST /webhook-release (version, changelog, secret)
     VM->>VM: Verify AUTO_BROADCAST_RELEASE token
@@ -348,7 +349,7 @@ Invariants:
 ```
    Developer ── git push ──► GitHub ──┬── main: ci.yml ── green ── SSH ──┐
                                       └── tag v*: auto-release.yml ──┐   │
-                                            npm publish, Release,    │   │
+                                            npm, ghcr.io, Release,   │   │
                                             POST /webhook-release ───┤   │
                                                                      ▼   ▼
 ┌───────────────────────────────────────────────────────────────────────────────┐

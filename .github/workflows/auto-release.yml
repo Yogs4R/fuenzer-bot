@@ -1,8 +1,9 @@
 name: Auto Release
 
 # Push a tag like v1.3.0 (see docs/RELEASING.md). The workflow checks that the tag matches
-# package.json, runs CI, publishes to npm, creates a GitHub Release with notes built from
-# Conventional Commit messages, and announces the release through the bot's webhook.
+# package.json, runs CI, publishes to npm and the Docker image to ghcr.io, creates a GitHub
+# Release with notes built from Conventional Commit messages, and announces the release
+# through the bot's webhook.
 on:
   push:
     tags: ["v*.*.*"]
@@ -75,6 +76,16 @@ jobs:
           else
             npm publish --provenance --access public --tag "$DIST_TAG"
           fi
+
+  docker:
+    name: Docker image
+    needs: [verify, ci]
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/docker-publish.yml
+    with:
+      tag: ${{ github.ref_name }}
 
   github-release:
     name: GitHub Release

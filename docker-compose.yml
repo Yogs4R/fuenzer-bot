@@ -1,14 +1,18 @@
+# Uses the published image (ghcr.io/yogs4r/fuenzer-bot). This file is all you need.
 # First run:
-#   docker compose build
+#   docker compose pull
 #   docker compose run --rm fuenzerbot onboard     # wizard: keys, platforms, WhatsApp QR / pairing code
 #   docker compose up -d
 #   docker compose logs -f
+# Update:  docker compose pull && docker compose up -d
+# Pin a version: FUENZER_BOT_IMAGE=ghcr.io/yogs4r/fuenzer-bot:1.3.0 (shell or a .env next to this file)
+# Build from source instead (git clone): docker compose up -d --build
 # Other commands: docker compose run --rm fuenzerbot doctor | wa login | db migrate
 # Stop the bot (docker compose stop) before `wa login`: one WhatsApp socket per session.
 services:
   fuenzerbot:
-    build: .
-    image: fuenzer-bot:local
+    image: ${FUENZER_BOT_IMAGE:-ghcr.io/yogs4r/fuenzer-bot:latest}
+    build: . # used only with --build (or when the image cannot be pulled)
     container_name: fuenzer-bot
     restart: unless-stopped
     init: true # forwards SIGTERM so the bot shuts down cleanly

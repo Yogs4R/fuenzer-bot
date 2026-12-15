@@ -73,7 +73,7 @@ const DOCKER_COMMANDS = {
   logs: 'docker compose logs -f',
   restart: 'docker compose restart',
   stop: 'docker compose stop',
-  update: 'git pull && docker compose up -d --build',
+  update: 'docker compose pull && docker compose up -d (built from source: git pull && docker compose up -d --build)',
 };
 function notInDocker(action) {
   if (inDocker()) {

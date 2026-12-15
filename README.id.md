@@ -307,8 +307,9 @@ npm install -g fuenzer-bot && fuenzer-bot onboard
 # 3. Coba tanpa install
 npx fuenzer-bot
 
-# 4. Docker
-git clone https://github.com/Yogs4R/fuenzer-bot.git && cd fuenzer-bot
+# 4. Docker (image siap pakai dari ghcr.io)
+mkdir fuenzer-bot && cd fuenzer-bot && curl -fsSLO https://raw.githubusercontent.com/Yogs4R/fuenzer-bot/main/docker-compose.yml
+docker compose pull
 docker compose run --rm fuenzerbot onboard
 docker compose up -d
 ```
@@ -368,7 +369,7 @@ fuenzer-bot db sql        # atau cetak SQL-nya untuk ditempel di SQL editor Supa
 
 - **Setiap push** menjalankan [`ci.yml`](.github/workflows/ci.yml): penjaga file sensitif, pemindaian secret, cek sintaks, test (dengan PostgreSQL), smoke test CLI, cek installer dan build Docker.
 - **Push ke `main`:** jika semua cek lolos, job `deploy` masuk ke server via SSH dan menjalankan `fuenzer-bot update --hard`, lalu memastikan bot berjalan.
-- **Tag `v*.*.*`:** [`auto-release.yml`](.github/workflows/auto-release.yml) memublikasikan paket ke npm, membuat GitHub Release dengan catatan dari prefix commit, dan meminta bot menyiarkan changelog ke admin lewat `POST /webhook-release`.
+- **Tag `v*.*.*`:** [`auto-release.yml`](.github/workflows/auto-release.yml) memublikasikan paket ke npm dan image Docker ke `ghcr.io/yogs4r/fuenzer-bot`, membuat GitHub Release dengan catatan dari prefix commit, dan meminta bot menyiarkan changelog ke admin lewat `POST /webhook-release`.
 
 Secret, setup firewall dan troubleshooting: [docs/CICD.md](docs/CICD.md). Cara membuat rilis: [docs/RELEASING.md](docs/RELEASING.md) (bahasa Inggris).
 
