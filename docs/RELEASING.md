@@ -30,6 +30,7 @@ git push origin main --follow-tags
 - `patch` (1.3.1) for fixes, `minor` (1.4.0) for features, `major` (2.0.0) for breaking changes. `npm version patch|minor|major` picks the number for you.
 - Pre-release: `npm version 1.4.0-beta.1` → published under the npm tag `next`, marked as pre-release on GitHub, not announced in the bot.
 - Pushing `main` also deploys the server (after CI). The tag then runs `auto-release.yml`.
+- **Release from the GitHub website (e.g. on a phone):** bump the version on `main` **first** (a `chore(release): vX.Y.Z` commit that changes `package.json` and `package-lock.json`), wait for CI, then create the release with a new tag `vX.Y.Z` on `main`. A tag that does not match `package.json` stops the release at its first job (see "A wrong tag" below).
 
 ## Check the result
 

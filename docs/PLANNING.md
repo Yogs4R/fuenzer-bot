@@ -790,7 +790,7 @@ Status: **planned, not started.** The maintainer gives the go before any code is
 - [x] H4 **Swytchcode service** (lazy SDK load, tenant rules, access mode, user limit + friendly full message, daily limit, `.swytchcode/` and `tenants.json` under the data home), `/integrations` (paging, search, buttons), `/connect`, `/disconnect`, admin `/integrations users|remove` in `src/commands/integrations/` (bilingual aliases), DM delivery for groups, wizard `integrations` section, `fuenzer-bot integrations list|add|remove`, `doctor` check, tests with a fake runtime.
 - [x] H5 **Harness tools** `integration_search` / `integration_run` with approval, zod validation, trimming, logging.
 - [x] H6 **Docs**: README / README.id (Integrations section, providers), ARCHITECTURE (new AD for the approval flow and the tenant rule), DEPLOY, `.env.example`; Docker image check (if the `swy` CLI is needed, it goes into the image).
-- [ ] H7 **Submission**: release v1.4.0, write-up; demo video only if required (connect GitHub from Telegram, approve with a button, a Notion page from WhatsApp, a SEA-LION reply in Bahasa Indonesia).
+- [ ] H7 **Submission**: ~~release v1.4.0~~ (done 2026-12-15: npm, `ghcr.io/yogs4r/fuenzer-bot:1.4.0`, GitHub Release, bot announcement), write-up; demo video only if required (connect GitHub from Telegram, approve with a button, a Notion page from WhatsApp, a SEA-LION reply in Bahasa Indonesia).
 
 ### 13.12 Status and what is left (2026-12-15, end of the build session)
 
@@ -821,7 +821,7 @@ Left to do (maintainer or a later session):
 2. **Docker**: the CLI binary comes from the `swytchcode-cli-linux-<arch>` optional dependency (`npm ci --omit=dev` keeps optional deps). Check the next image: `docker run --rm ghcr.io/yogs4r/fuenzer-bot:<tag> integrations list`.
 3. Notion and Google Calendar: enable tools with `fuenzer-bot integrations add notion` / `add googlecalendar` and try one read and one write each.
 4. Nice to have: a Telegram deep link when the bot cannot DM someone.
-5. **H7**: ~~PR `feat/holiday-hacks` → `main`~~ (merged as #57 on 2026-12-15, after the VPS test on all four platforms), release v1.4.0 (`docs/RELEASING.md`), the Holiday Hacks write-up. Video only if the organizers require one.
+5. **H7**: ~~PR `feat/holiday-hacks` → `main`~~ (merged as #57 on 2026-12-15, after the VPS test on all four platforms), ~~release v1.4.0~~ (done 2026-12-15), the Holiday Hacks write-up. Video only if the organizers require one.
 
 ---
 
@@ -830,7 +830,7 @@ Left to do (maintainer or a later session):
 Short on purpose, so the maintainer or any agent can continue without the earlier sessions.
 
 1. **Landing page** (Phase 13, §11.10): G1 the maintainer makes the Google Stitch mockup (prompt in §11.15); G2 an agent builds `site/` from it (`install.sh` copied at build; `site/**` already skips CI deploys); G3 Cloudflare Pages, the maintainer sets DNS for `bot.fuenzer.web.id`, then the docs switch from the raw GitHub install URL.
-2. **Holiday Hacks** (§13, deadline 2027-01-01): release v1.4.0 (`docs/RELEASING.md`), check the npm package and `ghcr.io/yogs4r/fuenzer-bot:1.4.0`, then the write-up (the maintainer's own).
+2. **Holiday Hacks** (§13, deadline 2027-01-01): v1.4.0 is released (npm, ghcr, GitHub Release); what is left is the write-up (the maintainer's own).
 3. **Maintenance**, no schedule: update dependencies now and then (Baileys most often, when WhatsApp changes), one release per batch of changes (`docs/RELEASING.md`), and `fuenzer-bot doctor` first when something breaks on the server.
 
 Nothing else is planned. New ideas go into §12 (Backlog) first.
