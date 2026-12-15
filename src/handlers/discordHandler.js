@@ -220,7 +220,7 @@ function setupDiscordBot(client) {
       const userId = message.author.id;
       try {
         await message.channel.sendTyping().catch(() => {});
-        const chatResult = await processAiChat(cleanedInput, userId, 'discord', { realId: userId });
+        const chatResult = await processAiChat(cleanedInput, userId, 'discord', { realId: userId, isGroup: !isDM });
         await sendDiscordReply(message, chatResult.fullText);
       } catch (aiErr) {
         console.error('[discordHandler] AI chat error on Discord:', aiErr);

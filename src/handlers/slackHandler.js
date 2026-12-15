@@ -235,7 +235,7 @@ function setupSlackBot(app) {
     // Direct Messages with AI Chat
     if (isDM) {
       try {
-        const chatResult = await processAiChat(rawText, event.user, 'slack', { realId: event.user });
+        const chatResult = await processAiChat(rawText, event.user, 'slack', { realId: event.user, isGroup: false });
         await say({ text: formatSlackMrkdwn(chatResult.fullText) });
       } catch (aiErr) {
         console.error('[slackHandler] AI chat error on Slack:', aiErr);
@@ -272,7 +272,7 @@ function setupSlackBot(app) {
 
     // Conversational AI response to mention
     try {
-      const chatResult = await processAiChat(cleanText, event.user, 'slack', { realId: event.user });
+      const chatResult = await processAiChat(cleanText, event.user, 'slack', { realId: event.user, isGroup: true });
       await say({ text: formatSlackMrkdwn(chatResult.fullText) });
     } catch (aiErr) {
       console.error('[slackHandler] AI mention error on Slack:', aiErr);

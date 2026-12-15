@@ -359,7 +359,7 @@ class WhatsAppHandler {
             });
           }
 
-          const chatResult = await processAiChat(aiPayload, realId || userId, 'whatsapp', { realId });
+          const chatResult = await processAiChat(aiPayload, realId || userId, 'whatsapp', { realId, chatId: msg.key.remoteJid, senderJid: userId, isGroup });
           replyText = chatResult.fullText;
         } catch (error) {
           console.error('Error saat memproses AI di WhatsApp:', error);

@@ -1,5 +1,6 @@
 // AI commands and reasoning isolation handler
 const { AI_MODELS, availableModels, buildModelInfoMessage, setActiveModel, getActiveModel } = require('../../services/aiPreferenceService');
+const { buildIntegrationTools } = require('../../services/integrationToolsService');
 const { askAiDetailed, translateText } = require('../../lib/openrouterClient');
 const { runAiHarnessChat } = require('../../services/aiHarnessService');
 const { getUserLanguage } = require('../../services/languageService');
@@ -131,12 +132,21 @@ async function processAiChat(payload, userId, platform = 'whatsapp', extra = {})
     // Use AI Agent Harness with Tool Calling for plain-text conversational messages
     if (typeof payload === 'string') {
       try {
+        const integrations = buildIntegrationTools({
+          platform,
+          userId: realId || userId,
+          lang,
+          chatId: extra?.chatId,
+          senderJid: extra?.senderJid,
+          isGroup: Boolean(extra?.isGroup)
+        });
         aiResult = await runAiHarnessChat({
           text: payload,
           userId,
           platform,
           lang,
-          realId
+          realId,
+          ...(integrations || {})
         });
       } catch (harnessErr) {
         console.warn(`[processAiChat] Harness execution failed, falling back to askAiDetailed:`, harnessErr.message);

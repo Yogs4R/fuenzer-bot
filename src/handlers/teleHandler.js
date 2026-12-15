@@ -284,7 +284,7 @@ function setupTelegramBot() {
                 return;
             }
 
-            const chatResult = await processAiChat(text, userId, 'telegram');
+            const chatResult = await processAiChat(text, userId, 'telegram', { chatId: String(ctx.chat.id), isGroup });
             const formattedReply = formatTelegramHtml(chatResult.fullText);
             const finalReply = formatBodyBold(formattedReply);
             await ctx.reply(finalReply, { parse_mode: 'HTML' });

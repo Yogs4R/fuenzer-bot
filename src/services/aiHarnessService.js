@@ -406,6 +406,7 @@ function parseToolArguments(call) {
  * @param {Array<Object>} [params.extraTools] - More OpenAI tool schemas (handled by params.executeExtraTool)
  * @param {Function} [params.executeExtraTool] - async (name, args, context) => result | undefined
  * @param {Object} [params.toolContext] - Extra fields passed to tool executors
+ * @param {string} [params.promptNote] - Appended to the system prompt (e.g. how to use extra tools)
  * @returns {Promise<{ text: string, model: string, modelName: string, usage: Object, rpm: Object, toolCalls: Array }>}
  */
 async function runAiHarnessChat({
@@ -416,7 +417,8 @@ async function runAiHarnessChat({
   realId = null,
   extraTools = [],
   executeExtraTool = null,
-  toolContext = {}
+  toolContext = {},
+  promptNote = ''
 }) {
   const canonicalUserId = typeof realId === 'string' && realId.trim() ? realId.trim() : userId;
   const active = await getActiveModelInfo(canonicalUserId, platform);
@@ -425,7 +427,7 @@ async function runAiHarnessChat({
   const extraNames = new Set(extraTools.map((tool) => tool?.function?.name).filter(Boolean));
 
   const messages = [
-    { role: 'system', content: buildHarnessSystemPrompt(lang) },
+    { role: 'system', content: promptNote ? `${buildHarnessSystemPrompt(lang)}\n\n${promptNote}` : buildHarnessSystemPrompt(lang) },
     { role: 'user', content: text }
   ];
 
