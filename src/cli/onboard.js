@@ -36,17 +36,24 @@ const EXTRA_GROUPS = [
 /** Prompts with a hint and a check, for extras keys that have a format. */
 const EXTRA_PROMPTS = {
   MONITOR_URLS: { message: 'Websites to check, comma separated', placeholder: 'https://example.com,https://api.example.com' },
+  MONITOR_LABELS: {
+    message: 'Names for those websites, same order, comma separated (optional; empty = the domain)',
+    placeholder: 'My Shop,API,Portfolio',
+  },
   MONITOR_CRON: {
     message: 'When to check them, as cron (optional; empty = 0 6 * * *, daily 06:00; */5 * * * * = every 5 minutes)',
     placeholder: '0 6 * * *',
     check: validate.cronExpression,
   },
-  MONITOR_TZ: {
-    message: 'Time zone for that schedule (optional; empty = the server time)',
-    placeholder: 'Asia/Jakarta',
-    check: validate.timeZone,
-  },
 };
+
+/** Shortlist for MONITOR_TZ; any other IANA zone can be typed in. */
+const COMMON_TIME_ZONES = [
+  { value: 'Asia/Jakarta', label: 'WIB', hint: 'Asia/Jakarta, UTC+7' },
+  { value: 'Asia/Makassar', label: 'WITA', hint: 'Asia/Makassar, UTC+8' },
+  { value: 'Asia/Jayapura', label: 'WIT', hint: 'Asia/Jayapura, UTC+9' },
+  { value: 'UTC', label: 'UTC' },
+];
 
 const PLATFORM_LABELS = {
   whatsapp: { label: 'WhatsApp', hint: 'linked device, QR or pairing code' },
@@ -126,6 +133,33 @@ async function createWizard() {
       })
     );
     return String(v || '').trim();
+  }
+
+  /** MONITOR_TZ: server time, a short list, the zone already saved, or any IANA name. */
+  async function timeZone(key) {
+    const current = values()[key];
+    const serverZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    const options = [
+      { value: '', label: 'Server time', hint: `no MONITOR_TZ; this machine is on ${serverZone}` },
+      ...COMMON_TIME_ZONES,
+    ];
+    if (current && !options.some((o) => o.value === current) && !validate.timeZone(current)) {
+      options.push({ value: current, label: current, hint: 'saved' });
+    }
+    options.push({ value: '__other', label: 'Other…', hint: 'type a name such as Europe/Berlin or America/New_York' });
+    const pick = bail(
+      await p.select({
+        message: 'Time zone for the monitor schedule',
+        options,
+        initialValue: options.some((o) => o.value === current) ? current : '',
+      })
+    );
+    if (pick !== '__other') return pick;
+    return text(key, 'Time zone (IANA name, e.g. Europe/Berlin)', {
+      optional: false,
+      check: validate.timeZone,
+      placeholder: 'Europe/Berlin',
+    });
   }
 
   /** Verify with a spinner; on failure offer to type it again. Returns the result. */
@@ -216,7 +250,7 @@ async function createWizard() {
 
     async general() {
       const owner = await text('BOT_OWNER_NAME', 'Your name (the AI introduces itself as your assistant)', {
-        placeholder: 'e.g. Ridwan',
+        placeholder: 'e.g. Sam',
       });
       const lang = bail(
         await p.select({
@@ -441,6 +475,10 @@ async function createWizard() {
         const out = {};
         for (const k of keysFor(group)) {
           const prompt = EXTRA_PROMPTS[k.key] || {};
+          if (k.key === 'MONITOR_TZ') {
+            out[k.key] = (await timeZone(k.key)) || null;
+            continue;
+          }
           out[k.key] = k.secret
             ? (await secret(k.key, k.key, { optional: true })) || null
             : (await text(k.key, prompt.message || `${k.key} (optional)`, prompt)) || null;
