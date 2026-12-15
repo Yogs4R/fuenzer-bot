@@ -1,4 +1,6 @@
 # Fuenzer Bot — Planning
+
+> **Start here:** §14 lists what is next. §1–§13 are the history and the reasoning behind each part.
 ## Project Architecture & Feature Planning (`PLANNING.md`)
 
 ---
@@ -505,7 +507,7 @@ The single checklist for going live. The agent **posts the exact commands and wa
   - [x] E2 `auto-release.yml`: tag must match `package.json`, runs `ci.yml`, npm publish with provenance (`latest`/`next`, skipped with a warning without `NPM_TOKEN` or when the version exists), GitHub Release notes, webhook broadcast (warning only on failure)
   - [x] E3 README.md, README.id.md, `docs/DEPLOY.md`, `docs/RELEASING.md`, `docs/CICD.md`, `docs/ARCHITECTURE.md` (§7.1 Service & CLI, AD-08), `AGENTS.md`, `.env.example` (F22)
   - [x] Docker size (F19, F20), `DEFAULT_LANGUAGE` (F21)
-  - [ ] E4 open the PR (only when the maintainer asks), then prepare the §11.9 commands
+  - [x] E4 open the PR (only when the maintainer asks), then prepare the §11.9 commands
 - [ ] **Phase 13: Landing page** (§11.10)
   - [ ] G1 maintainer makes the Google Stitch mockup (§11.15), then that section is deleted
   - [ ] G2 `site/` from the mockup, `install.sh` copied at build, CI `paths-ignore`
@@ -514,7 +516,7 @@ The single checklist for going live. The agent **posts the exact commands and wa
 ### 11.13 Rules for the agent continuing this work
 
 - Reply to the maintainer in **Bahasa Indonesia**; code and docs in English (except `README.id.md`).
-- Work on `feat/cli-installer`. **Never push to `main`** without asking: it deploys to the live bot. Open a PR only when asked.
+- Work on a feature branch (not `feat/cli-installer`, which is merged). **Never push to `main`** without asking: it deploys to the live bot. Open a PR only when asked.
 - Commit as the maintainer, Conventional Commits (`type(scope): summary`), **no** `Co-Authored-By` or session links.
 - Never ask for tokens in chat; never write secrets to the repo, logs, unit files or test fixtures. `.env`, `auth/`, `credentials/` are read-only for agents (AGENTS.md).
 - Before any change on the live server, post the exact commands and wait.
@@ -610,7 +612,7 @@ Settings that were removed from the wizard and `.env.example` in Phase 12 (F22) 
 
 | Key(s) | Feature idea | Notes |
 | :--- | :--- | :--- |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `GOOGLE_API_KEY` | Google OAuth integration: read/write the user's own Sheets or Calendar (e.g. finance export, reminders as calendar events). | Needs a token store under `credentials/` (`settings.google.tokenPath` already points there), an OAuth consent flow that works on a headless server (device code or a one-time link through the webhook server), and the `googleapis` package back (≈208 MB; consider the per-API packages such as `@googleapis/sheets` instead to keep the Docker image small, F19). The current customer-service sheet keeps using the Apps Script Web App (`GAS_WEBAPP_URL`) and needs none of this. |
+| ~~`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `GOOGLE_API_KEY`~~ | ~~Google OAuth for the user's own Sheets or Calendar.~~ | **Dropped (2026-12-15):** covered by the Swytchcode integrations (§13): each person connects Google Calendar or Sheets with `/connect`, and Swytchcode keeps the OAuth tokens, so the bot needs no `googleapis`, no token store and no consent flow of its own. An automatic job without AI (e.g. a monthly finance export to Sheets) can call `swytchcodeService.runTool` directly. The keys stay in `OBSOLETE_KEYS`; the customer-service sheet keeps using the Apps Script Web App (`GAS_WEBAPP_URL`). |
 | ~~`DISCORD_CLIENT_ID`~~ | ~~Discord slash commands in the command picker.~~ | **Done (2026-12-15)** without a new key: the bot registers its slash commands at start through `client.application` (`src/handlers/adapters/commandMenus.js`, list in `src/commands/catalog.js`); Telegram and Slack menus come from the same list (§13.12). `DISCORD_CLIENT_ID` stays in `OBSOLETE_KEYS`. |
 | ~~`MONITOR_INTERVAL`~~ | ~~Configurable server-monitor schedule.~~ | **Done (2026-12-15)** as `MONITOR_CRON` (cron, default `0 6 * * *`) + `MONITOR_TZ` (IANA zone, default server time) in `src/services/monitorAlertService.js`. Invalid values warn and fall back (bot, wizard check, `doctor` warning). Alerts: once when a site goes down, once when it recovers, a reminder at most once a day while it stays down (state in memory; a restart reports a site that is still down again). A run that is still going skips the next tick. `MONITOR_INTERVAL` stays in `OBSOLETE_KEYS`. The wizard offers server time, WIB/WITA/WIT, UTC, or any typed IANA zone. `MONITOR_LABELS` (same order as `MONITOR_URLS`, default the domain) replaces the three labels that were hard-coded in `monitorService.js`. |
 
@@ -819,5 +821,17 @@ Left to do (maintainer or a later session):
 2. **Docker**: the CLI binary comes from the `swytchcode-cli-linux-<arch>` optional dependency (`npm ci --omit=dev` keeps optional deps). Check the next image: `docker run --rm ghcr.io/yogs4r/fuenzer-bot:<tag> integrations list`.
 3. Notion and Google Calendar: enable tools with `fuenzer-bot integrations add notion` / `add googlecalendar` and try one read and one write each.
 4. Nice to have: a Telegram deep link when the bot cannot DM someone.
-5. **H7**: PR `feat/holiday-hacks` → `main` (after the maintainer's OK), release v1.4.0 (`docs/RELEASING.md`), the Holiday Hacks write-up. Video only if the organizers require one.
+5. **H7**: ~~PR `feat/holiday-hacks` → `main`~~ (merged as #57 on 2026-12-15, after the VPS test on all four platforms), release v1.4.0 (`docs/RELEASING.md`), the Holiday Hacks write-up. Video only if the organizers require one.
+
+---
+
+## 14. What's next (written 2026-12-15, after PR #57)
+
+Short on purpose, so the maintainer or any agent can continue without the earlier sessions.
+
+1. **Landing page** (Phase 13, §11.10): G1 the maintainer makes the Google Stitch mockup (prompt in §11.15); G2 an agent builds `site/` from it (`install.sh` copied at build; `site/**` already skips CI deploys); G3 Cloudflare Pages, the maintainer sets DNS for `bot.fuenzer.web.id`, then the docs switch from the raw GitHub install URL.
+2. **Holiday Hacks** (§13, deadline 2027-01-01): release v1.4.0 (`docs/RELEASING.md`), check the npm package and `ghcr.io/yogs4r/fuenzer-bot:1.4.0`, then the write-up (the maintainer's own).
+3. **Maintenance**, no schedule: update dependencies now and then (Baileys most often, when WhatsApp changes), one release per batch of changes (`docs/RELEASING.md`), and `fuenzer-bot doctor` first when something breaks on the server.
+
+Nothing else is planned. New ideas go into §12 (Backlog) first.
 
