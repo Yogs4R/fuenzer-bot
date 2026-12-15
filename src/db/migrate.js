@@ -1,11 +1,13 @@
 // SQL migrations for the Supabase (PostgreSQL) database, run through `pg` with DATABASE_URL.
 // Files in database/migration/ run in name order, each in its own transaction, and are recorded
-// in schema_migrations. Nothing here drops, truncates or resets a table.
+// in fuenzer_bot_migrations. Nothing here drops, truncates or resets a table.
 const fs = require('fs');
 const path = require('path');
 const paths = require('../config/paths');
 
-const MIGRATIONS_TABLE = 'schema_migrations';
+// Not the common name schema_migrations: Rails, golang-migrate, dbmate and Supabase itself use that,
+// and a shared Supabase project may hold other apps' tables.
+const MIGRATIONS_TABLE = 'fuenzer_bot_migrations';
 const LOCK_ID = 727_431_001; // pg_advisory_lock key: one migration run at a time
 
 /** Columns the bot needs in each table. A table with our name but without these belongs to something else. */

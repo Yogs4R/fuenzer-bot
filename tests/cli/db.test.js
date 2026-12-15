@@ -164,8 +164,30 @@ pgTest('a failing migration is rolled back and not recorded', () =>
     fs.writeFileSync(path.join(dir, '001_ok.sql'), 'CREATE TABLE IF NOT EXISTS t_ok (id INT);');
     fs.writeFileSync(path.join(dir, '002_bad.sql'), 'CREATE TABLE t_half (id INT); SELECT no_such_function();');
     await assert.rejects(db.migrate(c, { dir }), /002_bad\.sql failed and was rolled back/);
-    assert.deepStrictEqual(await tableNames(c), ['schema_migrations', 't_ok']);
+    assert.deepStrictEqual(await tableNames(c), ['fuenzer_bot_migrations', 't_ok']);
     const st = await db.status(c, dir);
     assert.deepStrictEqual(st.applied, ['001_ok.sql']);
     assert.deepStrictEqual(st.pending, ['002_bad.sql']);
+  }));
+
+pgTest("other tools' schema_migrations (Supabase auth/realtime, an app in public) are never touched", () =>
+  withDatabase(async (c) => {
+    await c.query(`
+      CREATE SCHEMA auth; CREATE TABLE auth.schema_migrations (version VARCHAR(255) PRIMARY KEY);
+      INSERT INTO auth.schema_migrations VALUES ('20221208132122');
+      CREATE SCHEMA realtime; CREATE TABLE realtime.schema_migrations (version BIGINT PRIMARY KEY, inserted_at TIMESTAMP(0));
+      CREATE TABLE public.schema_migrations (version BIGINT PRIMARY KEY, dirty BOOLEAN NOT NULL);
+      INSERT INTO public.schema_migrations VALUES (7, false);
+    `);
+    await c.query(README_SCHEMA);
+    const r = await db.migrate(c, { baseline: true });
+    assert.strictEqual(r.recorded.length, db.listMigrations().length);
+
+    const rows = async (t) => (await c.query(`SELECT * FROM ${t}`)).rows;
+    assert.deepStrictEqual(await rows('auth.schema_migrations'), [{ version: '20221208132122' }]);
+    assert.deepStrictEqual(await rows('realtime.schema_migrations'), []);
+    assert.deepStrictEqual(await rows('public.schema_migrations'), [{ version: '7', dirty: false }]);
+    const ours = (await c.query(`SELECT name FROM fuenzer_bot_migrations ORDER BY 1`)).rows.map((x) => x.name);
+    assert.deepStrictEqual(ours, db.listMigrations().map((m) => m.name));
+    assert.deepStrictEqual((await db.status(c)).pending, []);
   }));
