@@ -296,7 +296,20 @@ async function adminCommand(sub, args, userId, platform, lang) {
   return r.ok ? t('integrations.removed', { tenant }, lang) : t('integrations.remove_failed', { tenant, error: r.errors.join('; ') }, lang);
 }
 
+/**
+ * Text returned to a handler: the Telegram handler escapes HTML itself (keeping <b>), so undo our
+ * own escaping there, else "<app>" shows up as "&lt;app&gt;". Messages we send ourselves stay escaped.
+ */
+function forHandler(platform, text) {
+  if (platform !== 'telegram' || typeof text !== 'string') return text;
+  return text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+}
+
 async function handleIntegrationsCommand(command, args = [], userId = '', platform = 'telegram', context = {}) {
+  return forHandler(platform, await runIntegrationsCommand(command, args, userId, platform, context));
+}
+
+async function runIntegrationsCommand(command, args = [], userId = '', platform = 'telegram', context = {}) {
   const lang = context.lang || 'en';
   const cmd = String(command || '').toLowerCase();
   const who = mainId(platform, userId, context);

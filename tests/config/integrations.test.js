@@ -409,3 +409,31 @@ test('harness on WhatsApp groups: approval goes by DM and a reply from the phone
   assert.match(wa.sent.at(-1).text, /Selesai/);
   messenger.unregister('whatsapp');
 });
+
+test('harness tools: arguments in the wrong place are fixed, missing ones return the schema', async () => {
+  reset('users');
+  const sent = [];
+  messenger.register('telegram', { format: 'html', buttons: true, send: async (to, text, choices) => (sent.push({ to, text, choices }), { to }) });
+  const tools = buildIntegrationTools({ platform: 'telegram', userId: '5', lang: 'en' });
+  // Like Gemma: title next to owner/repo, outside "body", and "input" as a JSON string.
+  const r = await tools.executeExtraTool('integration_run', { tool: 'github.issue.create', input: JSON.stringify({ owner: 'o', repo: 'r', title: 'Test Holiday Hacks' }) });
+  assert.strictEqual(r.status, 'awaiting_approval');
+  assert.match(sent[0].text, /body\.title<\/b>: Test Holiday Hacks/);
+  // The real Gemma 4 call: owner/repo/title all inside "body".
+  const inBody = await tools.executeExtraTool('integration_run', { tool: 'github.issue.create', input: { body: { owner: 'o', repo: 'r', title: 'In body' } } });
+  assert.strictEqual(inBody.status, 'awaiting_approval');
+  assert.match(sent[1].text, /owner<\/b>: o/);
+  assert.match(sent[1].text, /body\.title<\/b>: In body/);
+  assert.doesNotMatch(sent[1].text, /body\.owner/);
+  const bad = await tools.executeExtraTool('integration_run', { tool: 'github.issue.create', input: { owner: 'o' } });
+  assert.deepStrictEqual(bad.missing, ['repo', 'body']);
+  assert.ok(bad.input_schema.properties.body);
+  messenger.unregister('telegram');
+});
+
+test('integrations command: Telegram replies are not escaped twice', async () => {
+  reset('admin');
+  const list = await handleIntegrationsCommand('/integrations', [], '1', 'telegram', { lang: 'en', chatId: '1' });
+  assert.match(list, /\/connect <app>/);
+  assert.doesNotMatch(list, /&lt;/);
+});

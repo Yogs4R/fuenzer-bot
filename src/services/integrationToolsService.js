@@ -80,6 +80,62 @@ function isPlainObject(v) {
 }
 
 /**
+ * Models differ in how they pass arguments. Accept `input` as an object or a JSON string, fields
+ * put next to `tool` instead of inside `input`, and body fields (e.g. `title`) given at the top
+ * level when the tool has one object body input (GitHub's `body`): they are moved into it.
+ */
+function normalizeInput(args, inputs) {
+  let input = args?.input;
+  if (typeof input === 'string') {
+    try {
+      input = JSON.parse(input);
+    } catch {
+      input = {};
+    }
+  }
+  input = isPlainObject(input) ? { ...input } : {};
+  for (const [k, v] of Object.entries(args || {})) {
+    if (k !== 'tool' && k !== 'input' && input[k] === undefined) input[k] = v;
+  }
+  const specs = new Map((inputs || []).map((e) => Object.entries(e || {})[0]).filter(Boolean));
+  const objectBodies = [...specs].filter(([, s]) => String(s?.LOCATION).toLowerCase() === 'body' && String(s?.TYPE).toUpperCase() === 'OBJECT');
+  if (objectBodies.length === 1) {
+    const [bodyName] = objectBodies[0];
+    if (typeof input[bodyName] === 'string') {
+      try {
+        input[bodyName] = JSON.parse(input[bodyName]);
+      } catch {
+        // a plain text body: keep it for the tool's own "body" field below
+      }
+    }
+    const strays = Object.keys(input).filter((k) => !specs.has(k));
+    if (strays.length) {
+      const body = isPlainObject(input[bodyName]) ? { ...input[bodyName] } : {};
+      // GitHub-style: a plain string "body" at the top level is the issue text, not the request body.
+      if (typeof input[bodyName] === 'string') body[bodyName] = input[bodyName];
+      for (const k of strays) {
+        if (body[k] === undefined) body[k] = input[k];
+        delete input[k];
+      }
+      input[bodyName] = body;
+    }
+    // The reverse slip: path/query fields (owner, repo) placed inside the body.
+    const body = input[bodyName];
+    if (isPlainObject(body)) {
+      for (const [k] of specs) {
+        if (k !== bodyName && input[k] === undefined && body[k] !== undefined) {
+          input[k] = body[k];
+          const rest = { ...input[bodyName] };
+          delete rest[k];
+          input[bodyName] = rest;
+        }
+      }
+    }
+  }
+  return input;
+}
+
+/**
  * Builds the integration tools for one chat turn, or null when integrations are off for this person.
  * @param {{ platform: string, userId: string, lang: string, chatId?: string, senderJid?: string, isGroup?: boolean }} who
  */
@@ -111,12 +167,15 @@ function buildIntegrationTools(who) {
 
   async function run(args) {
     const toolId = typeof args?.tool === 'string' ? args.tool.trim() : '';
-    const input = isPlainObject(args?.input) ? args.input : {};
     const tool = swy.enabledTools().find((x) => x.id === toolId);
     if (!tool) return { error: 'unknown_tool', note: 'Use a tool id returned by integration_search.' };
     const info = await swy.toolInfo(toolId);
-    const missing = swy.missingRequired(info?.inputs || tool.inputs, input);
-    if (missing.length) return { error: 'invalid_input', missing };
+    const inputs = info?.inputs || tool.inputs;
+    const input = normalizeInput(args, inputs);
+    const missing = swy.missingRequired(inputs, input);
+    if (missing.length) {
+      return { error: 'invalid_input', missing, input_schema: swy.inputSchema(inputs), note: 'Call integration_run again with every required field.' };
+    }
     const app = tool.app;
 
     const explain = (r) => {
@@ -180,4 +239,4 @@ function buildIntegrationTools(who) {
   };
 }
 
-module.exports = { buildIntegrationTools, summarizeResult, describeInput, TOOL_DEFS };
+module.exports = { buildIntegrationTools, summarizeResult, describeInput, normalizeInput, TOOL_DEFS };
