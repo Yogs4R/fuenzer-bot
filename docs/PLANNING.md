@@ -410,24 +410,47 @@ Based on fuenzer-lab's installer. Flags: `--version <x.y.z>`, `--skip-onboard`, 
 
 ### 11.9 Migrating the live server (maintainer runs it; the agent only prepares the commands)
 
-The agent **must post the exact commands and wait for approval** before anything touches the live server (PM2 process, `.env`, WhatsApp session). Outline:
+The single checklist for going live. The agent **posts the exact commands and waits for approval** before anything touches the live server (PM2 process, `.env`, WhatsApp session). Server facts: §11.14.
 
-1. Merge the PR → CI deploys → the old PM2 process `fuenzerbot` restarts in **legacy mode** (still `./.env`, `./auth`). Nothing to do by hand.
-2. Check: `cd ~/fuenzer-bot && node bin/fuenzer-bot.js doctor --quick`.
-3. Make the CLI available on PATH. Node is the NodeSource build with global prefix `/usr`, so a global link needs sudo; use a plain symlink (no npm scripts run as root): `sudo ln -sf ~/fuenzer-bot/bin/fuenzer-bot.js /usr/local/bin/fuenzer-bot`.
-4. **Before merging** (the merge changes the AI prompt): add the owner name to the live `.env`, so the bot keeps introducing itself as the maintainer's assistant: `printf '\nBOT_OWNER_NAME="Ridwan Yoga Suryantara (developer Fuenzer Studio & mahasiswa Sistem Informasi)"\n' >> ~/fuenzer-bot/.env` (the agent posts this and waits; the maintainer runs it).
+**A. Before merging** (the merge deploys automatically, and these values change what the bot shows)
+
+1. GitHub → Settings → Secrets and variables → Actions: `HOST`, `USERNAME`, `SSH_KEY` exist (used by the deploy job, as before); optional `APP_DIR` (default `~/fuenzer-bot`). For release broadcasts: `VM_IP`, `AUTO_BROADCAST_RELEASE`, optional `WEBHOOK_PORT` (docs/CICD.md).
+2. Add two lines to the live `~/fuenzer-bot/.env` (agents never edit `.env`):
+   ```bash
+   printf '\nBOT_OWNER_NAME="Ridwan Yoga Suryantara (developer Fuenzer Studio & mahasiswa Sistem Informasi)"\n' >> ~/fuenzer-bot/.env
+   printf 'MONITOR_LABELS=🌐 Fuenzer Apps,🌐 Fuenzer Studio,👨‍💻 Ridwan Portfolio\n' >> ~/fuenzer-bot/.env
+   ```
+   `BOT_OWNER_NAME` keeps the AI introducing itself as the maintainer's assistant and adds the "Run by" line to `/about`; `MONITOR_LABELS` keeps today's monitor names (otherwise the domains are shown). Optional: `MONITOR_TZ=Asia/Jakarta` if the server clock is not WIB (the monitor runs at 06:00 server time).
+
+**B. Merge** → CI runs, then deploys with `update --hard`: the same PM2 process `fuenzerbot` restarts in **legacy mode** (`./.env`, `./auth`). Nothing to do by hand.
+
+3. Check: `cd ~/fuenzer-bot && node bin/fuenzer-bot.js doctor --quick` and `pm2 logs fuenzerbot --lines 50`; send `/ping` and `/about` to the bot.
+
+**C. Move to `~/.fuenzer-bot`** (any time after B; the bot is stopped for about a minute)
+
+4. CLI on PATH. Node is the NodeSource build with global prefix `/usr`, so a global link needs sudo; a plain symlink runs no npm scripts as root:
+   `sudo ln -sf ~/fuenzer-bot/bin/fuenzer-bot.js /usr/local/bin/fuenzer-bot`
 5. Stop, copy (don't move: the old folders stay as a backup), switch:
    ```bash
    pm2 stop fuenzerbot
    mkdir -p ~/.fuenzer-bot && chmod 700 ~/.fuenzer-bot
    cp -a ~/fuenzer-bot/auth ~/.fuenzer-bot/          # no credentials/ folder on this server
    install -m 600 ~/fuenzer-bot/.env ~/.fuenzer-bot/.env
-   fuenzer-bot db status            # tables already exist → fuenzer-bot db migrate --baseline (runs no SQL)
-   fuenzer-bot service install --pm2
+   fuenzer-bot onboard --section database   # adds DATABASE_URL (Supabase → Connect → Session pooler)
+   fuenzer-bot db status                    # tables already exist → next line
+   fuenzer-bot db migrate --baseline        # records them, runs no SQL
+   fuenzer-bot service install --pm2        # replaces the old process; pm2 startup is already enabled
    fuenzer-bot doctor && fuenzer-bot logs -n 50
    ```
-   The WhatsApp session survives because its files are copied while the only socket is stopped. If `WA_SESSION_DIR` in `.env` points to the old absolute path, update it first.
-6. Rollback: `pm2 delete fuenzerbot && mv ~/.fuenzer-bot ~/.fuenzer-bot.off && cd ~/fuenzer-bot && pm2 start src/index.js --name fuenzerbot`.
+   The WhatsApp session survives because its files are copied while the only socket is stopped. `WA_SESSION_DIR=./auth/whatsapp` (relative) now resolves inside `~/.fuenzer-bot`. Never run `db migrate` without `--baseline` on this database (§11.14).
+6. Rollback: `pm2 delete fuenzerbot && mv ~/.fuenzer-bot ~/.fuenzer-bot.off && cd ~/fuenzer-bot && pm2 start src/index.js --name fuenzerbot && pm2 save`.
+
+**D. First npm release** (docs/RELEASING.md)
+
+7. npm account + automation token → repository secret `NPM_TOKEN`.
+8. `package.json` already says `1.3.0`, so tag the merge commit instead of running `npm version` (RELEASING.md, "First release"): `git switch main && git pull && git tag -a v1.3.0 -m "v1.3.0" && git push origin v1.3.0`. `auto-release.yml` publishes to npm, writes the GitHub Release and broadcasts it. From then on `curl … | bash`, `npx fuenzer-bot` and `npm i -g fuenzer-bot` work.
+
+**E. Later:** Phase 13 (landing page, DNS for `bot.fuenzer.web.id`); then the docs switch from the raw GitHub URL.
 
 ### 11.10 Landing page (Phase 13, after Phases 9 to 12)
 

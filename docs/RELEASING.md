@@ -22,6 +22,7 @@ npm version 1.4.0 -m "chore(release): v%s"   # updates package.json + package-lo
 git push origin main --follow-tags
 ```
 
+- **First release (v1.3.0):** `package.json` already holds `1.3.0`, so skip `npm version` and tag the current `main`: `git tag -a v1.3.0 -m "v1.3.0" && git push origin v1.3.0`.
 - `patch` (1.3.1) for fixes, `minor` (1.4.0) for features, `major` (2.0.0) for breaking changes. `npm version patch|minor|major` picks the number for you.
 - Pre-release: `npm version 1.4.0-beta.1` → published under the npm tag `next`, marked as pre-release on GitHub, not announced in the bot.
 - Pushing `main` also deploys the server (after CI). The tag then runs `auto-release.yml`.
