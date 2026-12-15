@@ -67,9 +67,16 @@ process.stdin.on('end', () => {
     if (b.endsWith('.list')) console.log(JSON.stringify([{ number: 1 }, { number: 2 }]));
     else console.log(JSON.stringify({ number: 12, title: JSON.parse(input).body.title, html_url: 'https://github.com/o/r/issues/12', node_id: 'x' }));
   } else if (a === 'auth' && b === 'status') {
-    console.log(connected ? 'Connected accounts for ' + tenant + ':\\n  github (oauth2)' : 'Tenant ' + tenant + ' has no connected accounts');
+    if (tenant === 'tg:7') console.log('Connected accounts for tg:7:\\n  google-calendar (oauth2)');
+    else console.log(connected ? 'Connected accounts for ' + tenant + ':\\n  github (oauth2)' : 'Tenant ' + tenant + ' has no connected accounts');
   } else if (a === 'auth' && b === 'connect') {
     console.log(JSON.stringify({ authorization_url: 'https://auth.swytchcode.com/?state=abc', provider_slug: c, tenant_id: tenant }));
+  } else if (a === 'list' && b === 'methods') {
+    // Loose match like the real CLI: another app's method about the same thing comes back too.
+    console.log(JSON.stringify({ methods: [
+      { canonical_id: 'calendar.event.create', integration: 'Google Calendar.calendar@v3', http_method: 'POST' },
+      { canonical_id: 'displayvideo.calendar.get', integration: 'Google Ads.displayvideo@v4', http_method: 'GET' },
+    ] }));
   } else if (a === 'auth' && b === 'disconnect') {
     console.log('ok');
   } else {
@@ -277,7 +284,8 @@ function fakeMessenger(platform, { buttons = true, failFor = [] } = {}) {
   return { sent, updated };
 }
 
-const CAL_APPS = [['calcom', 'Cal.com'], ['googlecalendar', 'Google Calendar'], ['notion', 'Notion'], ['onenote', 'OneNote'], ['github', 'GitHub']];
+// Real tool prefixes: Cal.com tools are cal_v2.*, Google Calendar tools are calendar.*.
+const CAL_APPS = [['cal_v2', 'Cal.com'], ['calendar', 'Google Calendar'], ['notion', 'Notion'], ['onenote', 'OneNote'], ['github', 'GitHub']];
 
 test('app names: exact or single matches resolve, several matches ask', () =>
   withTooling(CAL_APPS, () => {
@@ -298,19 +306,21 @@ test('/connect: ambiguous name asks with buttons, or with a list on WhatsApp', (
     const tg = fakeMessenger('telegram');
     assert.strictEqual(await handleIntegrationsCommand('/connect', ['cal'], '1', 'telegram', { lang: 'en', chatId: '1' }), '');
     assert.match(tg.sent[0].text, /Several apps match &quot;cal&quot;/);
-    assert.deepStrictEqual(tg.sent[0].choices.map((c) => c.id), ['int:con:calcom', 'int:con:googlecalendar']);
+    assert.deepStrictEqual(tg.sent[0].choices.map((c) => c.id), ['int:con:cal.com', 'int:con:google-calendar']);
 
     // Pressing a choice sends the sign-in link with an "I've signed in" button.
-    await messenger.handleChoice({ platform: 'telegram', userId: '1', data: 'int:con:googlecalendar', to: '1', handle: { n: 1 } });
+    await messenger.handleChoice({ platform: 'telegram', userId: '1', data: 'int:con:google-calendar', to: '1', handle: { n: 1 } });
     assert.match(tg.updated[0].text, /Connecting Google Calendar/);
     assert.match(tg.sent.at(-1).text, /auth\.swytchcode\.com/);
-    assert.strictEqual(tg.sent.at(-1).choices[0].id, 'int:chk:googlecalendar');
+    assert.strictEqual(tg.sent.at(-1).choices[0].id, 'int:chk:google-calendar');
+    // Swytchcode's CLI is given the display name, which every command accepts.
+    assert.deepStrictEqual(calls().find((c) => c.args[0] === 'auth' && c.args[1] === 'connect').args.slice(0, 3), ['auth', 'connect', 'Google Calendar']);
     messenger.unregister('telegram');
 
     process.env.ADMIN_WA_NUMBERS = '628111';
     fakeMessenger('whatsapp', { buttons: false });
     const wa = await handleIntegrationsCommand('/hubungkan', ['cal'], '628111@s.whatsapp.net', 'whatsapp', { lang: 'id', chatId: '628111@s.whatsapp.net' });
-    assert.match(wa, /Maksudnya yang mana\?\n- \/connect calcom \(Cal\.com\)\n- \/connect googlecalendar/);
+    assert.match(wa, /Maksudnya yang mana\?\n- \/connect cal\.com \(Cal\.com\)\n- \/connect google-calendar/);
     messenger.unregister('whatsapp');
   }));
 
@@ -437,3 +447,67 @@ test('integrations command: Telegram replies are not escaped twice', async () =>
   assert.match(list, /\/connect <app>/);
   assert.doesNotMatch(list, /&lt;/);
 });
+
+test('apps whose tool ids do not start with the app slug (Google Calendar → calendar.*)', () =>
+  withTooling([['calendar', 'Google Calendar'], ['github', 'GitHub']], async () => {
+    reset('users');
+    const [gcal] = swy.enabledApps().filter((a) => a.name === 'Google Calendar');
+    assert.strictEqual(gcal.slug, 'google-calendar');
+    assert.deepStrictEqual(gcal.prefixes, ['calendar']);
+    assert.strictEqual(swy.appOfTool('calendar.thing.get').slug, 'google-calendar');
+    assert.strictEqual(swy.resolveApp('calendar').app.name, 'Google Calendar');
+    assert.strictEqual(swy.providerName('google-calendar'), 'Google Calendar');
+
+    // Connection checks see "google-calendar" in `auth status`, not the tool prefix.
+    assert.deepStrictEqual((await swy.connectedProviders('tg:7')).providers, ['google-calendar']);
+    assert.strictEqual(await swy.isConnected('google-calendar', 'tg:7'), true);
+
+    // Not connected: the next step names the app's slug, and the CLI got the display name.
+    const r = await swy.runTool('calendar.thing.get', {}, 'tg:9');
+    assert.strictEqual(r.app, 'google-calendar');
+    await swy.disconnect('google-calendar', 'tg:7');
+    assert.deepStrictEqual(calls().at(-1).args.slice(0, 3), ['auth', 'disconnect', 'Google Calendar']);
+
+    // Methods of another app that the CLI returns for a loose match are dropped.
+    assert.deepStrictEqual((await swy.listMethods('Google Calendar')).map((m) => m.canonical_id), ['calendar.event.create']);
+
+    // Removing the app removes its tools and its integration entry, not GitHub's.
+    const file = swy.toolingFile();
+    const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+    data.integrations = { 'Google Calendar.calendar': { version: 'v3' }, 'GitHub.github': { version: '1.1.4' } };
+    fs.writeFileSync(file, JSON.stringify(data));
+    assert.deepStrictEqual(swy.removeTools('google-calendar'), ['calendar.thing.get']);
+    const after = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.deepStrictEqual(Object.keys(after.tools), ['github.thing.get']);
+    assert.deepStrictEqual(Object.keys(after.integrations), ['GitHub.github']);
+  }));
+
+test('/connect: apps that need an API key or a workspace setup get a clear answer', async () => {
+  reset('users');
+  const prevBin = process.env.SWYTCHCODE_BIN;
+  const stub = path.join(home, 'fake-connect-errors.js');
+  fs.writeFileSync(stub, `#!/usr/bin/env node
+const args = process.argv.slice(2);
+process.stdin.resume();
+process.stdin.on('end', () => {
+  const app = args[2];
+  if (args[0] === 'auth' && args[1] === 'connect') {
+    console.error(app === 'GitHub' ? 'error: API key cannot be empty' : 'error: start connect: notion is not set up for this workspace - run swytchcode auth connect notion once');
+    process.exit(1);
+  }
+  console.log('{}');
+});
+`, { mode: 0o755 });
+  process.env.SWYTCHCODE_BIN = stub;
+  try {
+    const key = await swy.connect('github', 'owner');
+    assert.strictEqual(key.reason, 'api_key');
+    const setup = await swy.connect('notion', 'owner');
+    assert.strictEqual(setup.reason, 'setup');
+    const reply = await handleIntegrationsCommand('/connect', ['github'], '1', 'discord', { lang: 'en', chatId: '1' });
+    assert.match(String(reply), /API key/);
+  } finally {
+    process.env.SWYTCHCODE_BIN = prevBin;
+  }
+});
+

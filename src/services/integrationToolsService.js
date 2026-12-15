@@ -179,7 +179,7 @@ function buildIntegrationTools(who) {
     const app = tool.app;
 
     const explain = (r) => {
-      if (r.category === 'tenant_not_connected') return { error: 'not_connected', app, next_step: `/connect ${toolId.split('.')[0]}` };
+      if (r.category === 'tenant_not_connected') return { error: 'not_connected', app, next_step: `/connect ${swy.appOfTool(toolId).slug}` };
       if (r.category === 'daily_limit') return { error: 'daily_limit', message: t('integrations.daily_limit', {}, lang) };
       return { error: r.category || 'failed', message: String(r.error || '').slice(0, 300) };
     };
@@ -197,7 +197,7 @@ function buildIntegrationTools(who) {
     }
 
     // Do not ask to approve something that will fail: check the connection first (no execution used).
-    const slug = toolId.split('.')[0];
+    const slug = swy.appOfTool(toolId).slug;
     const status = await swy.connectedProviders(tenant);
     if (status.ok && !status.providers.includes(slug)) return { error: 'not_connected', app, next_step: `/connect ${slug}` };
 
@@ -215,7 +215,7 @@ function buildIntegrationTools(who) {
         const r = await swy.runTool(toolId, input, tenant);
         if (!r.ok) {
           const e = explain(r);
-          throw new Error(e.error === 'not_connected' ? t('integrations.not_connected', { app: toolId.split('.')[0] }, lang) : e.message || e.error);
+          throw new Error(e.error === 'not_connected' ? t('integrations.not_connected', { app: swy.appOfTool(toolId).slug }, lang) : e.message || e.error);
         }
         return summarizeResult(r.result);
       },

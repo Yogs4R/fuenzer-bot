@@ -281,6 +281,8 @@
     "full": "Integrations are full right now ({used} of {max} people). Ask the admin to free a slot.",
     "full_admin": "Someone asked for app integrations but all {max} slots are used. See /integrations users.",
     "connect_failed": "Could not create a sign-in link for {app}: {error}",
+    "connect_api_key": "{app} signs in with an API key, which should never be typed into a chat, so it cannot be connected here. Ask the admin about another app.",
+    "connect_setup": "{app} is not set up for sign-in yet. The admin needs to set it up once in Swytchcode first.",
     "connect_title": "🔐 Connect {app}",
     "connect_body": "Open this link and sign in (valid for 10 minutes). The bot never sees your password or token:",
     "connect_link": "Sign in to {app}",

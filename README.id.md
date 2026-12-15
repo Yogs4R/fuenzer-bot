@@ -160,6 +160,7 @@ Bertindak di aplikasi sungguhan langsung dari chat: *"buat issue GitHub di Yogs4
 - **Konfirmasi sebelum menulis**: aksi baca langsung jalan; aksi yang membuat, mengubah, atau menghapus meminta konfirmasi dulu, dengan tombol ✅ Jalankan / ❌ Batal di Telegram, Discord, dan Slack, atau balasan *ya/batal* di WhatsApp. Hanya peminta yang bisa menjawab; permintaan kedaluwarsa setelah 5 menit.
 - **Mode akses**: `admin` (default, admin memakai akun milik pemilik) atau `users` (setiap orang menghubungkan aplikasinya sendiri, dengan batas jumlah pengguna dan batas harian).
 - Hasil yang diminta di grup dikirim ke DM peminta.
+- **Aplikasi yang didukung**: aplikasi apa pun yang punya login (OAuth) di [katalog Swytchcode](https://swytchcode.com/apis), misalnya GitHub, Notion, Gmail, Google Calendar, Google Drive, Google Sheets, Google Meet, Google Analytics, YouTube, Jira, Sentry, Cal.com, Zoom, HubSpot, Salesforce, LinkedIn, X, dan Reddit. Aplikasi yang login dengan API key (Stripe, Airtable) tidak bisa dihubungkan dari chat, karena itu berarti mengetik rahasia di chat; aplikasi tanpa login terkelola (Todoist, Asana, Google Cloud, …) perlu disiapkan sekali dulu di workspace Swytchcode. `fuenzer-bot integrations add "<Nama App>"` memberi peringatan untuk keduanya.
 
 ### 🌐 Agen Cloud Browser (Browserbase Automation)
 Agen otomasi browser cloud mandiri yang dipanggil via command `/jelajah <url>` (ID) atau `/browse <url>` (EN):

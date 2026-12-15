@@ -198,21 +198,53 @@ function oneEditApart(a, b) {
 }
 
 /** Provider slug for auth commands ("GitHub.github@1.1.4" → "github"). */
-function providerSlug(app) {
-  const match = enabledTools().find((t) => t.app.toLowerCase() === String(app).toLowerCase());
-  const id = match ? match.id : String(app);
-  return id.split('.')[0].toLowerCase();
+/**
+ * Slug people type and the bot keeps (`/connect google-calendar`): the display name in kebab case,
+ * which is also how Swytchcode names the sign-in provider. Tool ids do not always start with it
+ * (Google Calendar tools are `calendar.*`), so never derive an app from a tool id prefix.
+ */
+function appSlug(name) {
+  return String(name || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9.]+/g, '-')
+    .replace(/^-+|-+$/g, '');
 }
 
-/** Apps with at least one enabled tool: [{ name, slug, tools }]. */
+/** Apps with at least one enabled tool: [{ name, slug, prefixes, tools }]. */
 function enabledApps() {
   const apps = new Map();
   for (const t of enabledTools()) {
     const key = t.app.toLowerCase();
-    if (!apps.has(key)) apps.set(key, { name: t.app, slug: t.id.split('.')[0].toLowerCase(), tools: 0 });
-    apps.get(key).tools += 1;
+    if (!apps.has(key)) apps.set(key, { name: t.app, slug: appSlug(t.app), prefixes: [], tools: 0 });
+    const app = apps.get(key);
+    const prefix = t.id.split('.')[0].toLowerCase();
+    if (!app.prefixes.includes(prefix)) app.prefixes.push(prefix);
+    app.tools += 1;
   }
   return [...apps.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** The enabled app named by a display name, slug or tool prefix (case and punctuation ignored). */
+function enabledApp(app) {
+  const q = normName(app);
+  return enabledApps().find((a) => normName(a.name) === q || normName(a.slug) === q || a.prefixes.includes(String(app).toLowerCase())) || null;
+}
+
+/** Slug of an app (see appSlug). */
+function providerSlug(app) {
+  return enabledApp(app)?.slug || appSlug(app);
+}
+
+/** The name Swytchcode's CLI accepts everywhere (auth connect/disconnect, list methods): the display name. */
+function providerName(app) {
+  return enabledApp(app)?.name || String(app);
+}
+
+/** The app a tool belongs to: { name, slug }. */
+function appOfTool(toolId) {
+  const tool = enabledTools().find((t) => t.id === toolId);
+  const name = tool ? tool.app : String(toolId).split('.')[0];
+  return { name, slug: appSlug(name) };
 }
 
 function normName(s) {
@@ -231,10 +263,11 @@ function matchApps(query) {
     const words = String(app.name).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
     const initials = words.map((w) => w[0]).join('');
     let score = 0;
-    if (name === q || app.slug === q) score = 4;
-    else if (name.startsWith(q) || app.slug.startsWith(q)) score = 3;
+    const slug = normName(app.slug);
+    if (name === q || slug === q || app.prefixes.includes(q)) score = 4;
+    else if (name.startsWith(q) || slug.startsWith(q)) score = 3;
     else if (words.some((w) => w.startsWith(q)) || (q.length > 1 && q.startsWith(initials.slice(0, -1)) && words.at(-1)?.startsWith(q.slice(initials.length - 1)))) score = 2;
-    else if (name.includes(q) || app.slug.includes(q)) score = 1;
+    else if (name.includes(q) || slug.includes(q)) score = 1;
     else if (q.length >= 4 && words.some((w) => oneEditApart(q, w.slice(0, q.length)))) score = 0.5; // typo: "note" → Notion
     return { app, score };
   });
@@ -460,11 +493,17 @@ function takeDailyRun(tenant, day = new Date().toISOString().slice(0, 10)) {
 async function connect(app, tenant, who = {}) {
   const slot = hasSlot(tenant);
   if (!slot.ok) return { ok: false, reason: 'full', ...slot };
-  const r = await runCli(['auth', 'connect', providerSlug(app), '--tenant', tenant, '--json']);
+  const r = await runCli(['auth', 'connect', providerName(app), '--tenant', tenant, '--json']);
   const url = r.json?.authorization_url || r.json?.url;
   if (r.code !== 0 || !url) {
-    const limit = /limit|quota|end.?user/i.test(r.error?.error || '') ? 'full' : 'error';
-    return { ok: false, reason: limit, error: r.error };
+    const msg = String(r.error?.error || '');
+    // Apps that sign in with an API key would need a secret typed into the chat; apps with no
+    // managed sign-in need a one-time setup by the owner in the Swytchcode workspace.
+    let reason = 'error';
+    if (/limit|quota|end.?user/i.test(msg)) reason = 'full';
+    else if (/api key/i.test(msg)) reason = 'api_key';
+    else if (/not set up for this workspace/i.test(msg)) reason = 'setup';
+    return { ok: false, reason, error: r.error };
   }
   touchTenant(tenant, { platform: who.platform, userId: who.userId, name: who.name });
   return { ok: true, url };
@@ -490,7 +529,7 @@ async function isConnected(app, tenant) {
 
 async function disconnect(app, tenant) {
   const slug = providerSlug(app);
-  const r = await runCli(['auth', 'disconnect', slug, '--tenant', tenant]);
+  const r = await runCli(['auth', 'disconnect', providerName(app), '--tenant', tenant]);
   if (readTenants()[tenant]) touchTenant(tenant, { removeApp: slug });
   return r.code === 0 ? { ok: true } : { ok: false, error: r.error };
 }
@@ -499,7 +538,7 @@ async function disconnect(app, tenant) {
 async function removeTenant(tenant) {
   const errors = [];
   for (const app of enabledApps()) {
-    const r = await runCli(['auth', 'disconnect', app.slug, '--tenant', tenant]);
+    const r = await runCli(['auth', 'disconnect', app.name, '--tenant', tenant]);
     if (r.code !== 0 && !/not connected|no connected/i.test(r.error?.error || '')) errors.push(`${app.slug}: ${r.error?.error}`);
   }
   const all = readTenants();
@@ -532,7 +571,7 @@ async function runTool(toolId, args, tenant) {
   if (missing.length) return { ok: false, category: 'invalid_input', error: `Missing: ${missing.join(', ')}` };
   // --stdin is required: without it the CLI ignores stdin and reports the inputs as missing.
   const r = await runCli(['exec', toolId, '--stdin', '--json', '--tenant', tenant], { input: splitArgs(info.inputs, args) });
-  const slug = toolId.split('.')[0];
+  const slug = appOfTool(toolId).slug;
   console.log(`[swytchcode] exec ${toolId} tenant=${tenant} ${r.code === 0 ? 'ok' : `error=${r.error?.category}`}`);
   if (r.code !== 0) return { ok: false, category: r.error?.category || 'cli_error', error: r.error?.error || 'failed', app: slug };
   if (readTenants()[tenant] || accessMode() === 'admin') touchTenant(tenant, { addApp: slug });
@@ -548,8 +587,8 @@ async function addApp(name, { tools = [] } = {}) {
   const found = Array.isArray(search.json) ? search.json : [];
   const provider = found.find((p) => String(p).toLowerCase() === String(name).toLowerCase()) || found[0];
   if (!provider) return { ok: false, error: { error: `No app named "${name}" on Swytchcode.` } };
-  const slug = String(provider).toLowerCase().replace(/\s+/g, '');
-  const get = await runCli(['get', slug, '--non-interactive', '--yes'], { timeoutMs: 180000 });
+  const getName = String(provider).toLowerCase().replace(/\s+/g, '');
+  const get = await runCli(['get', getName, '--non-interactive', '--yes'], { timeoutMs: 180000 });
   if (get.code !== 0) return { ok: false, error: get.error };
   const added = [];
   for (const id of tools) {
@@ -557,12 +596,30 @@ async function addApp(name, { tools = [] } = {}) {
     if (r.code !== 0) return { ok: false, error: r.error, added };
     added.push(id);
   }
-  return { ok: true, provider, slug, added };
+  return { ok: true, provider, slug: appSlug(provider), added, auth: authType(provider) };
 }
 
-async function listMethods(slug) {
-  const r = await runCli(['list', 'methods', slug, '--json']);
-  return r.json?.methods || [];
+/** Sign-in type of a fetched app from the integrations manifest: 'oauth2', 'api_key', 'none', … */
+function authType(provider) {
+  try {
+    const file = path.join(paths.swytchcode(), '.swytchcode', 'integrations', 'manifest.json');
+    const manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const types = Object.entries(manifest)
+      .filter(([key]) => appName(key) === provider)
+      .map(([, v]) => v?.auth?.type || 'none');
+    if (types.includes('oauth2')) return 'oauth2';
+    return types[0] || null;
+  } catch {
+    return null;
+  }
+}
+
+/** Methods of an app. Pass the display name: `list methods` does not know the kebab slug. */
+async function listMethods(app) {
+  const name = providerName(app);
+  const r = await runCli(['list', 'methods', name, '--json']);
+  // The CLI matches loosely ("YouTube" also lists Google Ads methods about YouTube): keep this app's own.
+  return (r.json?.methods || []).filter((m) => !m.integration || appName(m.integration) === name);
 }
 
 /** Read methods of an app + the given write tools: a sensible default set for the wizard. */
@@ -575,10 +632,10 @@ function suggestedTools(methods, { maxRead = 15 } = {}) {
 function removeTools(app, toolIds = []) {
   const file = toolingFile();
   const data = JSON.parse(fs.readFileSync(file, 'utf8'));
-  const slug = providerSlug(app);
+  const name = providerName(app);
   const removed = [];
-  for (const id of Object.keys(data.tools || {})) {
-    const match = toolIds.length ? toolIds.includes(id) : id.split('.')[0].toLowerCase() === slug;
+  for (const [id, t] of Object.entries(data.tools || {})) {
+    const match = toolIds.length ? toolIds.includes(id) : normName(appName(t?.integration || id)) === normName(name);
     if (match) {
       delete data.tools[id];
       removed.push(id);
@@ -586,7 +643,8 @@ function removeTools(app, toolIds = []) {
   }
   if (!toolIds.length) {
     for (const key of Object.keys(data.integrations || {})) {
-      if (key.toLowerCase().endsWith(`.${slug}`) || key.toLowerCase() === slug) delete data.integrations[key];
+      // Keys are "<Display name>.<library>" (Google Calendar.calendar); one app can have several.
+      if (normName(appName(key)) === normName(name)) delete data.integrations[key];
     }
   }
   const tmp = `${file}.tmp`;
@@ -634,6 +692,10 @@ module.exports = {
   hasSlot,
   shouldNotifyFull,
   takeDailyRun,
+  appSlug,
+  appOfTool,
+  providerName,
+  authType,
   connect,
   connectedProviders,
   isConnected,

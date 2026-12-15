@@ -170,6 +170,10 @@ async function startConnect(app, ids, platform, context, lang) {
     if (swy.shouldNotifyFull()) notifyPlatformAdmins(platform, notice).catch(() => {});
     return { text: t('integrations.full', { used: r.used ?? swy.maxUsers(), max: swy.maxUsers() }, lang) };
   }
+  if (!r.ok && (r.reason === 'api_key' || r.reason === 'setup')) {
+    console.warn(`[integrations] ${app.name} cannot be connected from a chat (${r.reason}): ${r.error?.error || ''}`);
+    return { text: t(`integrations.connect_${r.reason}`, { app: app.name }, lang) };
+  }
   if (!r.ok) return { text: t('integrations.connect_failed', { app: app.name, error: r.error?.error || '' }, lang) };
 
   const buttons = Boolean(messenger.get(platform)?.buttons);

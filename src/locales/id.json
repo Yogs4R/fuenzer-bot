@@ -281,6 +281,8 @@
     "full": "Kuota integrasi sedang penuh ({used} dari {max} orang). Minta admin mengosongkan satu slot.",
     "full_admin": "Someone asked for app integrations but all {max} slots are used. See /integrations users.",
     "connect_failed": "Gagal membuat link login untuk {app}: {error}",
+    "connect_api_key": "{app} login dengan API key, yang tidak boleh diketik di chat, jadi tidak bisa dihubungkan dari sini. Tanyakan admin soal aplikasi lain.",
+    "connect_setup": "{app} belum disiapkan untuk login. Admin perlu menyiapkannya sekali di Swytchcode dulu.",
     "connect_title": "🔐 Hubungkan {app}",
     "connect_body": "Buka link ini lalu login (berlaku 10 menit). Bot tidak pernah melihat password atau token kamu:",
     "connect_link": "Login ke {app}",

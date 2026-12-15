@@ -3,14 +3,34 @@
 // tools on its own. Reads run directly in chat; every other tool asks the user to confirm.
 const { pc } = require('./ui');
 
+// Apps people can connect themselves from a chat (OAuth sign-in through Swytchcode), checked
+// against the Swytchcode catalog on 2026-12-15. `value` is the Swytchcode display name.
+// Apps that sign in with an API key (Stripe, Airtable) or have no managed sign-in (Todoist,
+// Asana, Google Cloud) are left out: people could not connect them from a chat.
 const SUGGESTED_APPS = [
-  { value: 'github', label: 'GitHub', hint: 'issues, pull requests', keyword: 'issue' },
-  { value: 'notion', label: 'Notion', hint: 'pages, databases', keyword: 'page' },
-  { value: 'googlecalendar', label: 'Google Calendar', hint: 'events', keyword: 'event' },
-  { value: 'gmail', label: 'Gmail', hint: 'mail', keyword: 'message' },
-  { value: 'linear', label: 'Linear', hint: 'issues', keyword: 'issue' },
-  { value: 'trello', label: 'Trello', hint: 'cards', keyword: 'card' },
+  { value: 'GitHub', label: 'GitHub', hint: 'issues, pull requests', keyword: 'issue' },
+  { value: 'Notion', label: 'Notion', hint: 'pages, databases', keyword: 'page' },
+  { value: 'Google Calendar', label: 'Google Calendar', hint: 'events', keyword: 'event' },
+  { value: 'Gmail', label: 'Gmail', hint: 'mail', keyword: 'message' },
+  { value: 'Google Drive', label: 'Google Drive', hint: 'files', keyword: 'file' },
+  { value: 'Google Sheets', label: 'Google Sheets', hint: 'rows, values', keyword: 'value' },
+  { value: 'Jira', label: 'Jira', hint: 'issues', keyword: 'issue' },
+  { value: 'Cal.com', label: 'Cal.com', hint: 'bookings', keyword: 'booking' },
+  { value: 'Zoom', label: 'Zoom', hint: 'meetings', keyword: 'meeting' },
+  { value: 'YouTube', label: 'YouTube', hint: 'videos, playlists', keyword: 'video' },
+  { value: 'Sentry', label: 'Sentry', hint: 'issues, errors', keyword: 'issue' },
+  { value: 'HubSpot', label: 'HubSpot', hint: 'contacts, deals', keyword: 'contact' },
 ];
+
+/** Quotes a name with spaces for a command hint: Google Calendar → "Google Calendar". */
+function quoteArg(name) {
+  return /\s/.test(name) ? `"${name}"` : name;
+}
+
+const AUTH_NOTES = {
+  api_key: 'signs in with an API key: people cannot connect it from a chat (they would have to type a secret).',
+  none: 'has no managed sign-in: Swytchcode may ask you to set it up once in your workspace before anyone can connect it.',
+};
 
 const MAX_CHOICES = 40;
 
@@ -49,7 +69,7 @@ async function list({ log = console.log } = {}) {
   }
   for (const app of apps) {
     log(`${pc.bold(app.name)} (${app.slug}): ${app.tools} tool(s)`);
-    for (const t of swy().enabledTools().filter((x) => x.id.split('.')[0].toLowerCase() === app.slug)) {
+    for (const t of swy().enabledTools().filter((x) => x.app === app.name)) {
       log(`  ${t.id}  ${pc.dim(t.summary)}`);
     }
   }
@@ -65,14 +85,15 @@ async function add(app, { tools = [], search, p } = {}) {
   if (!s.enabled()) throw new Error('SWYTCHCODE_TOKEN is not set (fuenzer-bot onboard --section integrations).');
   const fetched = await s.addApp(app);
   if (!fetched.ok) throw new Error(fetched.error?.error || `Could not fetch ${app}.`);
-  const methods = await s.listMethods(fetched.slug);
-  const suggested = SUGGESTED_APPS.find((x) => x.value === fetched.slug);
+  const methods = await s.listMethods(fetched.provider);
+  if (AUTH_NOTES[fetched.auth]) console.log(pc.yellow(`! ${fetched.provider} ${AUTH_NOTES[fetched.auth]}`));
+  const suggested = SUGGESTED_APPS.find((x) => x.value.toLowerCase() === String(fetched.provider).toLowerCase());
 
   if (search !== undefined && !tools.length) {
     const found = matchMethods(methods, search);
     console.log(`${found.length} of ${methods.length} ${fetched.provider} methods match "${search}":`);
     for (const m of found.slice(0, 100)) console.log(`  ${m.canonical_id}  ${pc.dim(`${m.http_method} ${m.summary || ''}`)}`);
-    console.log(pc.dim(`\nEnable some with: fuenzer-bot integrations add ${fetched.slug} <tool-id> [...]`));
+    console.log(pc.dim(`\nEnable some with: fuenzer-bot integrations add ${quoteArg(fetched.provider)} <tool-id> [...]`));
     return { provider: fetched.provider, added: [] };
   }
 
@@ -164,11 +185,11 @@ async function wizardSection({ p, bail, secret, text, verifyLoop, values, save }
   save(changes);
   process.env.SWYTCHCODE_TOKEN = token;
 
-  const enabled = new Set(swy().enabledApps().map((a) => a.slug));
+  const enabled = new Set(swy().enabledApps().map((a) => a.name));
   const apps = bail(
     await p.multiselect({
       message: 'Apps to add tools for (space to toggle; you can add any other app later)',
-      options: [...SUGGESTED_APPS.map(({ value, label, hint }) => ({ value, label, hint: enabled.has(value) ? `${hint}, enabled` : hint })), { value: '__other', label: 'Other…', hint: 'any app from swytchcode.com/apis' }],
+      options: [...SUGGESTED_APPS.map(({ value, label, hint }) => ({ value, label, hint: enabled.has(value) ? `${hint}, enabled` : hint })), { value: '__other', label: 'Other…', hint: 'any app with a sign-in (OAuth) from swytchcode.com/apis' }],
       initialValues: [],
       required: false,
     })
