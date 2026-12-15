@@ -86,6 +86,32 @@ if (fs.existsSync(imgDir)) {
 }
 console.log(`prune-deps: removed ${removed} packages (${Math.round(bytes / 1048576)} MB)`);
 
+/**
+ * A package with only a CLI (no main/exports, e.g. swytchcode) cannot be required; it counts as
+ * loaded when its bin files exist. swytchcode also needs its native binary for this platform.
+ */
+function cliOnly(name) {
+  const appRequire = createRequire(path.join(root, 'package.json'));
+  let file;
+  try {
+    file = appRequire.resolve(`${name}/package.json`);
+  } catch {
+    return false;
+  }
+  const meta = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (meta.main || meta.exports || !meta.bin) return false;
+  const bins = typeof meta.bin === 'string' ? [meta.bin] : Object.values(meta.bin);
+  if (!bins.every((b) => fs.existsSync(path.join(path.dirname(file), b)))) return false;
+  if (name === 'swytchcode') {
+    try {
+      appRequire.resolve(`swytchcode-cli-${process.platform}-${process.arch}/bin/swytchcode`);
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
 // Load every direct dependency once; a missing package fails the build here, not in production.
 (async () => {
   // Resolve from the project, not from wherever this script lives.
@@ -111,6 +137,7 @@ console.log(`prune-deps: removed ${removed} packages (${Math.round(bytes / 10485
           continue;
         }
       }
+      if (err.code === 'MODULE_NOT_FOUND' && cliOnly(name)) continue;
       failures.push(`${name}: ${err.message}`);
     }
   }
