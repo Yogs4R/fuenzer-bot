@@ -350,7 +350,7 @@ Prefer the wizard over editing `.env` by hand. [`.env.example`](.env.example) li
 - `BOT_OWNER_NAME`: your name, used by the AI assistant when it talks about its owner.
 - `DEFAULT_LANGUAGE`: `en` (default) or `id` for new users; each user can switch with `/lang`.
 - `ENCRYPTION_KEY`: 64-character hex key that encrypts group chats at rest (AES-256-GCM). The wizard can generate it, or run `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
-- `MONITOR_URLS`, `MONITOR_CRON`, `MONITOR_TZ`: the server monitor checks these websites on a cron schedule (default `0 6 * * *`, daily 06:00; `*/5 * * * *` checks every 5 minutes) in the given time zone (default: server time, e.g. `Asia/Jakarta`). Admins get one message when a site goes down, one when it is back, and a reminder once a day while it stays down.
+- `MONITOR_URLS`, `MONITOR_LABELS`, `MONITOR_CRON`, `MONITOR_TZ`: the server monitor checks these websites (shown by their `MONITOR_LABELS` name, same order, or else by their domain) on a cron schedule (default `0 6 * * *`, daily 06:00; `*/5 * * * *` checks every 5 minutes) in the given time zone (default: server time, e.g. `Asia/Jakarta`). Admins get one message when a site goes down, one when it is back, and a reminder once a day while it stays down.
 
 ### Database (Supabase)
 
