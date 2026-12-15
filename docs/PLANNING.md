@@ -636,11 +636,11 @@ Status: **planned, not started.** The maintainer gives the go before any code is
 - Sponsor tracks we target:
   - **Swytchcode:** $400 first place; $2,000 credits to the winner, $1,000 to runners-up; $500 credits to every participant.
   - **Adaption Labs:** $1,250 credits for every participant who signs up through the event referral link (the maintainer has it); $1,000 credits + Builder tier per member of the team that "makes the best use of Adaption".
-- Submission: the public repo, a short demo video and a write-up (check the event page for the exact form).
+- Submission: the public repo and a write-up. The event page lists no other requirement; a demo video is **optional** unless the organizers ask for one (check the submission form).
 
 ### 13.2 What we build (summary)
 
-1. **Adaption as an AI provider next to OpenRouter.** Adaption's hosted open-weight models power the core: the AI Harness (tool calling) and the Morning Sloth Briefing summary.
+1. **Adaption as an AI provider next to OpenRouter.** OpenRouter stays the default provider; Adaption is the **brain of the AI Harness** (tool calling and the multi-step agent loop) whenever its key is set, with OpenRouter as the fallback (§13.4).
 2. **Swytchcode integrations in the AI Harness.** The harness gets generic integration tools, so the bot can act in apps the owner enabled (GitHub, Notion, Gmail, Slack, ... out of 400+), on behalf of the person chatting.
 3. **Our own approval flow**: any action that writes, sends or deletes waits for a confirmation in chat: buttons on Telegram, Discord and Slack, a typed answer on WhatsApp.
 4. **Owner setup** in the `onboard` wizard and checks in `doctor`; docs, tests with fakes, demo video.
@@ -648,18 +648,14 @@ Status: **planned, not started.** The maintainer gives the go before any code is
 ### 13.3 Adaption (verified in the docs on 2026-12-15)
 
 - Docs: https://docs.adaptionlabs.ai. Base URL `https://api.prod.adaptionlabs.ai/api/v1`, `Authorization: Bearer pt_live_...`, env var `ADAPTION_API_KEY`. OpenAI-compatible: Chat Completions and the Responses API. "Stacks" (`stack:<slug>`) work only through the Responses API.
-- Models (credits per 1M tokens, input / output; cached input is cheaper):
+- Models we use (credits per 1M tokens, input / output; cached input is cheaper). Gemma stays on OpenRouter.
 
-  | Model ID | Context | Input | Output | Use in fuenzer-bot |
-  | :--- | :--- | :--- | :--- | :--- |
-  | `deepseek-v4-flash` | 1M | 0.045 | 0.14 | default chat + AI Harness (cheap, long context) |
-  | `gemma-4-26b-a4b-it` | 256k | 0.077 | 0.26 | Morning Sloth Briefing (same Gemma family as today) |
-  | `gemma-4-31b-it` | 256k | 0.09 | 0.34 | larger Gemma, images |
-  | `qwen3.8-27b` | 262k | 0.039 | 1.25 | images |
-  | `glm-5.3-flash` | 1M | 0.15 | 0.50 | alternative |
-  | `nemotron-SEA-LION-v4.8-120b-a12b` | 262k | 0.08 | 0.45 | **Bahasa Indonesia** users (Southeast Asian languages) |
-  | `qwen-SEA-LION-v5-397b-a17b-plus` | 262k | 0.55 | 3.50 | premium SEA-LION |
-  | `qwen3.5-397b`, `glm-5.2` | | | | premium |
+  | Alias | Model ID | Context | Input | Output | Images | Use in fuenzer-bot |
+  | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+  | `deepseek` | `deepseek-v4-flash` | 1M | 0.045 | 0.14 | no | **harness brain** (default `AI_HARNESS_MODEL`), cheap, long context |
+  | `glm` | `glm-5.3-flash` | 1M | 0.15 | 0.50 | yes | general chat with images |
+  | `sealion` | `nemotron-SEA-LION-v4.8-120b-a12b` | 262k | 0.08 | 0.45 | no | **Bahasa Indonesia** and other Southeast Asian languages |
+  | `sealion-plus` | `qwen-SEA-LION-v5-397b-a17b-plus` | 262k | 0.55 | 3.50 | yes | premium SEA-LION |
 
   The list can differ per API key: `GET /models` decides at runtime. Responses are not stored unless `store: true`.
 - **(verify)** which models support function calling through Chat Completions (the docs only show it on the Responses API with `qwen3.5-397b`). If Chat Completions has no tools for a model, the harness uses `client.responses.create` for that provider (the `openai` package supports it).
@@ -675,9 +671,25 @@ Status: **planned, not started.** The maintainer gives the go before any code is
 - `doctor`: checks each key against `/models`; warns when `AI_DEFAULT_MODEL` or `GEMMA_MODEL` is not offered.
 
 **Users (chat), building on the existing `/model_info` and `/switch <alias>`:**
-- `AI_MODELS` in `src/services/aiPreferenceService.js` gets a `provider` field and Adaption aliases (e.g. `deepseek`, `gemma4`, `sealion`, `glm`). `/switch` stays per user (stored as today); the provider follows the model.
-- Only models whose provider has a key are listed or accepted. Premium models stay limited as today.
-- No separate "provider switch" command: users pick a model, not a vendor.
+- `AI_MODELS` in `src/services/aiPreferenceService.js` gets a `provider` field. `/switch` stays per user (stored as today); the provider follows the model. No separate "provider switch" command: users pick a model, not a vendor.
+- Model list after the change (`type` is only a label in `/model_info`, nothing is locked):
+
+  | Group in `/model_info` | Aliases |
+  | :--- | :--- |
+  | Default (OpenRouter) | `gpt-oss` |
+  | Free (OpenRouter) | `nvidia-nano`, `mammoth`, `nvidia-nemotron` |
+  | Premium (OpenRouter) | `gemma4` |
+  | Adaption (hosted open-weight, paid from credits) | `deepseek`, `glm`, `sealion`, `sealion-plus` |
+
+- The OpenRouter `deepseek` (`deepseek/deepseek-v4.1-flash-1017`) is **removed**; the alias `deepseek` now means Adaption `deepseek-v4-flash`. Users whose saved model is the old id get the Adaption one when its key is set, else the default.
+- Only models whose provider has a key are listed or accepted.
+- The image-capable list (`visionModelsAliases`) becomes `gemma4`, `glm`, `sealion-plus`.
+
+**Harness brain (the combination):**
+- `AI_HARNESS_MODEL` (wizard): default `deepseek` on Adaption when `ADAPTION_API_KEY` is set, otherwise the user's own model (today's behaviour).
+- A user who picked a model with `/switch` keeps it for the conversation; if that model fails on tool calling or the request needs integrations (§13.8), the turn continues on the harness brain.
+- Fallback chain for every harness turn: user's model (if chosen) → harness brain (Adaption) → `gemma4` (OpenRouter). Each step is logged with its provider.
+- The harness loop becomes multi-step (today it does one round of tools): up to 4 rounds, so `integration_search` → `integration_run` → answer fits in one message.
 
 **Code:** `src/lib/openrouterClient.js` becomes a small provider registry (`src/lib/aiClients.js`): one lazily created OpenAI client per provider (base URL + key), `clientFor(modelId)`. No client is created at require time; a missing key fails the call with a clear message (AGENTS.md rule).
 
@@ -701,16 +713,24 @@ Status: **planned, not started.** The maintainer gives the go before any code is
 - `SWYTCHCODE_ACCESS` = `admin` (**default**) | `users`, chosen in the wizard.
   - `admin`: only `isAdmin()` users. They all share **one** tenant (`owner`): the owner's own connected accounts, **one** end user on the plan no matter how many people use the bot.
   - `users`: every person gets their own tenant (`<platform>:<userId>`, e.g. `tg:12345`) and connects their own accounts. **Each person who connects counts as one end user** (free plan: 10). Per-person daily limit `SWYTCHCODE_USER_DAILY_LIMIT` (default 20 executions). The same person on two platforms is two tenants (linking identities is out of scope).
+- **User limit:** `SWYTCHCODE_MAX_USERS` (default 10, the free plan; the owner raises it on a paid plan). The bot keeps the list of connected tenants in the data home (`swytchcode/tenants.json`, no secrets) and checks it **before** sending a sign-in link:
+  - Already connected people can always reconnect or add another app (one person counts once).
+  - Person number 11 gets a friendly reply instead of a link: "Integrations are full right now (10 of 10 people). Ask the admin to free a slot." (bilingual). The admins get one notice per day: "Someone asked for integrations but all 10 slots are used."
+  - If Swytchcode itself refuses (limit reached on its side), the same friendly reply is used.
+  - Admin: `/integrations users` lists the connected people (platform, name, apps, last use); `/integrations remove <user>` disconnects their apps and frees the slot. **(verify)** that disconnecting every app frees the end-user slot on Swytchcode's side.
 - The tenant comes from the sender (server side), never from the message text.
 - **Groups** (WhatsApp group, Telegram group, Discord channel, Slack channel):
   - Integration actions work, but always for the **person who asked** (their tenant), never "the group".
   - Sign-in links are **never** posted in a group: DM on WhatsApp (sender JID), Telegram (works only if the person has started the bot; else the bot replies "open a chat with me first" with a deep link), Discord (`user.send`, or an ephemeral reply), Slack (`chat.postEphemeral` or a DM).
-  - Results: (decision needed, §13.10 Q1).
-  - Approval buttons in a group react only to the person who asked; anyone else gets "this is not your request".
+  - Results go to the requester's **DM**; the group gets a short "sent to your DM" (decided). The same applies to the approval request: it is sent by DM, so private details never show in the group.
 
 ### 13.7 Chat flow
 
-- `/integrations` (`/integrasi`): the apps the owner enabled, each with ✅ connected / ❌ not connected for the person asking, plus what the bot can do in it. With `admin` mode and a non-admin: "not available".
+- `/integrations` (`/integrasi`): the apps the owner enabled, each with ✅ connected / ❌ not connected for the person asking. With `admin` mode and a non-admin: "not available".
+  - Works with any number of apps: the person's **connected apps first**, then the rest, **10 per page** (one short line each).
+  - `/integrations <word>` searches by name (e.g. `/integrations note` → Notion, OneNote); `/integrations 2` shows page 2.
+  - Telegram, Discord and Slack get ◀ / ▶ buttons that edit the same message; WhatsApp gets "Type /integrations 2 for more".
+  - The footer shows the total ("426 apps enabled") and how to connect one.
 - `/connect <app>` (`/hubungkan`): sends the sign-in link by DM (button on Telegram/Discord/Slack, link on WhatsApp), valid 10 minutes, then a **"I've signed in" / "Sudah login"** button (WhatsApp: reply `sudah`/`done`). The bot then checks with one cheap read call (or `auth status`) and answers "✅ GitHub connected" or "not yet, try again".
 - `/disconnect <app>` (`/putuskan`).
 - Natural language through the AI Harness ("make a GitHub issue: login button broken on mobile"). If the app is not connected, the bot answers with the `/connect` step instead of an error.
@@ -736,18 +756,19 @@ Status: **planned, not started.** The maintainer gives the go before any code is
 - Only the requester can answer; admins cannot approve for someone else.
 - The approval layer is generic, so other risky actions can use it later (e.g. `/broadcast`).
 
-### 13.10 Open questions for the maintainer
+### 13.10 Decisions (2026-12-15)
 
-1. **Results in groups:** (a) the reply goes to the group like any other bot reply, (b) results go to the requester's DM and the group gets "sent to your DM", or (c) integrations are off in groups.
-2. Demo apps for the video (2–3 that the maintainer can connect): e.g. GitHub + Notion + Google Calendar (check they are in the Swytchcode directory).
-3. Default AI provider for new installs once Adaption is in: `adaption` or `openrouter` (proposal: `openrouter` stays the default for other people; the maintainer's instance uses `adaption`).
+1. Results of integration actions asked in a group, and their approval requests, go to the requester's DM.
+2. Demo apps: GitHub, Notion and Google Calendar (if it is in the Swytchcode directory). A video only if the organizers require it.
+3. OpenRouter stays the default provider for new installs; Adaption is the harness brain when its key is set (§13.4). Adaption models: `deepseek-v4-flash`, `glm-5.3-flash`, `nemotron-SEA-LION-v4.8-120b-a12b`, `qwen-SEA-LION-v5-397b-a17b-plus`. The OpenRouter DeepSeek model is removed.
+4. `SWYTCHCODE_ACCESS` defaults to `admin`; `users` is opt-in in the wizard, with `SWYTCHCODE_MAX_USERS` (default 10).
 
 ### 13.11 Tasks (one PR per group, in order)
 
 - [ ] H1 **Verify** the §13.3 / §13.5 (verify) items with the real keys (maintainer creates `ADAPTION_API_KEY` and `SWYTCHCODE_TOKEN`; the agent asks for them through the session's credential form, never in chat).
-- [ ] H2 **Adaption provider**: `aiClients.js` registry, `provider` on `AI_MODELS`, Adaption aliases, `AI_PROVIDER` / `AI_DEFAULT_MODEL` / `AI_FALLBACK`, summary via `GEMMA_MODEL` on either provider, fallback, wizard + `doctor` + schema + `.env.example`, tests with a fake OpenAI client.
+- [ ] H2 **Adaption provider**: `aiClients.js` registry, `provider` on `AI_MODELS`, the new model list (OpenRouter DeepSeek removed, saved old id mapped), `AI_PROVIDER` / `AI_DEFAULT_MODEL` / `AI_HARNESS_MODEL` / `AI_FALLBACK`, multi-step harness loop with the fallback chain, summary via `GEMMA_MODEL`, wizard + `doctor` + schema + `.env.example`, tests with a fake OpenAI client.
 - [ ] H3 **Approval service** + the four platform adapters (Telegram, Discord, Slack buttons; WhatsApp text), tests with fake chats.
-- [ ] H4 **Swytchcode service** (lazy SDK load, tenant rules, access mode, daily limit, `.swytchcode/` under the data home), `/integrations`, `/connect`, `/disconnect` in `src/commands/integrations/` (bilingual aliases), wizard `integrations` section, `fuenzer-bot integrations list|add|remove`, `doctor` check, tests with a fake runtime.
+- [ ] H4 **Swytchcode service** (lazy SDK load, tenant rules, access mode, user limit + friendly full message, daily limit, `.swytchcode/` and `tenants.json` under the data home), `/integrations` (paging, search, buttons), `/connect`, `/disconnect`, admin `/integrations users|remove` in `src/commands/integrations/` (bilingual aliases), DM delivery for groups, wizard `integrations` section, `fuenzer-bot integrations list|add|remove`, `doctor` check, tests with a fake runtime.
 - [ ] H5 **Harness tools** `integration_search` / `integration_run` with approval, zod validation, trimming, logging.
 - [ ] H6 **Docs**: README / README.id (Integrations section, providers), ARCHITECTURE (new AD for the approval flow and the tenant rule), DEPLOY, `.env.example`; Docker image check (if the `swy` CLI is needed, it goes into the image).
-- [ ] H7 **Submission**: release v1.4.0, demo video (connect an app from Telegram, approve with a button, same action from WhatsApp; Morning Briefing on Adaption Gemma; a SEA-LION reply in Bahasa Indonesia), write-up.
+- [ ] H7 **Submission**: release v1.4.0, write-up; demo video only if required (connect GitHub from Telegram, approve with a button, a Notion page from WhatsApp, a SEA-LION reply in Bahasa Indonesia).
