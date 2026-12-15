@@ -20,6 +20,11 @@ const SUGGESTED_APPS = [
   { value: 'YouTube', label: 'YouTube', hint: 'videos, playlists', keyword: 'video' },
   { value: 'Sentry', label: 'Sentry', hint: 'issues, errors', keyword: 'issue' },
   { value: 'HubSpot', label: 'HubSpot', hint: 'contacts, deals', keyword: 'contact' },
+  { value: 'Slack', label: 'Slack', hint: 'messages, channels', keyword: 'message' },
+  { value: 'Basecamp', label: 'Basecamp', hint: 'to-dos, projects', keyword: 'todo' },
+  { value: 'PagerDuty', label: 'PagerDuty', hint: 'incidents', keyword: 'incident' },
+  { value: 'Netlify', label: 'Netlify', hint: 'sites, deploys', keyword: 'deploy' },
+  { value: 'Google BigQuery', label: 'Google BigQuery', hint: 'datasets, tables', keyword: 'dataset' },
 ];
 
 /** Quotes a name with spaces for a command hint: Google Calendar → "Google Calendar". */
@@ -189,7 +194,7 @@ async function wizardSection({ p, bail, secret, text, verifyLoop, values, save }
   const apps = bail(
     await p.multiselect({
       message: 'Apps to add tools for (space to toggle; you can add any other app later)',
-      options: [...SUGGESTED_APPS.map(({ value, label, hint }) => ({ value, label, hint: enabled.has(value) ? `${hint}, enabled` : hint })), { value: '__other', label: 'Other…', hint: 'any app with a sign-in (OAuth) from swytchcode.com/apis' }],
+      options: [...SUGGESTED_APPS.map(({ value, label, hint }) => ({ value, label, hint: enabled.has(value) ? `${hint}, enabled` : hint })), { value: '__other', label: 'Other…', hint: 'any app from swytchcode.com/apis (apps without a sign-in show a warning)' }],
       initialValues: [],
       required: false,
     })

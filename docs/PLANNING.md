@@ -599,11 +599,11 @@ Content to include (wording can be polished, facts must stay):
 3b. Integrations showcase (its own section, not a card): a calm wall of app names, grouped, as
    plain text chips or simple monochrome marks (this is a list of what you can connect, not
    social proof; no "trusted by"):
-     Google: Gmail, Calendar, Drive, Sheets, Meet, Analytics, YouTube
-     Work: Notion, Jira, Cal.com, Zoom, HubSpot, Salesforce
-     Developers: GitHub, Sentry
-     Social: LinkedIn, X, Reddit
-   with the line "…and any other app with a sign-in in the Swytchcode catalog". Next to it, one
+     Google: Gmail, Calendar, Drive, Sheets, Meet, Analytics, BigQuery, YouTube
+     Work: Notion, Slack, Jira, Basecamp, Cal.com, Zoom, HubSpot, Salesforce
+     Developers: GitHub, Sentry, PagerDuty, Netlify
+     Social: LinkedIn, X, Instagram, Threads, Reddit
+   with the line "…and 47 apps in all that you connect with one sign-in". Next to it, one
    real artefact: a chat bubble where the bot asks "Create an issue in GitHub? Yogs4R/fuenzer-bot ·
    Login button broken on mobile" with two buttons "✅ Run" and "❌ Cancel", then a reply
    "✅ Done. Issue #12 created".
