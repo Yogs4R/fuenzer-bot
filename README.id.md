@@ -103,6 +103,13 @@ Berjalan ganda secara independen namun terintegrasi penuh:
 - **Discord Bot** (powered by discord.js dengan Gateway intents dan dukungan Guild/DM)
 - **Slack Bot** (powered by Slack Bolt for JavaScript dengan Socket Mode dan app mentions)
 
+**Menu command "/".** Command yang muncul saat orang mengetik `/` berasal dari satu daftar, `src/commands/catalog.js`:
+- **Telegram:** bot mengatur menunya sendiri saat start (command yang jalan tanpa input; command admin hanya di chat admin; bahasa Inggris dan Indonesia). Pengaturan di BotFather akan tertimpa. `fuenzer-bot menus telegram --admin` mencetak daftarnya kalau Anda butuh.
+- **Discord:** bot mendaftarkan slash command saat start. Command admin hanya tampil untuk admin server (bot tetap mengecek `ADMIN_DISCORD_IDS`).
+- **Slack:** slash command ada di pengaturan app Slack. Jalankan `fuenzer-bot menus slack`, lalu di [api.slack.com/apps](https://api.slack.com/apps) → app Anda → **App Manifest**, taruh daftar `slash_commands` hasil cetakan di bawah `features`, simpan, lalu reinstall app saat Slack meminta. Slack sudah punya `/me`, `/remind`, `/feedback` dan `/browse`, jadi di sana namanya `/aboutme`, `/reminder`, `/suggestion` dan `/webpage`.
+
+Command yang diketik (`/saldo`, `/catat`, …) tetap jalan di semua platform, ada di menu atau tidak.
+
 ### 🌐 Dukungan Dwibahasa (Bilingual & i18n)
 Internasionalisasi penuh untuk kenyamanan pengguna lokal maupun internasional:
 - **Default Bahasa Inggris (`en`)**: Siap untuk evaluasi global dan standar internasional.
@@ -303,6 +310,8 @@ Sistem tiket sederhana untuk menerima pertanyaan dan masukan pengguna:
 | /answer | Balas pertanyaan user khusus admin | csService, admin modul | /answer 628123xxx pesan admin |
 | /integrations users | Orang yang menghubungkan aplikasi (mode users) | swytchcodeService | /integrations users |
 | /integrations remove | Putuskan aplikasi seseorang dan kosongkan slotnya | swytchcodeService | /integrations remove tg:12345 |
+
+Di Telegram, `/admin` juga punya tombol Monitor, Broadcast, Cmd Usage, AI Usage dan Integrations (`/integrations users`).
 
 ---
 

@@ -61,7 +61,7 @@ Personal omni-channel productivity bot running concurrently on WhatsApp (Baileys
 
 ## CLI (`bin/fuenzer-bot.js`, `src/cli/`, `src/service/`)
 
-- Commands: `onboard [--section x]`, `doctor [--quick]`, `start`, `status`, `logs [-f]`, `restart`, `stop`, `update [--hard]`, `service install [--pm2|--systemd]|uninstall`, `wa login [--pairing] [--reset]`, `db migrate [--baseline] [--dry-run]|status|sql`, `integrations list|add <app> [tools…]|remove <app>`. Run from source with `node bin/fuenzer-bot.js …`.
+- Commands: `onboard [--section x]`, `doctor [--quick]`, `start`, `status`, `logs [-f]`, `restart`, `stop`, `update [--hard]`, `service install [--pm2|--systemd]|uninstall`, `wa login [--pairing] [--reset]`, `db migrate [--baseline] [--dry-run]|status|sql`, `integrations list|add <app> [tools…]|remove <app>`, `menus slack|telegram [--admin]`. Run from source with `node bin/fuenzer-bot.js …`.
 - CLI modules require the bot (`src/index.js`, Baileys, …) only inside actions; `start` is the only command that loads the bot.
 - Services: PM2 process `fuenzerbot` (default) or systemd unit `fuenzer-bot`; both run `bin/fuenzer-bot.js start` from a permanent install (never the npx cache), with a minimal environment and no secrets in the definition.
 - One bot per data dir: `start` and `wa login` refuse while another instance runs (`bot.pid` lock with host name and heartbeat, so it also works across Docker containers, + service status).
@@ -80,5 +80,6 @@ Personal omni-channel productivity bot running concurrently on WhatsApp (Baileys
 - LLM clients come only from `src/lib/aiClients.js` (`openrouter`, `adaption`); model → provider through `aiPreferenceService.providerOfModel`. Never create an `OpenAI` client elsewhere.
 - Swytchcode runs through `src/services/swytchcodeService.js` (async spawn of the pinned `swytchcode` CLI, never the SDK's `spawnSync`). Only tools in the owner's `<data dir>/swytchcode/.swytchcode/tooling.json` may run; the tenant comes from the sender, never from message text.
 - Any integration tool whose HTTP method is not `GET`/`HEAD` must go through `approvalService.request()`. New risky actions should use the same approval layer.
+- The "/" menus (Telegram setMyCommands, Discord slash commands, Slack manifest via `fuenzer-bot menus slack`) come from `src/commands/catalog.js`; add new commands there too. Slack built-ins (`/me`, `/remind`, `/feedback`, `/browse`) need a `slack` rename.
 - Platform sends/buttons for services go through `messengerService` (adapters in `src/handlers/adapters/approvalAdapters.js`), not direct client calls.
 - Tests use a fake CLI (`SWYTCHCODE_BIN`) and fake messengers; they never call Swytchcode, Adaption or OpenRouter.

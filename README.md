@@ -103,6 +103,13 @@ Runs simultaneously, independently but fully integrated:
 - **Discord Bot** (powered by discord.js with Gateway intents and Guild/DM support)
 - **Slack Bot** (powered by Slack Bolt for JavaScript with Socket Mode and app mentions)
 
+**The "/" command menu.** The commands people see when they type `/` come from one list, `src/commands/catalog.js`:
+- **Telegram:** the bot sets its menu itself at start (commands that run without input; admin commands only in admin chats; English and Indonesian). Anything set in BotFather is replaced. `fuenzer-bot menus telegram --admin` prints the list if you want it.
+- **Discord:** the bot registers its slash commands at start. Admin commands are shown only to server admins (the bot still checks `ADMIN_DISCORD_IDS`).
+- **Slack:** slash commands live in the Slack app's settings. Run `fuenzer-bot menus slack`, then in [api.slack.com/apps](https://api.slack.com/apps) → your app → **App Manifest**, put the printed `slash_commands` list under `features`, save, and reinstall the app when Slack asks. Slack already has `/me`, `/remind`, `/feedback` and `/browse`, so there they are `/aboutme`, `/reminder`, `/suggestion` and `/webpage`.
+
+Typed commands (`/saldo`, `/catat`, …) keep working on every platform, menu or not.
+
 ### 🌐 Bilingual Support & i18n
 Seamless internationalization catering to both global and Indonesian users:
 - **Default English (`en`)**: Ready for international evaluation and global communities.
@@ -303,6 +310,8 @@ Simple ticketing system to receive user questions and feedback:
 | /answer | Reply to user question (admin only) | csService, admin module | /answer 628123xxx admin message |
 | /integrations users | People who connected apps (users mode) | swytchcodeService | /integrations users |
 | /integrations remove | Disconnect a person's apps and free their slot | swytchcodeService | /integrations remove tg:12345 |
+
+On Telegram, `/admin` also has buttons for Monitor, Broadcast, Cmd Usage, AI Usage and Integrations (`/integrations users`).
 
 ---
 

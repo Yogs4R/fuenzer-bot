@@ -13,6 +13,7 @@ const { getUserLanguage } = require('../services/languageService');
 const { t } = require('../utils/i18n');
 const { enqueueMessage } = require('../services/chatBufferService');
 const { registerTelegram, handleTelegramCallback } = require('./adapters/approvalAdapters');
+const { syncTelegramMenu } = require('./adapters/commandMenus');
 
 const {
     isTelegramPdfDocument,
@@ -84,6 +85,7 @@ function buildAdminMenuKeyboard() {
     return Markup.inlineKeyboard([
         [Markup.button.callback('📡 Monitor', 'admin:monitor'), Markup.button.callback('📣 Broadcast', 'admin:broadcast')],
         [Markup.button.callback('🧾 Cmd Usage', 'admin:cmd_usage'), Markup.button.callback('🤖 AI Usage', 'admin:ai_usage')],
+        [Markup.button.callback('🧩 Integrations', 'admin:integrations')],
     ]);
 }
 
@@ -137,6 +139,7 @@ async function processMenuCommand(ctx, command, userId) {
 
 function setupTelegramBot() {
     registerTelegram(bot);
+    syncTelegramMenu(bot);
 
     bot.on('message', async (ctx) => {
         let text = ctx.message?.text || ctx.message?.caption || '';
@@ -375,6 +378,23 @@ function setupTelegramBot() {
                 await logCommand(userId, 'telegram', adminCommand);
                 const replyText = await handleAdminCommand(adminCommand, [], userId, 'telegram');
                 await sendTelegramReply(ctx, replyText);
+                return;
+            }
+
+            if (data === 'admin:integrations') {
+                await ctx.answerCbQuery();
+                if (!isAdmin(userId, 'telegram')) {
+                    await ctx.reply('<b>AKSES DITOLAK</b> ❌\n\nCommand ini khusus admin.', { parse_mode: 'HTML' });
+                    return;
+                }
+                await logCommand(userId, 'telegram', '/integrations');
+                const lang = await getUserLanguage(userId, 'telegram');
+                const replyText = await dispatchCommand('/integrations', ['users'], userId, 'telegram', {
+                    lang,
+                    chatId: String(ctx.chat?.id || userId),
+                    isGroup: ctx.chat?.type === 'group' || ctx.chat?.type === 'supergroup'
+                });
+                if (replyText) await sendTelegramReply(ctx, replyText);
                 return;
             }
 

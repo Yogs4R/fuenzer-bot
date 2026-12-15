@@ -50,6 +50,18 @@ function isAdmin(userId, platform) {
   return false;
 }
 
+const ADMIN_ENV = { whatsapp: 'ADMIN_WA_NUMBERS', telegram: 'ADMIN_TELE_IDS', discord: 'ADMIN_DISCORD_IDS', slack: 'ADMIN_SLACK_IDS' };
+
+/** Admin ids configured for one platform (raw form; WhatsApp numbers are digits only). */
+function adminIds(platform) {
+  const name = String(platform || '').toLowerCase();
+  const list = parseCommaSeparatedList(process.env[ADMIN_ENV[name]] || '');
+  if (name === 'whatsapp') return list.map(normalizeWhatsAppUserId).filter(Boolean);
+  if (name === 'telegram') return list.map(normalizeTelegramUserId).filter(Boolean);
+  return list;
+}
+
 module.exports = {
-  isAdmin
+  isAdmin,
+  adminIds
 };

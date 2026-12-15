@@ -807,6 +807,8 @@ Follow-ups built the same day (decisions from the maintainer):
 - WhatsApp groups: the sign-in link and approvals go by DM to the sender, first the phone JID, then the LID JID (Baileys 6.7 can send to `@lid`); only if both fail does the group get "open a private chat with me". `user_preferences.user_id` stores the WhatsApp JID (LID or phone form); it is an id, not a LID → phone map, so the bot accepts either id when the person answers.
 - `/info` has an "App integrations" section; the `/admin` menu lists `/integrations users|remove`.
 - Buttons are routed by prefix through `messengerService.onChoice` (`apr:` approvals, `int:` integrations).
+- After the first VPS test (maintainer): the CLI is called with `exec --stdin` (inputs were ignored without it); tool arguments in the wrong place are moved (Gemma put `owner`/`repo` inside `body`); no RPM line in the AI footer; an empty model answer is asked once more.
+- **"/" command menus** from one list, `src/commands/catalog.js`: Telegram `setMyCommands` at start (commands that run without input; admin commands only in admin chats; en + id), Discord global slash commands at start (input as one optional/required `input` option; admin commands hidden from non-admins of a server), Slack `app.command` handlers plus `fuenzer-bot menus slack` for the app manifest (Slack built-ins `/me`, `/remind`, `/feedback`, `/browse` become `/aboutme`, `/reminder`, `/suggestion`, `/webpage`). The Telegram `/admin` menu has an **Integrations** button (`/integrations users`).
 
 Still different from the plan:
 - Before asking for approval, `integration_run` checks the connection first, so nobody approves an action that would fail.

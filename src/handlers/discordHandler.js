@@ -1,7 +1,7 @@
 // Discord message & event dispatcher handler
 // Invariant: [AD-01] Transport-agnostic, passes normalized payload to chatBufferService & dispatchCommand
 
-const { AttachmentBuilder } = require('discord.js');
+const { AttachmentBuilder, Events } = require('discord.js');
 const { enqueueMessage } = require('../services/chatBufferService');
 const { dispatchCommand } = require('../commands/index');
 const { processAiChat } = require('../commands/ai/index');
@@ -9,6 +9,7 @@ const { logCommand } = require('../services/logService');
 const { getUserLanguage } = require('../services/languageService');
 const { stripWrappingQuotes } = require('../utils/textFormatter');
 const { registerDiscord } = require('./adapters/approvalAdapters');
+const { syncDiscordCommands } = require('./adapters/commandMenus');
 
 /**
  * Splits a long text into chunks compatible with Discord's 2000 character message limit.
@@ -101,6 +102,124 @@ async function sendDiscordReply(message, text) {
 }
 
 /**
+ * Runs one command and sends its reply, for typed "/cmd" messages and for slash commands alike.
+ *
+ * @param {{ client: import('discord.js').Client, command: string, args: string[], userId: string,
+ *   channelId: string, guildId: string|null, quotedText?: string,
+ *   reply: (text: string) => Promise<any>, sendFiles: (payload: object) => Promise<any> }} run
+ */
+async function runDiscordCommand(run) {
+  const { client, command, args, userId, channelId, guildId, reply, sendFiles } = run;
+  const lang = await getUserLanguage(userId, 'discord');
+  await logCommand(userId, 'discord', command);
+
+  try {
+    const context = {
+      lang,
+      chatId: channelId,
+      isGroup: Boolean(guildId),
+      guildId,
+      quotedText: run.quotedText || '',
+      notifyAdmin: async (textToAdmin) => {
+        await reply(`[Admin Notice]\n${textToAdmin}`);
+      },
+      sendToUser: async (targetId, textToSend) => {
+        try {
+          const targetUser = await client.users.fetch(targetId);
+          if (targetUser) {
+            await targetUser.send(String(textToSend || ''));
+          }
+        } catch (dmErr) {
+          console.warn(`[discordHandler] Could not DM user ${targetId}:`, dmErr.message);
+        }
+      }
+    };
+
+    const dispatched = await dispatchCommand(command, args, userId, 'discord', context);
+    if (dispatched === null || dispatched === undefined) return;
+
+    // Audio voice briefing payload
+    if (typeof dispatched === 'object' && dispatched?.audio) {
+      if (dispatched.message) {
+        await reply(dispatched.message);
+      }
+      try {
+        console.log(`[discordHandler] Sending audio briefing to Discord channel ${channelId}...`);
+        await sendFiles({ files: [new AttachmentBuilder(dispatched.audio, { name: 'briefing.mp3' })] });
+      } catch (audioErr) {
+        console.error('[discordHandler] Failed to send audio file to Discord:', audioErr.message);
+      }
+      return;
+    }
+
+    // Image payload
+    if (typeof dispatched === 'object' && (dispatched?.type === 'image' || dispatched?.image)) {
+      const rawAttachment = dispatched.image || dispatched.url;
+      const fileAttachment = rawAttachment ? new AttachmentBuilder(rawAttachment, { name: 'image.png' }) : null;
+      await sendFiles({
+        content: dispatched.caption || '',
+        files: fileAttachment ? [fileAttachment] : []
+      });
+      return;
+    }
+
+    const replyString = typeof dispatched === 'string' ? dispatched : (dispatched.message || '');
+    if (replyString) {
+      await reply(replyString);
+    }
+  } catch (cmdErr) {
+    console.error(`[discordHandler] Error executing command ${command}:`, cmdErr);
+    await reply(`⚠️ Error: ${cmdErr.message}`);
+  }
+}
+
+/**
+ * Handles a native slash command (from the "/" menu): the same commands as typed text.
+ * The reply is deferred first because Discord allows only 3 seconds for the first answer.
+ *
+ * @param {import('discord.js').Client} client
+ * @param {import('discord.js').ChatInputCommandInteraction} interaction
+ */
+async function handleDiscordSlashCommand(client, interaction) {
+  const input = String(interaction.options?.getString?.('input') || '').trim();
+  let answered = false;
+  try {
+    await interaction.deferReply();
+  } catch (err) {
+    console.warn('[discordHandler] Could not defer slash command reply:', err.message);
+    return;
+  }
+
+  const answer = async (payload) => {
+    if (!answered) {
+      answered = true;
+      return interaction.editReply(payload);
+    }
+    return interaction.followUp(payload);
+  };
+
+  await runDiscordCommand({
+    client,
+    command: `/${interaction.commandName}`,
+    args: input ? input.split(/\s+/) : [],
+    userId: interaction.user.id,
+    channelId: interaction.channelId,
+    guildId: interaction.guildId || null,
+    reply: async (text) => {
+      for (const chunk of chunkDiscordText(text)) {
+        if (chunk) await answer({ content: chunk });
+      }
+    },
+    sendFiles: (payload) => answer(payload)
+  });
+
+  // The command sent its own messages (buttons, DMs): remove the "thinking…" placeholder.
+  if (!answered) {
+    await interaction.deleteReply().catch(() => {});
+  }
+}
+
+/**
  * Attaches event listeners to the Discord client.
  *
  * @param {import('discord.js').Client} client
@@ -108,6 +227,14 @@ async function sendDiscordReply(message, text) {
 function setupDiscordBot(client) {
   if (!client) return;
   registerDiscord(client);
+
+  // Slash commands from the "/" menu (registered once the client is ready).
+  if (client.isReady?.()) syncDiscordCommands(client);
+  else client.once(Events.ClientReady, () => syncDiscordCommands(client));
+  client.on('interactionCreate', async (interaction) => {
+    if (!interaction.isChatInputCommand?.()) return;
+    await handleDiscordSlashCommand(client, interaction);
+  });
 
   client.on('messageCreate', async (message) => {
     // Ignore messages from other bots or self
@@ -140,75 +267,17 @@ function setupDiscordBot(client) {
     // 2. Command Execution (/cmd)
     if (rawText.startsWith('/')) {
       const parts = rawText.split(/\s+/);
-      const command = parts[0].toLowerCase();
-      const args = parts.slice(1);
-      const userId = message.author.id;
-      const lang = await getUserLanguage(userId, 'discord');
-
-      await logCommand(userId, 'discord', command);
-
-      try {
-        const context = {
-          lang,
-          chatId: message.channel.id,
-          isGroup: isGuild,
-          guildId: message.guild?.id || null,
-          quotedText: message.reference ? `[Referenced Message in ${message.channel.id}]` : '',
-          notifyAdmin: async (textToAdmin) => {
-            await sendDiscordReply(message, `[Admin Notice]\n${textToAdmin}`);
-          },
-          sendToUser: async (targetId, textToSend) => {
-            try {
-              const targetUser = await client.users.fetch(targetId);
-              if (targetUser) {
-                await targetUser.send(String(textToSend || ''));
-              }
-            } catch (dmErr) {
-              console.warn(`[discordHandler] Could not DM user ${targetId}:`, dmErr.message);
-            }
-          }
-        };
-
-        const dispatched = await dispatchCommand(command, args, userId, 'discord', context);
-
-        if (dispatched !== null && dispatched !== undefined) {
-          // Audio voice briefing payload
-          if (typeof dispatched === 'object' && dispatched?.audio) {
-            if (dispatched.message) {
-              await sendDiscordReply(message, dispatched.message);
-            }
-            try {
-              console.log(`[discordHandler] Sending audio briefing to Discord channel ${message.channel.id}...`);
-              const fileAttachment = new AttachmentBuilder(dispatched.audio, { name: 'briefing.mp3' });
-              await message.channel.send({
-                files: [fileAttachment]
-              });
-            } catch (audioErr) {
-              console.error('[discordHandler] Failed to send audio file to Discord:', audioErr.message);
-            }
-            return;
-          }
-
-          // Image payload
-          if (typeof dispatched === 'object' && (dispatched?.type === 'image' || dispatched?.image)) {
-            const rawAttachment = dispatched.image || dispatched.url;
-            const fileAttachment = rawAttachment ? new AttachmentBuilder(rawAttachment, { name: 'image.png' }) : null;
-            await message.channel.send({
-              content: dispatched.caption || '',
-              files: fileAttachment ? [fileAttachment] : []
-            });
-            return;
-          }
-
-          const replyString = typeof dispatched === 'string' ? dispatched : (dispatched.message || '');
-          if (replyString) {
-            await sendDiscordReply(message, replyString);
-          }
-        }
-      } catch (cmdErr) {
-        console.error(`[discordHandler] Error executing command ${command}:`, cmdErr);
-        await sendDiscordReply(message, `⚠️ Error: ${cmdErr.message}`);
-      }
+      await runDiscordCommand({
+        client,
+        command: parts[0].toLowerCase(),
+        args: parts.slice(1),
+        userId: message.author.id,
+        channelId: message.channel.id,
+        guildId: message.guild?.id || null,
+        quotedText: message.reference ? `[Referenced Message in ${message.channel.id}]` : '',
+        reply: (text) => sendDiscordReply(message, text),
+        sendFiles: (payload) => message.channel.send(payload)
+      });
       return;
     }
 
@@ -236,5 +305,6 @@ module.exports = {
   setupDiscordBot,
   chunkDiscordText,
   isChannelMonitored,
+  handleDiscordSlashCommand,
   cleanBotMention
 };

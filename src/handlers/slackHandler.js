@@ -8,6 +8,7 @@ const { logCommand } = require('../services/logService');
 const { getUserLanguage } = require('../services/languageService');
 const { stripWrappingQuotes, convertMarkdownTablesToBullets } = require('../utils/textFormatter');
 const { registerSlack } = require('./adapters/approvalAdapters');
+const { slackCommands } = require('../commands/catalog');
 
 // Simple user info cache to avoid excessive Slack API rate limits
 const userDisplayCache = new Map();
@@ -173,6 +174,38 @@ async function sendSlackDispatchedReply(client, event, say, dispatched) {
 }
 
 /**
+ * Handles a native Slack slash command (from the "/" menu, declared in the app manifest).
+ * Slack wants an ack within 3 seconds; replies go through response_url, which also works in
+ * channels the bot has not joined.
+ *
+ * @param {{ command: string, payload: object, ack: Function, respond: Function, client: object }} args
+ * @param {string} dispatchName - the bot command to run, e.g. '/remind' for Slack's '/reminder'
+ */
+async function handleSlackSlashCommand({ payload, ack, respond, client }, dispatchName) {
+  await ack();
+  const userId = payload.user_id;
+  const text = String(payload.text || '').trim();
+  const args = text ? text.split(/\s+/) : [];
+  const isDM = payload.channel_name === 'directmessage' || String(payload.channel_id || '').startsWith('D');
+  const event = { channel: payload.channel_id, user: userId, channel_type: isDM ? 'im' : 'channel' };
+  const say = async (message) => {
+    const body = typeof message === 'string' ? { text: message } : message;
+    return respond({ response_type: 'in_channel', ...body });
+  };
+
+  const lang = await getUserLanguage(userId, 'slack');
+  await logCommand(userId, 'slack', dispatchName);
+  try {
+    const context = buildSlackCommandContext(client, event, say, lang, !isDM);
+    const dispatched = await dispatchCommand(dispatchName, args, userId, 'slack', context);
+    await sendSlackDispatchedReply(client, event, say, dispatched);
+  } catch (cmdErr) {
+    console.error(`[slackHandler] Error executing slash command ${dispatchName}:`, cmdErr);
+    await respond({ response_type: 'ephemeral', text: `⚠️ Error: ${cmdErr.message}` }).catch(() => {});
+  }
+}
+
+/**
  * Attaches Slack event listeners to Bolt App instance.
  *
  * @param {import('@slack/bolt').App} app
@@ -180,6 +213,12 @@ async function sendSlackDispatchedReply(client, event, say, dispatched) {
 function setupSlackBot(app) {
   if (!app) return;
   registerSlack(app);
+
+  // 0. Native slash commands. Only those declared in the app manifest reach the bot
+  //    (`fuenzer-bot menus slack` prints them); the rest are simply never called.
+  for (const { slash, command } of slackCommands()) {
+    app.command(slash, (args) => handleSlackSlashCommand(args, command));
+  }
 
   // 1. Inbound Channel & DM Messages
   app.event('message', async ({ event, client, say }) => {
@@ -285,6 +324,7 @@ function setupSlackBot(app) {
 
 module.exports = {
   setupSlackBot,
+  handleSlackSlashCommand,
   formatSlackMrkdwn,
   cleanSlackMention,
   isChannelMonitored
