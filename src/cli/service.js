@@ -205,6 +205,24 @@ function npmGlobalWritable() {
   }
 }
 
+/** Runtime dependencies from package.json that are not in node_modules (an interrupted install). */
+function missingDependencies(root) {
+  let pkg;
+  try {
+    pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  } catch {
+    return [];
+  }
+  return Object.keys(pkg.dependencies || {}).filter(
+    (name) => !fs.existsSync(path.join(root, 'node_modules', name, 'package.json'))
+  );
+}
+
+/** Git blob id of package-lock.json at HEAD ('' when unknown). */
+function lockfileId(root) {
+  return capture('git', ['rev-parse', 'HEAD:package-lock.json'], { cwd: root }).out.trim();
+}
+
 /**
  * Update the app and restart the service.
  * git checkout: `git pull --ff-only` (or fetch + reset --hard with { hard }), then `npm ci`.
@@ -221,6 +239,7 @@ async function update({ restart: doRestart = true, hard = false } = {}) {
     info(`Updating the git checkout at ${root}…`);
     const branch = capture('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: root }).out.trim();
     if (!branch || branch === 'HEAD') throw new Error('The checkout is not on a branch (detached HEAD).');
+    const lockBefore = lockfileId(root);
     if (hard) {
       // Same as the pre-CLI deploy: .env, auth/ and credentials/ are git-ignored and untouched.
       await mustRun('git', ['fetch', 'origin', branch], { cwd: root });
@@ -234,7 +253,16 @@ async function update({ restart: doRestart = true, hard = false } = {}) {
       }
       await mustRun('git', ['pull', '--ff-only', 'origin', branch], { cwd: root });
     }
-    await mustRun('npm', ['ci', '--omit=dev', '--no-audit', '--no-fund'], { cwd: root });
+    // npm ci removes node_modules and installs everything again: minutes on a small VM.
+    // Only do it when the lockfile changed or a dependency is missing.
+    const lockAfter = lockfileId(root);
+    const missing = missingDependencies(root);
+    if (!lockBefore || lockBefore !== lockAfter || missing.length) {
+      if (missing.length) info(`Missing dependencies: ${missing.slice(0, 5).join(', ')}${missing.length > 5 ? ', …' : ''}`);
+      await mustRun('npm', ['ci', '--omit=dev', '--no-audit', '--no-fund'], { cwd: root });
+    } else {
+      info('Dependencies unchanged: skipping npm ci.');
+    }
   } else {
     if (!npmGlobalWritable()) {
       throw new Error(
@@ -255,6 +283,7 @@ async function update({ restart: doRestart = true, hard = false } = {}) {
 }
 
 module.exports = {
+  missingDependencies,
   DOCKER_COMMANDS,
   stableNodePath,
   notInDocker,
