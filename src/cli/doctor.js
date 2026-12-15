@@ -143,6 +143,14 @@ function localChecks(ctx) {
     add('Release webhook', warned('AUTO_BROADCAST_RELEASE is not set: POST /webhook-release is closed', 'fuenzer-bot onboard --section security'));
   }
 
+  if (has(env, 'MONITOR_LABELS')) {
+    const count = (v) => String(v || '').split(',').filter((x) => x.trim()).length;
+    const labels = String(env.MONITOR_LABELS).split(',').length;
+    const urls = count(env.MONITOR_URLS);
+    if (labels > urls) {
+      add('Monitor labels', warned(`MONITOR_LABELS has ${labels} names for ${urls} URL(s): the extra names are unused`, 'fuenzer-bot onboard --section extras'));
+    }
+  }
   if (has(env, 'MONITOR_CRON') && validate.cronExpression(env.MONITOR_CRON)) {
     add('Monitor schedule', warned(`MONITOR_CRON "${env.MONITOR_CRON}" is not valid: the monitor uses 0 6 * * *`, 'fuenzer-bot onboard --section extras'));
   }

@@ -141,3 +141,27 @@ test('startCronJobs schedules with MONITOR_CRON and MONITOR_TZ', () => {
     }
   }
 });
+
+test('MONITOR_LABELS names the URLs in order, the domain fills the gaps', () => {
+  const { getMonitorWebsiteLinks, formatMonitorMessage } = require('../../src/services/monitorService');
+  const saved = { u: process.env.MONITOR_URLS, l: process.env.MONITOR_LABELS };
+  try {
+    process.env.MONITOR_URLS = 'https://www.shop.example/, https://api.example.com/health, http://10.0.0.5:8080';
+    delete process.env.MONITOR_LABELS;
+    assert.deepEqual(getMonitorWebsiteLinks().map((l) => l.label), ['shop.example', 'api.example.com', '10.0.0.5']);
+
+    process.env.MONITOR_LABELS = '🌐 My Shop, ,Home server,Unused';
+    assert.deepEqual(getMonitorWebsiteLinks().map((l) => l.label), ['🌐 My Shop', 'api.example.com', 'Home server']);
+
+    const results = getMonitorWebsiteLinks().map((l, i) => ({ url: l.url, ok: i !== 1, label: i === 1 ? '503 Down' : '200 OK' }));
+    const text = formatMonitorMessage(results, null, 'whatsapp');
+    assert.match(text, /- 🌐 My Shop : 200 OK/);
+    assert.match(text, /- api\.example\.com : 503 Down/);
+    assert.doesNotMatch(text, /Fuenzer|Ridwan/);
+  } finally {
+    for (const [k, v] of [['MONITOR_URLS', saved.u], ['MONITOR_LABELS', saved.l]]) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  }
+});
