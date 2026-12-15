@@ -148,7 +148,8 @@ Advanced smart assistant powered by large language models (LLM) through two prov
 ### 🔌 App Integrations (Swytchcode)
 Act in real apps from the chat: *"create a GitHub issue in Yogs4R/fuenzer-bot: login button broken on mobile"*, *"list my open issues"*, *"add a Notion page..."*.
 - **Owner-chosen tools**: the owner enables apps and tools with the wizard or `fuenzer-bot integrations add github`; the bot never enables anything on its own.
-- **Private sign-in**: `/connect github` sends a one-time Swytchcode sign-in link (by DM when asked in a group). The bot never sees passwords or app tokens.
+- **Private sign-in**: `/connect github` sends a one-time Swytchcode sign-in link (by DM when asked in a group) with an *I've signed in* button (WhatsApp: reply *done*). The bot never sees passwords or app tokens. When a name fits several apps (`cal`: Cal.com or Google Calendar), the bot asks which one.
+- **`/integrations`** lists the enabled apps, yours first, 10 per page with ◀ ▶ buttons (WhatsApp: `/integrations 2`).
 - **Approval before writes**: reads run directly; anything that creates, changes or deletes asks first, with ✅ Run / ❌ Cancel buttons on Telegram, Discord and Slack, or a *ya/batal* reply on WhatsApp. Only the person who asked can answer; requests expire after 5 minutes.
 - **Access modes**: `admin` (default, admins share the owner's connected accounts) or `users` (each person connects their own apps, with a user limit and a daily limit).
 - Results asked in a group go to the requester's DM.

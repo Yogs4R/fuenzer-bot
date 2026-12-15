@@ -148,7 +148,8 @@ Asisten cerdas tingkat lanjut yang ditenagai oleh model bahasa besar (LLM) melal
 ### 🔌 Integrasi Aplikasi (Swytchcode)
 Bertindak di aplikasi sungguhan langsung dari chat: *"buat issue GitHub di Yogs4R/fuenzer-bot: tombol login rusak di mobile"*, *"tampilkan issue saya yang masih open"*, *"tambah halaman Notion..."*.
 - **Tool dipilih pemilik**: pemilik bot mengaktifkan aplikasi dan tool lewat wizard atau `fuenzer-bot integrations add github`; bot tidak pernah mengaktifkan apa pun sendiri.
-- **Login privat**: `/hubungkan github` mengirim link login Swytchcode sekali pakai (lewat DM jika diminta di grup). Bot tidak pernah melihat password atau token aplikasi.
+- **Login privat**: `/hubungkan github` mengirim link login Swytchcode sekali pakai (lewat DM jika diminta di grup) dengan tombol *Sudah login* (WhatsApp: balas *sudah*). Bot tidak pernah melihat password atau token aplikasi. Jika nama cocok dengan beberapa aplikasi (`cal`: Cal.com atau Google Calendar), bot bertanya maksudnya yang mana.
+- **`/integrasi`** menampilkan aplikasi aktif, yang sudah terhubung lebih dulu, 10 per halaman dengan tombol ◀ ▶ (WhatsApp: `/integrasi 2`).
 - **Konfirmasi sebelum menulis**: aksi baca langsung jalan; aksi yang membuat, mengubah, atau menghapus meminta konfirmasi dulu, dengan tombol ✅ Jalankan / ❌ Batal di Telegram, Discord, dan Slack, atau balasan *ya/batal* di WhatsApp. Hanya peminta yang bisa menjawab; permintaan kedaluwarsa setelah 5 menit.
 - **Mode akses**: `admin` (default, admin memakai akun milik pemilik) atau `users` (setiap orang menghubungkan aplikasinya sendiri, dengan batas jumlah pengguna dan batas harian).
 - Hasil yang diminta di grup dikirim ke DM peminta.

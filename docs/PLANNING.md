@@ -795,25 +795,30 @@ Status: **planned, not started.** The maintainer gives the go before any code is
 
 ### 13.12 Status and what is left (2026-12-15, end of the build session)
 
-Done on `feat/holiday-hacks` (72 tests pass, no network in tests):
+Done on `feat/holiday-hacks` (79 tests pass, no network in tests):
 - H2 Adaption provider and harness brain; H3 approvals on all four platforms; H4 `swytchcodeService` (async CLI, no SDK), `/integrations` (`/integrasi`), `/connect` (`/hubungkan`), `/disconnect` (`/putuskan`), admin `/integrations users|remove`, wizard section `integrations`, `fuenzer-bot integrations list|add|remove`, doctor checks; H5 `integration_search` / `integration_run`; H6 README, README.id, ARCHITECTURE `[AD-12]` / `[AD-13]`, AGENTS, `.env.example`.
 - Checked live in the cloud session: Adaption DeepSeek searched and ran the GitHub tools through the real Swytchcode CLI; a write asked for approval; an unconnected account got the `/connect github` step. `doctor` showed the token as valid.
 
-Differences from the plan above (kept simple on purpose):
-- `/integrations` pages with text (`/integrations 2`) on every platform; the ◀ / ▶ buttons (§13.7) are **not built**.
-- No "I've signed in" button: after signing in, the user types `/integrations` and sees ✅ (status from `auth status`).
+Follow-ups built the same day (decisions from the maintainer):
+- `/integrations` pages with ◀ / ▶ buttons that edit the same message (Telegram, Discord, Slack); WhatsApp keeps `/integrations 2`.
+- After `/connect`, an **"I've signed in" / "Sudah login"** button checks the connection (`auth status`); on WhatsApp the user replies `sudah` / `done` within 10 minutes.
+- App names: an exact name or slug, or a single match, is used directly; when several apps match (`cal` → Cal.com and Google Calendar) the bot asks which one (buttons, or a `/connect <slug>` list on WhatsApp), never guesses. Matching order: exact, name prefix, word prefix or initials (`gcal`), substring, then a one-letter typo only when nothing better matched (`note` → Notion or OneNote).
+- User limit full: the admins **of the platform where the request came from** get one DM a day (decision A).
+- WhatsApp groups: the sign-in link and approvals go by DM to the sender, first the phone JID, then the LID JID (Baileys 6.7 can send to `@lid`); only if both fail does the group get "open a private chat with me". `user_preferences.user_id` stores the WhatsApp JID (LID or phone form); it is an id, not a LID → phone map, so the bot accepts either id when the person answers.
+- `/info` has an "App integrations" section; the `/admin` menu lists `/integrations users|remove`.
+- Buttons are routed by prefix through `messengerService.onChoice` (`apr:` approvals, `int:` integrations).
+
+Still different from the plan:
 - Before asking for approval, `integration_run` checks the connection first, so nobody approves an action that would fail.
 - Validation of tool arguments is by hand (enabled-tool check, required inputs, object type); the bot has no `zod` dependency.
-- `/integrations <word>` matches by substring (`git` → GitHub), not by fuzzy search.
-- WhatsApp groups: `/connect` and write actions answer "use a private chat" (a group participant's JID is not always the DM JID).
-- The once-a-day admin notice when the user limit is full needs a `notifyAdmins` callback the handlers do not pass yet; for now it is a log line.
 - Telegram: when the bot cannot DM someone who never started it, the reply is the generic "could not DM you" text, without a deep link.
+- The same person can be two tenants on WhatsApp if Baileys gives only a LID in one chat and a phone JID in another (users mode).
 - Removing tools edits `tooling.json` (the CLI has no remove command).
 
 Left to do (maintainer or a later session):
 1. **Test on the VPS** with real bots (cannot be done from a cloud session): Telegram/Discord/Slack buttons, the WhatsApp "ya/batal" reply and message edit, `/connect github` → sign in → `/integrations` shows ✅ → "create an issue …" → approve → issue created. On the server: `fuenzer-bot onboard --section integrations` (or `--section ai` for the Adaption key), `fuenzer-bot integrations add github`, then `fuenzer-bot doctor`.
 2. **Docker**: the CLI binary comes from the `swytchcode-cli-linux-<arch>` optional dependency (`npm ci --omit=dev` keeps optional deps). Check the next image: `docker run --rm ghcr.io/yogs4r/fuenzer-bot:<tag> integrations list`.
 3. Notion and Google Calendar: enable tools with `fuenzer-bot integrations add notion` / `add googlecalendar` and try one read and one write each.
-4. Nice to have: ◀ / ▶ paging buttons, "I've signed in" button, the admin "full" notice, a Telegram deep link.
+4. Nice to have: a Telegram deep link when the bot cannot DM someone.
 5. **H7**: PR `feat/holiday-hacks` → `main` (after the maintainer's OK), release v1.4.0 (`docs/RELEASING.md`), the Holiday Hacks write-up. Video only if the organizers require one.
 
