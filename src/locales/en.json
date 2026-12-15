@@ -96,7 +96,8 @@
   },
   "about": {
     "header": "> *ABOUT CREATOR* 👨‍💻",
-    "body": "This bot was created by *Ridwan Yoga Suryantara*.\n\n*CREATOR LINKS*\n• 📌 Portfolio: https://ridwansuryantara.netlify.app\n• 🐙 GitHub: https://github.com/yogs4r\n• 💼 LinkedIn: https://linkedin.com/in/ridwansuryantara\n\n*ABOUT BOT*\nEngineered with Node.js, Telegraf, Baileys, OpenRouter AI (OpenAI SDK), OpenWeather, myQuran, and Supabase.\n\nFor questions or collaboration, feel free to reach out!"
+    "body": "This bot was created by *Ridwan Yoga Suryantara*.\n\n*CREATOR LINKS*\n• 📌 Portfolio: https://ridwansuryantara.netlify.app\n• 🐙 GitHub: https://github.com/yogs4r\n• 💼 LinkedIn: https://linkedin.com/in/ridwansuryantara\n\n*ABOUT BOT*\nEngineered with Node.js, Telegraf, Baileys, OpenRouter AI (OpenAI SDK), OpenWeather, myQuran, and Supabase.\n\nFor questions or collaboration, feel free to reach out!",
+    "instance_owner": "*THIS BOT*\nRun by *{name}*."
   },
   "ai": {
     "stats_model": "Model",

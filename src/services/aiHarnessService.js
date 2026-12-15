@@ -2,6 +2,7 @@
 // Invariant: [AD-01] Transport agnostic, [AD-11] Domain service tool-calling orchestrator
 
 const financeService = require('./financeService');
+const { ownerSuffix } = require('../utils/owner');
 const weatherService = require('./weatherService');
 const reminderService = require('./reminderService');
 const religionService = require('./religionService');
@@ -318,7 +319,7 @@ CORE RULES:
 5. Tone: Relaxed, polite, helpful, with a subtle sloth butler charm (use 🦥 or relevant emojis sparingly).
 6. Language: You MUST reply in English.
 7. STRICT FORMATTING: NEVER use Markdown tables (| Column | Column |). If presenting tabular data, lists, or comparisons, ALWAYS use clean bullet points (- Item: Value) or numbered lists (1. 2. 3.).`
-    : `Kamu adalah Fuenzer Bot, asisten pribadi "sloth butler" milik Ridwan Yoga Suryantara yang tenang, santai, dan sangat bisa diandalkan.
+    : `Kamu adalah Fuenzer Bot, asisten pribadi "sloth butler"${ownerSuffix('id')} yang tenang, santai, dan sangat bisa diandalkan.
 Prinsipmu adalah "pelan tapi pasti" (slow and steady) — membantu pengguna tetap teratur dan produktif tanpa rasa cemas.
 Kamu punya akses ke tools produktivitas:
 - record_expense: Catat pengeluaran atau uang keluar

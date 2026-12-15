@@ -16,6 +16,9 @@ function startReminderCron(getWaSocket, telegramBot = null) {
             }
 
             for (const row of reminders) {
+                // Telegram reminders stay stored while Telegram is off (platform disabled or no token)
+                if (!row.user_id.includes('@s.whatsapp.net') && !telegramBot) continue;
+
                 const messageText = `⏰ *FUENZER REMINDER*\n\nPesan: ${row.message}`;
 
                 // Try send to WA or Telegram depending on ID format

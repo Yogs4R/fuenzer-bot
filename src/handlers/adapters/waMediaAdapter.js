@@ -1,6 +1,7 @@
 const fs = require('fs/promises');
 const fsSync = require('fs');
 const path = require('path');
+const paths = require('../../config/paths');
 const { downloadMediaMessage } = require('@whiskeysockets/baileys');
 
 const {
@@ -21,7 +22,7 @@ const MAX_PDF_INPUT_SIZE = 10 * 1024 * 1024; // 10MB
 const MAX_PDF_LOCAL_INPUT_SIZE = 15 * 1024 * 1024; // 15MB
 
 async function ensureTempDir() {
-  const tempDir = path.join(process.cwd(), 'temp');
+  const tempDir = paths.temp();
   await fs.mkdir(tempDir, { recursive: true });
   return tempDir;
 }

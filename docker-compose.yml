@@ -1,18 +1,25 @@
-version: '3.8'
-
+# First run:
+#   docker compose build
+#   docker compose run --rm fuenzerbot onboard     # wizard: keys, platforms, WhatsApp QR / pairing code
+#   docker compose up -d
+#   docker compose logs -f
+# Other commands: docker compose run --rm fuenzerbot doctor | wa login | db migrate
+# Stop the bot (docker compose stop) before `wa login`: one WhatsApp socket per session.
 services:
   fuenzerbot:
     build: .
+    image: fuenzer-bot:local
     container_name: fuenzer-bot
     restart: unless-stopped
-    # tty & stdin_open are required so that the terminal QR code renders correctly
-    tty: true
-    stdin_open: true
+    init: true # forwards SIGTERM so the bot shuts down cleanly
+    stop_grace_period: 20s
     ports:
-      - "3000:3000"
+      - "${PORT:-3000}:3000"
+    environment:
+      PORT: 3000
     volumes:
-      # Persistent host volume mounts for WhatsApp session tokens and credentials
-      - ./auth:/app/auth
-      - ./credentials:/app/credentials
-      - ./.env:/app/.env
-      - ./temp:/app/temp
+      # .env (secrets), config.json, auth/whatsapp, credentials/, temp/
+      - fuenzer-data:/data
+
+volumes:
+  fuenzer-data:

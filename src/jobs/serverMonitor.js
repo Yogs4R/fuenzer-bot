@@ -1,8 +1,6 @@
 const cron = require('node-cron');
 const { checkWebsites, formatMonitorMessage } = require('../services/monitorService');
-
-const MONITOR_CRON_EXPRESSION = '0 6 * * *';
-const URGENT_ALERT_HEADER = '> 🚨 URGENT: SERVER DOWN ALERT!';
+const { ALERT_HEADERS, createAlertTracker, resolveMonitorSchedule } = require('../services/monitorAlertService');
 
 function parseCommaSeparatedList(value) {
   return String(value || '')
@@ -65,33 +63,54 @@ async function sendTelegramAlerts(telegramBot, adminIds, message) {
   }
 }
 
+/**
+ * One monitor run: check the sites, let the tracker decide (down / recovered / daily reminder),
+ * and send at most one message to the admins.
+ */
+async function runMonitorCheck({ tracker, telegramBot, waSocket, check = checkWebsites, now = Date.now() }) {
+  const { results } = await check();
+  const decision = tracker.update(results, now);
+  if (!decision.kind) return decision;
+
+  const alertMessage = formatMonitorMessage(results, ALERT_HEADERS[decision.kind], 'whatsapp');
+  const adminWaNumbers = parseCommaSeparatedList(process.env.ADMIN_WA_NUMBERS);
+  const adminTeleIds = parseCommaSeparatedList(process.env.ADMIN_TELE_IDS);
+
+  await Promise.all([
+    sendWhatsAppAlerts(resolveWaSocket(waSocket), adminWaNumbers, alertMessage),
+    sendTelegramAlerts(telegramBot, adminTeleIds, alertMessage)
+  ]);
+  return decision;
+}
+
 function startCronJobs(telegramBot, waSocket) {
-  const task = cron.schedule(MONITOR_CRON_EXPRESSION, async () => {
-    try {
-      const { results, hasError } = await checkWebsites();
+  const { expression, timezone, warnings } = resolveMonitorSchedule();
+  for (const warning of warnings) console.warn(`[serverMonitor] ${warning}`);
 
-      if (!hasError) {
-        return;
+  const tracker = createAlertTracker();
+  let running = false;
+  const task = cron.schedule(
+    expression,
+    async () => {
+      // A slow run (many URLs, 10 s timeout each) must not overlap the next one.
+      if (running) return;
+      running = true;
+      try {
+        await runMonitorCheck({ tracker, telegramBot, waSocket });
+      } catch (error) {
+        console.error('Error saat menjalankan cron monitor server:', error.message || error);
+      } finally {
+        running = false;
       }
+    },
+    timezone ? { timezone } : undefined
+  );
 
-      const alertMessage = formatMonitorMessage(results, URGENT_ALERT_HEADER, 'whatsapp');
-      const adminWaNumbers = parseCommaSeparatedList(process.env.ADMIN_WA_NUMBERS);
-      const adminTeleIds = parseCommaSeparatedList(process.env.ADMIN_TELE_IDS);
-      const currentWaSocket = resolveWaSocket(waSocket);
-
-      await Promise.all([
-        sendWhatsAppAlerts(currentWaSocket, adminWaNumbers, alertMessage),
-        sendTelegramAlerts(telegramBot, adminTeleIds, alertMessage)
-      ]);
-    } catch (error) {
-      console.error('Error saat menjalankan cron monitor server:', error.message || error);
-    }
-  });
-
-  console.log(`Cron monitor server aktif dengan jadwal ${MONITOR_CRON_EXPRESSION}`);
+  console.log(`Cron monitor server aktif dengan jadwal ${expression}${timezone ? ` (${timezone})` : ' (waktu server)'}`);
   return task;
 }
 
 module.exports = {
-  startCronJobs
+  startCronJobs,
+  runMonitorCheck
 };

@@ -84,7 +84,7 @@
   },
   "info": {
     "main_title": "> *INFORMASI FUENZER BOT* 🤖",
-    "main_intro": "Saya adalah asisten virtual pribadi milik Ridwan Yoga Suryantara.",
+    "main_intro": "Saya adalah asisten virtual pribadi{owner}.",
     "section_cs": "🆘 *LAYANAN CS & FEEDBACK*\n- `/help` : Pusat Bantuan & Feedback",
     "section_donate": "☕ *DUKUNGAN BOT*\n- `/donate` : Link dukungan + QR donasi",
     "section_finance": "💰 *FITUR KEUANGAN*\n- `/saldo` : Lihat ringkasan saldo terbaru\n- `/catat <nominal> <ket>` : Catat pengeluaran\n- `/pemasukan <nominal> <ket>` : Catat pemasukan\n- `/riwayat` : Riwayat transaksi\n- `/laporan_chart` : Tampilkan grafik laporan\n- `/finance_info` : Panduan Lengkap fitur keuangan",
@@ -96,7 +96,8 @@
   },
   "about": {
     "header": "> *TENTANG KREATOR* 👨‍💻",
-    "body": "Bot ini diciptakan oleh *Ridwan Yoga Suryantara*.\n\n*TAUTAN KREATOR*\n• 📌 Portfolio: https://ridwansuryantara.netlify.app\n• 🐙 GitHub: https://github.com/yogs4r\n• 💼 LinkedIn: https://linkedin.com/in/ridwansuryantara\n\n*TENTANG BOT*\nBot ini dikembangkan dengan Node.js, Telegraf, Baileys, OpenRouter AI (OpenAI SDK), OpenWeather, myQuran, dan Supabase.\n\nUntuk pertanyaan atau kolaborasi, jangan ragu menghubungi."
+    "body": "Bot ini diciptakan oleh *Ridwan Yoga Suryantara*.\n\n*TAUTAN KREATOR*\n• 📌 Portfolio: https://ridwansuryantara.netlify.app\n• 🐙 GitHub: https://github.com/yogs4r\n• 💼 LinkedIn: https://linkedin.com/in/ridwansuryantara\n\n*TENTANG BOT*\nBot ini dikembangkan dengan Node.js, Telegraf, Baileys, OpenRouter AI (OpenAI SDK), OpenWeather, myQuran, dan Supabase.\n\nUntuk pertanyaan atau kolaborasi, jangan ragu menghubungi.",
+    "instance_owner": "*BOT INI*\nDijalankan oleh *{name}*."
   },
   "ai": {
     "stats_model": "Model",

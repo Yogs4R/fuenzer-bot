@@ -10,7 +10,7 @@
 | **Status** | **Approved / Active Architecture** |
 | **Architecture Paradigm** | **Modular Hexagonal (Ports & Adapters)** |
 | **Associated Documents** | [`AGENTS.md`](../AGENTS.md), [`docs/PRD.md`](./PRD.md), [`docs/PLANNING.md`](./PLANNING.md) |
-| **Runtime Target** | Node.js v18+ LTS on Linux Cloud VM (PM2 Managed) |
+| **Runtime Target** | Node.js ≥ 22.12 on Linux (PM2 or systemd service, or Docker), managed by the `fuenzer-bot` CLI |
 
 ---
 
@@ -82,9 +82,9 @@ The following architectural decisions are binding across all modules and future 
 * **`[AD-07] Strict Read-Only Credentials Policy:`**
   * *Rule:* Folders `auth/`, `credentials/`, and `.env` are strictly protected. AI agents may inspect them for context, but must never edit or commit them. Configuration additions must update `.env.example`.
   * *Prevents:* Accidental leak or corruption of Baileys multi-device tokens or Google Service Account keys.
-* **`[AD-08] Automated Remote Deployment on Main Push:`**
-  * *Rule:* Any push to branch `main` triggers GitHub Actions (`.github/workflows/deploy.yml`), executing SSH commands to pull changes, run `npm install`, and restart the PM2 daemon (`pm2 restart fuenzerbot`).
-  * *Prevents:* Manual SSH deployment overhead and service downtime.
+* **`[AD-08] Automated Remote Deployment after Green CI on Main:`**
+  * *Rule:* A push to `main` runs `.github/workflows/ci.yml`. Only when the guard, secret scan, tests and Docker build pass does its `deploy` job SSH into the server and run `fuenzer-bot update --hard`, then check `fuenzer-bot status` and print the last log lines on failure. Releases are tag driven (`auto-release.yml`, see `docs/RELEASING.md`).
+  * *Prevents:* Manual SSH deployment overhead, deploying a broken build, and service downtime.
 * **`[AD-09] Field-Level Encryption at Rest (AES-256-GCM):`**
   * *Rule:* Sensitive user conversation data in Supabase (`chat_buffer.message_text`, `chat_buffer.chat_name`, `chat_buffer.sender_name`) and sensitive ledger notes must be encrypted prior to insertion via `src/utils/crypto.js` using AES-256-GCM (`iv:authTag:ciphertext`). Decryption occurs only at the application layer prior to AI summarization or user delivery.
   * *Prevents:* Plaintext exposure of user messages and privacy leaks inside cloud database tables.
@@ -101,9 +101,18 @@ The following architectural decisions are binding across all modules and future 
 
 ```
 fuenzer-bot/
+├── bin/fuenzer-bot.js         # CLI entry point (`fuenzer-bot <command>`)
+├── install.sh                 # curl installer (`--provision` for a fresh VM)
+├── database/migration/        # Idempotent SQL migrations (`fuenzer-bot db migrate`)
 ├── src/
 │   ├── index.js               # Application bootstrap, Express webhook server, reconnect loop
+│   ├── cli/                   # CLI commands: onboard wizard, doctor, status, update, db, wa login
+│   ├── service/               # PM2 / systemd service definitions and control
+│   ├── db/migrate.js          # Migration runner (fuenzer_bot_migrations, advisory lock)
 │   ├── config/
+│   │   ├── paths.js           # Data home (~/.fuenzer-bot) and every runtime path
+│   │   ├── store.js           # loadEnvironment(): env → .env → config.json
+│   │   ├── schema.js          # Known settings, wizard sections, obsolete keys
 │   │   ├── constants.js       # Global constants, regex, error codes
 │   │   └── settings.js        # Environment parser with fallback defaults
 │   ├── handlers/
@@ -125,11 +134,12 @@ fuenzer-bot/
 │   │   ├── aiPreferenceService.js # Model switching & token statistics
 │   │   ├── csService.js       # Google Sheets customer service sync
 │   │   ├── monitorService.js  # OS metrics & HTTP website health ping
+│   │   ├── monitorAlertService.js # MONITOR_CRON/MONITOR_TZ schedule, down/recovered/daily-reminder decisions
 │   │   ├── downloaderService.js # Social media video/audio extractors
 │   │   ├── aiHarnessService.js# (Upcoming) Natural language tool-calling & butler harness
 │   │   └── summarizeService.js# (Upcoming) Gemma prompt builder & ElevenLabs voice synth
 │   ├── jobs/                  # Background Cron Daemons
-│   │   ├── serverMonitor.js   # Periodic website uptime polling
+│   │   ├── serverMonitor.js   # Website uptime polling on MONITOR_CRON
 │   │   ├── reminderCron.js    # Supabase reminder trigger polling
 │   │   └── summarizeCron.js   # (Upcoming) Daily 08:00 AM Sloth Briefing & Buffer Purge
 │   ├── lib/                   # Outbound API Client Wrappers
@@ -214,18 +224,24 @@ sequenceDiagram
     actor Dev as Developer
     participant Git as GitHub (main / tags)
     participant GHA as GitHub Actions
-    participant VM as Azure VM (Express :3000)
+    participant NPM as npm registry
+    participant VM as Server (fuenzer-bot CLI)
     participant Bot as Fuenzer Bot Runtime
     actor Admin as Admin WhatsApp/Telegram
 
-    Dev->>Git: git push origin v1.2.0 (New Tag)
-    Git->>GHA: Trigger auto-release.yml
-    GHA->>GHA: Generate changelog from commits
-    GHA->>GHA: Create GitHub Release
+    Dev->>Git: git push origin main
+    Git->>GHA: ci.yml (guard, gitleaks, tests, docker build)
+    GHA->>VM: SSH: fuenzer-bot update --hard
+    VM->>Bot: restart service, status check
+
+    Dev->>Git: git push origin v1.3.0 (tag)
+    Git->>GHA: auto-release.yml (verify tag, run ci.yml)
+    GHA->>NPM: npm publish --provenance
+    GHA->>GHA: Changelog + GitHub Release
     GHA->>VM: POST /webhook-release (version, changelog, secret)
     VM->>VM: Verify AUTO_BROADCAST_RELEASE token
-    VM->>Bot: Trigger broadcastReleaseMessage(version, changelog)
-    Bot->>Admin: Send formatted Release Broadcast with changelog
+    VM->>Bot: broadcastReleaseMessage(version, changelog)
+    Bot->>Admin: Release broadcast
 ```
 
 ---
@@ -309,40 +325,44 @@ erDiagram
 
 ## 7. Deployment & Infrastructure Architecture
 
+### 7.1 Service & CLI
+
+Everything on a server goes through one command, `fuenzer-bot` (`bin/fuenzer-bot.js` → `src/cli/`). It is installed with `curl -fsSL https://bot.fuenzer.web.id/install.sh | bash`, `npx fuenzer-bot onboard` or `npm i -g fuenzer-bot`. See `docs/DEPLOY.md` for the full guide.
+
+| Area | Commands | Notes |
+| :--- | :--- | :--- |
+| Setup | `onboard [--section x]`, `doctor [--quick]` | Wizard writes `.env` (mode 600) and `config.json`; doctor checks keys, database, ffmpeg, service. |
+| Run | `start`, `status`, `logs [-f]`, `restart`, `stop` | `start` is the only command that loads the bot. |
+| Service | `service install [--pm2\|--systemd]`, `service uninstall` | PM2 process `fuenzerbot` or systemd unit `fuenzer-bot`; both run `bin/fuenzer-bot.js start` from a permanent install with a minimal environment and no secrets. |
+| WhatsApp | `wa login [--pairing] [--reset]` | QR code or pairing code. |
+| Database | `db migrate [--baseline] [--dry-run]`, `db status`, `db sql` | Files in `database/migration/`, tracked in `fuenzer_bot_migrations`, refuses foreign tables. |
+| Update | `update [--hard]` | npm or git install, then restart. |
+
+Invariants:
+* Runtime paths come only from `src/config/paths.js`. Data home `~/.fuenzer-bot` (override `FUENZER_BOT_HOME`) holds `.env`, `config.json`, `auth/whatsapp`, `credentials/`, `temp/` and `bot.pid`. Legacy mode: with no home `.env` but a `.env` in the app folder, the old in-folder layout is used unchanged.
+* One bot per data dir: `bot.pid` holds the PID and host name and is touched every 30 s, so `start` and `wa login` refuse while another instance runs, also across Docker containers.
+* In Docker (`FUENZER_BOT_DOCKER=1`) the image entrypoint is the CLI, data lives in the `/data` volume, and service commands print the `docker compose` equivalent.
+
+### 7.2 Topology
+
 ```
-                    ┌───────────────────────────────────────────┐
-                    │          DEVELOPER WORKSTATION            │
-                    │   git commit -m "feat: ..." & git push    │
-                    └─────────────────────┬─────────────────────┘
-                                          │
-                                          ▼
-                    ┌───────────────────────────────────────────┐
-                    │             GITHUB REPOSITORY             │
-                    │      Triggers Workflows (.github/)        │
-                    └──────────────┬─────────────────────┬──────┘
-                                   │                     │
-                     Push to main  │                     │ Tag v*
-                                   ▼                     ▼
-                    ┌──────────────────────┐  ┌─────────────────────────┐
-                    │  deploy.yml (SSH)    │  │   auto-release.yml      │
-                    │  Connects to Azure   │  │   POST /webhook-release │
-                    └──────────────┬───────┘  └──────────┬──────────────┘
-                                   │                     │
-                                   ▼                     ▼
+   Developer ── git push ──► GitHub ──┬── main: ci.yml ── green ── SSH ──┐
+                                      └── tag v*: auto-release.yml ──┐   │
+                                            npm publish, Release,    │   │
+                                            POST /webhook-release ───┤   │
+                                                                     ▼   ▼
 ┌───────────────────────────────────────────────────────────────────────────────┐
-│                          AZURE LINUX VM (Ubuntu LTS)                          │
+│                     LINUX SERVER (or Docker container)                        │
 │                                                                               │
-│  ┌─────────────────────────────────────────────────────────────────────────┐  │
-│  │                              PM2 RUNTIME                                │  │
-│  │                                                                         │  │
-│  │   [Process: fuenzerbot]                                                 │  │
-│  │   ├── Express Server (:3000) ──────► /webhook-release                   │  │
-│  │   ├── Baileys Client          ──────► WhatsApp Web Socket (Multi-Device)│  │
-│  │   ├── Telegraf Polling        ──────► Telegram Bot API                  │  │
-│  │   └── node-cron Schedulers    ──────► Health Monitor & 08:00 AM Sloth   │  │
-│  │                                                                         │  │
-│  └─────────────────────────────────────────────────────────────────────────┘  │
+│   fuenzer-bot CLI ── service install ──► PM2 "fuenzerbot" / systemd unit      │
 │                                                                               │
+│   [Process: fuenzer-bot start]                                                │
+│   ├── Express Server (:3000) ──────► /webhook-release                         │
+│   ├── Baileys Client          ──────► WhatsApp Web Socket (Multi-Device)      │
+│   ├── Telegraf / Discord / Slack ───► enabled in config.json `platforms`      │
+│   └── node-cron Schedulers    ──────► Health Monitor, reminders, briefings    │
+│                                                                               │
+│   ~/.fuenzer-bot  (or /data in Docker): .env, config.json, auth/, temp/       │
 └───────────────────────────────────────────────────────────────────────────────┘
 ```
 

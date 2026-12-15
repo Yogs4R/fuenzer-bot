@@ -1,6 +1,7 @@
 const fs = require('fs/promises');
 const fsSync = require('fs');
 const path = require('path');
+const paths = require('../../config/paths');
 const https = require('https');
 const axios = require('axios');
 
@@ -24,7 +25,7 @@ const MAX_PDF_LOCAL_INPUT_SIZE = 15 * 1024 * 1024; // 15MB
 const { escapeHtml } = require('../../utils/textFormatter');
 
 async function ensureTempDir() {
-    const tempDir = path.join(process.cwd(), 'temp');
+    const tempDir = paths.temp();
     await fs.mkdir(tempDir, { recursive: true });
     return tempDir;
 }

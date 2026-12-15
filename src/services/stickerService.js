@@ -44,22 +44,31 @@ async function createSticker(buffer, type = 'image') {
   fs.writeFileSync(inputPath, buffer);
 
   try {
-    await new Promise((resolve, reject) => {
-      const outputOptions = [
-        '-vcodec libwebp',
-        '-vf scale=512:512:force_original_aspect_ratio=decrease,format=rgba,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=#00000000',
-        '-loop 0',
-        '-preset default',
-        '-an',
-        '-vsync 0'
-      ];
+    // -fps_mode (ffmpeg 5.1+) replaces -vsync, which newer ffmpeg (e.g. 9.x) rejects; ffmpeg 4.x only knows -vsync.
+    const encode = (frameMode) =>
+      new Promise((resolve, reject) => {
+        const outputOptions = [
+          '-vcodec libwebp',
+          '-vf scale=512:512:force_original_aspect_ratio=decrease,format=rgba,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=#00000000',
+          '-loop 0',
+          '-preset default',
+          '-an',
+          frameMode
+        ];
 
-      ffmpeg(inputPath)
-        .outputOptions(outputOptions)
-        .on('end', resolve)
-        .on('error', reject)
-        .save(outputPath);
-    });
+        ffmpeg(inputPath)
+          .outputOptions(outputOptions)
+          .on('end', resolve)
+          .on('error', reject)
+          .save(outputPath);
+      });
+
+    try {
+      await encode('-fps_mode passthrough');
+    } catch (err) {
+      if (!/Unrecognized option 'fps_mode'/.test(String(err && err.message))) throw err;
+      await encode('-vsync 0');
+    }
 
     const img = new webpmux.Image();
     await img.load(outputPath);

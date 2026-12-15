@@ -1,165 +1,61 @@
-# CI/CD, Automated Release & Deployment Guide (`CICD.md`)
-## Fuenzer Bot — Automation Pipelines & Release Engineering
+# CI/CD
 
----
+Two GitHub Actions workflows run this repository. Releasing step by step: [RELEASING.md](./RELEASING.md). Server setup and the deploy secrets: [DEPLOY.md](./DEPLOY.md#automatic-deploy-from-github).
 
-This document provides a comprehensive reference for the Continuous Integration (CI), automated remote deployment, automated GitHub release generator, and auto-broadcast webhook features of **Fuenzer Bot**.
+## `ci.yml`: checks and deploy
 
----
+Runs on every push (any branch; changes only under `site/` are ignored), on pull requests to `main`, and as part of a release.
 
-## 1. Overview of GitHub Actions Workflows
+| Job | What it checks |
+| :--- | :--- |
+| Sensitive & Auth File Guard | no `.env`, `auth/`, `credentials/`, `temp/` or `bot.pid` in the changes |
+| Secret Scanning (Gitleaks) | no secrets in the history |
+| Tests, CLI & package | Node 22: `npm ci`, `node --check` on every JS file, `npm test` (migration tests run against a `postgres:16` service), CLI smoke test (`--version`, `--help`, `db sql`, `doctor --quick`), `bash -n` + `shellcheck` on `install.sh` and `scripts/setup-vm.sh`, `npm pack` contents (no tests, docs or secrets; `bin/`, `install.sh` and the migrations present) |
+| Docker image | `docker build` (the prune step fails the build if a dependency no longer loads), then `--version` and ffmpeg in the image |
+| Deploy to server | **push to `main` only, after every job above is green.** SSH to the server, `fuenzer-bot update --hard` (fetch + reset to `origin/main`, `npm ci --omit=dev`, restart the service), then `fuenzer-bot status` must report `running`, else the job prints the last logs and fails. One deploy at a time (`concurrency: deploy-vm`). |
 
-The repository contains three primary automation workflows under `.github/workflows/`:
+A push to `main` deploys to the live bot. Work on a branch and merge through a pull request.
 
-| Workflow File | Trigger Event | Primary Purpose |
-| :--- | :--- | :--- |
-| **`ci.yml`** | Push to any branch (`**`) & PR to `main` | Runs sensitive file guard (`.env`, `auth/`, `credentials/`), Gitleaks secret scan, and Node.js syntax verification. |
-| **`deploy.yml`** | Push to branch `main` | Executes SSH remote deployment to your Linux Cloud VM, runs `npm install`, and restarts the PM2 process (`fuenzerbot`). |
-| **`auto-release.yml`** | Push tag matching `v*` (e.g. `v1.0.6`) | Builds grouped changelog from commits, creates GitHub Release, and POSTs payload to VM `/webhook-release` endpoint for real-time chat broadcast. |
+## `auto-release.yml`: release on a tag
 
----
+Runs when a tag `vX.Y.Z` is pushed:
 
-## 2. Configuration & Required Files
+1. **Tag matches package.json**: the tag must equal `package.json` `version` (use `npm version`), else the release stops.
+2. **CI**: the whole `ci.yml` (the deploy job does not run for tags).
+3. **Publish to npm**: `npm publish --provenance --access public`; `latest` for `X.Y.Z`, `next` for pre-releases such as `1.4.0-beta.1`. Skipped with a warning when the `NPM_TOKEN` secret is missing, or when the version is already on npm.
+4. **GitHub Release**: notes built from the commit messages since the previous tag (`.github/changelog-config.json`).
+5. **Announce in the bot**: POST to `http://VM_IP:${WEBHOOK_PORT:-3000}/webhook-release` with `AUTO_BROADCAST_RELEASE`; the bot broadcasts the changelog to WhatsApp and Telegram. Skipped for pre-releases or when the secrets are missing; a failed broadcast is a warning, not a failed release.
 
-### 2.1 File Structure
-```
-.github/
-├── changelog-config.json    # Commit categorizer rules & regex extractors
-└── workflows/
-    ├── ci.yml               # Lint, security guard & secret scanner
-    ├── deploy.yml           # SSH deployment to VM on push to main
-    └── auto-release.yml     # Release builder & Webhook broadcaster
-```
+## Commit messages and release notes
 
-### 2.2 Configure `changelog-config.json`
-The changelog builder (`mikepenz/release-changelog-builder-action`) reads `.github/changelog-config.json` to extract commit prefixes and group them into distinct categories in the release notes:
+[Conventional Commits](https://www.conventionalcommits.org): `type(scope): summary`, imperative, lower case after the colon.
 
-* `feat: ...` ➔ **🚀 New Features**
-* `fix: ...` ➔ **🐛 Bug Fixes**
-* `refactor: ...` ➔ **🛠 Code Refactoring**
-* `chore: ...` ➔ **📦 Maintenance & Chores**
-* `docs: ...` ➔ Filtered or categorized under **📖 Documentation**
+| Type | Release notes section |
+| :--- | :--- |
+| `feat` | 🚀 What's New |
+| `fix` | 🐛 Bug Fixes |
+| `refactor`, `chore`, `perf`, `build`, `ci`, `test` | 🛠 Maintenance & Refactor |
+| `docs` | 📚 Documentation |
+| anything else | ❓ Other Changes |
 
-Ensure commit messages strictly follow these patterns so release notes remain grouped properly.
+A `!` after the type (`feat(config)!: …`) marks a breaking change.
 
----
+## Secrets
 
-## 3. Commit Message Conventions
+| Secret | Used by |
+| :--- | :--- |
+| `HOST`, `USERNAME`, `SSH_KEY`, optional `APP_DIR` | deploy |
+| `NPM_TOKEN` | npm publish |
+| `VM_IP`, `AUTO_BROADCAST_RELEASE`, optional `WEBHOOK_PORT` | release broadcast |
 
-Commit messages must follow the standard Conventional Commits format:
+## Troubleshooting
 
-```bash
-git commit -m "<type>: <concise description>"
-```
-
-### Supported Types:
-* `feat: add scheduled chat summarizer command`
-* `fix: handle unexpected baileys socket close reconnect`
-* `refactor: extract finance switch cases to commands/finance`
-* `chore: update dependencies in package.json`
-* `docs: update PRD and architecture specification`
-
----
-
-## 4. How to Trigger an Automated Release
-
-To publish a new official release and broadcast it to users:
-
-### Step 1: Ensure `main` is up to date
-```bash
-git checkout main
-git pull origin main
-```
-
-### Step 2: Create and push a semver tag
-```bash
-# Example: Creating version 1.1.0
-git tag v1.1.0
-git push origin v1.1.0
-```
-
-### Step 3: Automated Execution
-1. GitHub Actions detects the `v*` tag and runs `auto-release.yml`.
-2. It gathers all commit messages since the previous tag.
-3. It creates an official GitHub Release with formatted changelog notes.
-4. It sends an HTTP POST request to your VM:
-   ```bash
-   POST http://${VM_IP}:3000/webhook-release
-   Header/Payload: { version: "v1.1.0", changelog: "...", secret: "${AUTO_BROADCAST_RELEASE}" }
-   ```
-5. Fuenzer Bot validates the secret and immediately broadcasts the release notes to all registered WhatsApp and Telegram channels!
-
----
-
-## 5. CI/CD Smoke Test (First Release Verification)
-
-You can run this smoke test from the root repository to verify the entire pipeline end-to-end:
-
-```bash
-# 1) Check active branch and ensure clean working tree
-git branch --show-current
-git pull origin main
-
-# 2) Create an empty test commit guaranteed to be captured
-git commit --allow-empty -m "feat: smoke test auto release pipeline"
-git push origin main
-
-# 3) Create and push a test release tag
-git tag v1.0.6
-git push origin v1.0.6
-
-# 4) Verify tag exists on remote
-git ls-remote --tags origin
-```
-
-### Verification Checklist in GitHub:
-* [ ] **Actions Tab:** `Auto Release` workflow status is green (success).
-* [ ] **Releases Tab:** A new release titled `v1.0.6` appears.
-* [ ] **Changelog Content:** Release notes include the bullet: `feat: smoke test auto release pipeline`.
-* [ ] **Bot Broadcast:** Registered WhatsApp/Telegram admin receives the formatted announcement.
-
----
-
-## 6. Common Errors and Troubleshooting
-
-### 1. `Empty CHANGELOG`
-* **Cause:** No new commits were pushed between the previous tag and the current tag, or commit messages didn't match the regex patterns.
-* **Fix:** Ensure there is at least one new commit matching `feat:`, `fix:`, etc., and ensure `mode: COMMIT` is set in the workflow.
-
-### 2. `No categories found` or Commits Not Grouped
-* **Cause:** The `target` value in `label_extractors` does not exactly match a label defined in `categories` inside `.github/changelog-config.json`.
-* **Fix:** Keep label names synchronized between `categories` and `label_extractors`.
-
-### 3. `Workflow not triggered`
-* **Cause:** A regular commit was pushed instead of a tag, or the tag did not start with `v`.
-* **Fix:** Ensure you run `git push origin vX.Y.Z` with the `v` prefix.
-
-### 4. `Permission denied` When Creating Release
-* **Cause:** GitHub Actions token does not have write permissions for repository contents.
-* **Fix:** Ensure `permissions: contents: write` is explicitly declared in `auto-release.yml`.
-
-### 5. Webhook HTTP `401 Unauthorized`
-* **Cause:** The `AUTO_BROADCAST_RELEASE` secret set in GitHub Repository Secrets does not match the value inside `.env` on your VM.
-* **Fix:** Synchronize both secret values.
-
----
-
-## 7. Rollback Guide (When a Release Tag is Wrong)
-
-If you accidentally pushed an incorrect tag (e.g. typo in version number `v1.0.6` instead of `v1.1.0`):
-
-```bash
-# 1) Delete the tag locally
-git tag -d v1.0.6
-
-# 2) Delete the tag from the remote repository
-git push origin :refs/tags/v1.0.6
-
-# 3) Create and push the correct tag
-git tag v1.0.7
-git push origin v1.0.7
-```
-
-> **Important Notes:**
-> 1. If the release was already published in GitHub, navigate to the GitHub **Releases** tab and delete the release entry manually to keep the release history clean.
-> 2. **Never** reuse an existing deleted tag name for a different commit SHA; always increment to a new tag (e.g., `v1.0.7`).
+| Problem | Cause and fix |
+| :--- | :--- |
+| Release stops at "Tag matches package.json" | the tag differs from `package.json`: delete the tag, run `npm version <x.y.z>`, push again ([RELEASING.md](./RELEASING.md#a-wrong-tag)) |
+| npm publish skipped | `NPM_TOKEN` is not set, or the version is already on npm (versions cannot be republished: bump the version) |
+| Deploy fails at "update" with local changes | the deploy uses `--hard`, so this means `git fetch` itself failed: check the server's git remote and network |
+| Deploy fails: "The bot is not running after the update" | read the printed logs; on the server `fuenzer-bot doctor` and `fuenzer-bot logs -n 100` |
+| Broadcast warning `HTTP 401` | `AUTO_BROADCAST_RELEASE` differs between GitHub and the bot's `.env` |
+| Broadcast warning `HTTP 000` | the webhook port is closed: `sudo ufw allow 3000/tcp`, and check the cloud firewall |
+| Empty or ungrouped release notes | commit titles do not follow the conventions above |

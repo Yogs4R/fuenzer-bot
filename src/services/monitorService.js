@@ -1,11 +1,24 @@
 const DEFAULT_MONITOR_TIMEOUT_MS = 10000;
-const MONITOR_BUTTON_LABELS = ['🌐 Fuenzer Apps', '🌐 Fuenzer Studio', '👨‍💻 Ridwan Portfolio'];
 
 function parseMonitorUrls() {
   return String(process.env.MONITOR_URLS || '')
     .split(',')
     .map((url) => url.trim())
     .filter(Boolean);
+}
+
+/**
+ * MONITOR_LABELS: names for MONITOR_URLS, comma separated, in the same order.
+ * Empty entries are kept (",My API" names only the second URL); a missing name
+ * falls back to the URL's domain.
+ */
+function parseMonitorLabels() {
+  const raw = String(process.env.MONITOR_LABELS || '');
+  return raw.trim() ? raw.split(',').map((label) => label.trim()) : [];
+}
+
+function labelFor(url, index, labels = parseMonitorLabels()) {
+  return labels[index] || getFallbackLabel(url, index);
 }
 
 function getFallbackLabel(url, index) {
@@ -19,9 +32,10 @@ function getFallbackLabel(url, index) {
 
 function getMonitorWebsiteLinks() {
   const urls = parseMonitorUrls();
+  const labels = parseMonitorLabels();
 
   return urls.map((url, index) => ({
-    label: MONITOR_BUTTON_LABELS[index] || getFallbackLabel(url, index),
+    label: labelFor(url, index, labels),
     url
   }));
 }
@@ -83,7 +97,7 @@ function getPlatformName(platform) {
 }
 
 function getWebsiteLabel(result, index) {
-  return MONITOR_BUTTON_LABELS[index] || getFallbackLabel(result?.url, index);
+  return labelFor(result?.url, index);
 }
 
 function formatMonitorMessage(results = [], headerOverride, platform) {
@@ -122,5 +136,6 @@ function formatMonitorMessage(results = [], headerOverride, platform) {
 module.exports = {
   checkWebsites,
   formatMonitorMessage,
-  getMonitorWebsiteLinks
+  getMonitorWebsiteLinks,
+  parseMonitorLabels
 };

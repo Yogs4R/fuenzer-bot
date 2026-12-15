@@ -1,5 +1,6 @@
 // Comprehensive information and guide command handler
 const { getQuotaStatus } = require('../../services/quotaService');
+const { ownerSuffix } = require('../../utils/owner');
 const { buildDonateMessage } = require('../../services/donateService');
 const { buildSystemStatsFooter } = require('../devops/index');
 const { appendFooter } = require('../../utils/textFormatter');
@@ -121,7 +122,7 @@ function getStartMessage(platform = 'whatsapp', lang = 'en') {
 function getInfoMessage(platform = 'whatsapp', lang = 'en') {
   const footer = buildSystemStatsFooter(platform, lang);
   const header = t('info.main_title', {}, lang);
-  const intro = t('info.main_intro', {}, lang);
+  const intro = t('info.main_intro', { owner: ownerSuffix(lang) }, lang);
 
   const sections = [
     intro,

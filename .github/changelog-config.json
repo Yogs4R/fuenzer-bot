@@ -2,19 +2,32 @@
   "categories": [
     {
       "title": "## 🚀 What's New",
-      "labels": ["feat"]
+      "labels": [
+        "feat"
+      ]
     },
     {
       "title": "## 🐛 Bug Fixes",
-      "labels": ["fix"]
+      "labels": [
+        "fix"
+      ]
     },
     {
       "title": "## 🛠 Maintenance & Refactor",
-      "labels": ["refactor", "chore"]
+      "labels": [
+        "refactor",
+        "chore",
+        "perf",
+        "build",
+        "ci",
+        "test"
+      ]
     },
     {
       "title": "## 📚 Documentation",
-      "labels": ["docs"]
+      "labels": [
+        "docs"
+      ]
     }
   ],
   "label_extractor": [
@@ -31,7 +44,7 @@
       "flags": "i"
     },
     {
-      "pattern": "^(refactor|chore)(?:\\([^)]*\\))?!?:\\s.*",
+      "pattern": "^(refactor|chore|perf|build|ci|test)(?:\\([^)]*\\))?!?:\\s.*",
       "target": "$1",
       "on_property": "title",
       "flags": "i"
