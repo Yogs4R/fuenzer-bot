@@ -133,17 +133,24 @@ fuenzer-bot update
 
 - npm install: `npm install -g fuenzer-bot@latest`, then the service restarts.
 - git clone: `git pull --ff-only` and `npm ci --omit=dev`; refuses when the checkout has local changes. `--hard` discards them (`git fetch` + `reset --hard origin/main`).
-- Docker: `git pull && docker compose up -d --build`.
+- Docker: `docker compose pull && docker compose up -d` (built from source: `git pull && docker compose up -d --build`).
 
 ## Docker
 
+Every release publishes an image to `ghcr.io/yogs4r/fuenzer-bot` (tags `X.Y.Z`, `X.Y`, `latest`; `next` for pre-releases; `linux/amd64`). Only `docker-compose.yml` is needed:
+
 ```bash
-git clone https://github.com/Yogs4R/fuenzer-bot.git && cd fuenzer-bot
-docker compose build
+mkdir fuenzer-bot && cd fuenzer-bot
+curl -fsSLO https://raw.githubusercontent.com/Yogs4R/fuenzer-bot/main/docker-compose.yml
+docker compose pull
 docker compose run --rm fuenzerbot onboard     # wizard, WhatsApp QR / pairing code
 docker compose up -d
 docker compose logs -f
 ```
+
+- Update: `docker compose pull && docker compose up -d`.
+- Pin a version: `FUENZER_BOT_IMAGE=ghcr.io/yogs4r/fuenzer-bot:1.3.0` in the shell or in a `.env` next to `docker-compose.yml`.
+- Build from source instead (ARM servers, local changes): in a `git clone`, `docker compose up -d --build`. Compose also builds when the image cannot be pulled.
 
 Other commands run the same way: `docker compose run --rm fuenzerbot doctor | wa login | db migrate`. All data is in the `fuenzer-data` volume (`/data`). Inside the container, `service`, `logs`, `restart`, `stop` and `update` print the matching `docker compose` command. Stop the bot (`docker compose stop`) before `wa login`.
 

@@ -307,8 +307,9 @@ npm install -g fuenzer-bot && fuenzer-bot onboard
 # 3. Try it without installing
 npx fuenzer-bot
 
-# 4. Docker
-git clone https://github.com/Yogs4R/fuenzer-bot.git && cd fuenzer-bot
+# 4. Docker (ready-made image from ghcr.io)
+mkdir fuenzer-bot && cd fuenzer-bot && curl -fsSLO https://raw.githubusercontent.com/Yogs4R/fuenzer-bot/main/docker-compose.yml
+docker compose pull
 docker compose run --rm fuenzerbot onboard
 docker compose up -d
 ```
@@ -368,7 +369,7 @@ fuenzer-bot db sql        # print the SQL to paste into the Supabase SQL editor 
 
 - **Every push** runs [`ci.yml`](.github/workflows/ci.yml): sensitive-file guard, secret scanning, syntax checks, tests (with PostgreSQL), a CLI smoke test, the installer checks and a Docker build.
 - **Push to `main`:** when all checks pass, the `deploy` job connects to your server over SSH and runs `fuenzer-bot update --hard`, then checks that the bot is running.
-- **Tag `v*.*.*`:** [`auto-release.yml`](.github/workflows/auto-release.yml) publishes the package to npm, creates the GitHub Release with notes built from the commit prefixes, and asks the bot to broadcast the changelog to its admins through `POST /webhook-release`.
+- **Tag `v*.*.*`:** [`auto-release.yml`](.github/workflows/auto-release.yml) publishes the package to npm and the Docker image to `ghcr.io/yogs4r/fuenzer-bot`, creates the GitHub Release with notes built from the commit prefixes, and asks the bot to broadcast the changelog to its admins through `POST /webhook-release`.
 
 Secrets, firewall setup and troubleshooting: [docs/CICD.md](docs/CICD.md). How to cut a release: [docs/RELEASING.md](docs/RELEASING.md).
 

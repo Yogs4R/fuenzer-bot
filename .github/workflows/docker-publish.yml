@@ -1,0 +1,126 @@
+name: Docker Image
+
+# Publishes the image to ghcr.io/<owner>/fuenzer-bot (docs/RELEASING.md).
+# - Called by auto-release.yml for every release tag.
+# - Run it by hand (Actions → Docker Image → Run workflow) to publish an existing tag again,
+#   e.g. one released before this workflow existed.
+# Tags: X.Y.Z always; X.Y and latest for the newest stable release; next for pre-releases.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag, e.g. v1.3.0
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish, e.g. v1.3.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: docker-publish-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Build and push
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check the tag name
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
+            echo "::error::'$TAG' is not a release tag like v1.3.0"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          fetch-depth: 0 # all tags, to find the newest release
+
+      - name: Image tags
+        id: tags
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          VERSION="${TAG#v}"
+          PKG="$(node -p "require('./package.json').version")"
+          if [ "$VERSION" != "$PKG" ]; then
+            echo "::error::Tag $TAG does not match package.json version $PKG"
+            exit 1
+          fi
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
+          TAGS="$IMAGE:$VERSION"
+          case "$VERSION" in
+            *-*) TAGS="$TAGS,$IMAGE:next" ;;
+            *)
+              # X.Y and latest only for the newest stable release, so publishing an old tag
+              # again never moves them backwards.
+              NEWEST="$(git tag -l 'v*.*.*' --sort=-v:refname | grep -v -- - | head -1)"
+              if [ "$NEWEST" = "$TAG" ]; then TAGS="$TAGS,$IMAGE:${VERSION%.*},$IMAGE:latest"; fi
+              ;;
+          esac
+          {
+            echo "image=$IMAGE"
+            echo "version=$VERSION"
+            echo "tags=$TAGS"
+            echo "created=$(git log -1 --format=%cI)"
+          } >> "$GITHUB_OUTPUT"
+          echo "Tags: $TAGS"
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.tags.outputs.tags }}
+          # org.opencontainers.image.source links the package to this repository.
+          labels: |
+            org.opencontainers.image.title=Fuenzer Bot
+            org.opencontainers.image.description=Self-hosted personal bot for WhatsApp, Telegram, Discord and Slack
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.version=${{ steps.tags.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.created=${{ steps.tags.outputs.created }}
+            org.opencontainers.image.licenses=MIT
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke test the pushed image
+        env:
+          REF: ${{ steps.tags.outputs.image }}:${{ steps.tags.outputs.version }}
+          VERSION: ${{ steps.tags.outputs.version }}
+        run: |
+          docker pull "$REF"
+          got="$(docker run --rm "$REF" --version)"
+          echo "$got"
+          [ "$got" = "$VERSION" ] || { echo "::error::Image reports '$got', expected $VERSION"; exit 1; }
+          docker run --rm --entrypoint ffmpeg "$REF" -hide_banner -version | head -1
+          {
+            echo "### Docker image"
+            echo
+            echo '```bash'
+            echo "docker pull $REF"
+            echo '```'
+            echo
+            echo "Tags: \`${{ steps.tags.outputs.tags }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,6 +1,6 @@
 # CI/CD
 
-Two GitHub Actions workflows run this repository. Releasing step by step: [RELEASING.md](./RELEASING.md). Server setup and the deploy secrets: [DEPLOY.md](./DEPLOY.md#automatic-deploy-from-github).
+Three GitHub Actions workflows run this repository (`ci.yml`, `auto-release.yml` and `docker-publish.yml`, which the release calls). Releasing step by step: [RELEASING.md](./RELEASING.md). Server setup and the deploy secrets: [DEPLOY.md](./DEPLOY.md#automatic-deploy-from-github).
 
 ## `ci.yml`: checks and deploy
 
@@ -23,8 +23,9 @@ Runs when a tag `vX.Y.Z` is pushed:
 1. **Tag matches package.json**: the tag must equal `package.json` `version` (use `npm version`), else the release stops.
 2. **CI**: the whole `ci.yml` (the deploy job does not run for tags).
 3. **Publish to npm**: `npm publish --provenance --access public`; `latest` for `X.Y.Z`, `next` for pre-releases such as `1.4.0-beta.1`. Skipped with a warning when the `NPM_TOKEN` secret is missing, or when the version is already on npm.
-4. **GitHub Release**: notes built from the commit messages since the previous tag (`.github/changelog-config.json`).
-5. **Announce in the bot**: POST to `http://VM_IP:${WEBHOOK_PORT:-3000}/webhook-release` with `AUTO_BROADCAST_RELEASE`; the bot broadcasts the changelog to WhatsApp and Telegram. Skipped for pre-releases or when the secrets are missing; a failed broadcast is a warning, not a failed release.
+4. **Docker image** (`docker-publish.yml`, in parallel with npm): builds the `Dockerfile` for `linux/amd64`, pushes `ghcr.io/<owner>/fuenzer-bot:X.Y.Z` plus `X.Y` and `latest` (only for the newest stable tag) or `next` (pre-releases), then pulls it and checks `--version` and ffmpeg. Logs in with `GITHUB_TOKEN` (`packages: write`); no secret to set. A failed image does not stop the npm publish or the GitHub Release. Run it by hand from Actions → **Docker Image** → Run workflow with a tag such as `v1.3.0` to publish an existing release again.
+5. **GitHub Release**: notes built from the commit messages since the previous tag (`.github/changelog-config.json`).
+6. **Announce in the bot**: POST to `http://VM_IP:${WEBHOOK_PORT:-3000}/webhook-release` with `AUTO_BROADCAST_RELEASE`; the bot broadcasts the changelog to WhatsApp and Telegram. Skipped for pre-releases or when the secrets are missing; a failed broadcast is a warning, not a failed release.
 
 ## Commit messages and release notes
 

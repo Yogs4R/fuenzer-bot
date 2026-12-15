@@ -11,6 +11,10 @@ A release publishes `fuenzer-bot` to npm (so `npx fuenzer-bot`, `npm i -g fuenze
 
 Without `NPM_TOKEN`, releases still create the GitHub Release; only the npm step is skipped with a warning.
 
+## One-time setup: Docker image
+
+Nothing to configure: the release logs in to `ghcr.io` with `GITHUB_TOKEN`. After the **first** image is pushed, make the package public once: the repository page → **Packages** → `fuenzer-bot` → **Package settings** → Danger Zone → **Change visibility** → Public. Until then `docker pull` asks for a login.
+
 ## Cut a release
 
 From an up-to-date `main` with a clean working tree:
@@ -31,6 +35,7 @@ git push origin main --follow-tags
 
 - Actions → **Auto Release**: all jobs green (npm may be "skipped" without a token).
 - `npm view fuenzer-bot version` shows the new version.
+- Actions → **Auto Release** → **Docker image** is green, and `docker pull ghcr.io/yogs4r/fuenzer-bot:<version>` works.
 - The GitHub Release lists the changes grouped by commit type.
 - The bot sent the announcement (needs `VM_IP` and `AUTO_BROADCAST_RELEASE`).
 
