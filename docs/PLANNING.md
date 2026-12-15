@@ -569,11 +569,14 @@ Avoid the generic "AI landing page" look:
 
 Content to include (wording can be polished, facts must stay):
 1. Hero: name, logo, tagline idea "Your personal bot for every chat. Self-hosted, in one command.",
-   a terminal-style card with tabs for three install options:
+   a terminal-style card with tabs for four install options:
      curl -fsSL https://bot.fuenzer.web.id/install.sh | bash
      npx fuenzer-bot
      npm i -g fuenzer-bot && fuenzer-bot onboard
-   with a copy button; buttons "Get started" (docs) and "GitHub" (github.com/Yogs4R/fuenzer-bot).
+     Docker: docker compose pull && docker compose run --rm fuenzerbot onboard
+             (image ghcr.io/yogs4r/fuenzer-bot)
+   with a copy button; buttons "Get started" (docs) and "GitHub" (github.com/Yogs4R/fuenzer-bot),
+   plus a small text link to the npm package (npmjs.com/package/fuenzer-bot).
 2. Platforms: WhatsApp, Telegram, Discord, Slack. One bot, one brain, the same commands everywhere.
 3. Features (cards):
    - Morning Sloth Briefing: buffers busy group chats and sends a short daily summary (Google Gemma)
@@ -583,18 +586,20 @@ Content to include (wording can be polished, facts must stay):
    - Privacy: group messages and finance data encrypted at rest with AES-256-GCM, auto-purged.
    - Cloud browser agent (/browse, via Browserbase): screenshot and summarize any page.
    - Media tools: stickers, converters, PDF merge, downloaders.
-   - Finance tracker, reminders, weather and earthquake alerts, server uptime monitor.
+   - Finance tracker, reminders, weather and earthquake alerts.
+   - Server uptime monitor: checks your sites on your own schedule and time zone, alerts once
+     when a site goes down, once when it recovers, and a daily reminder while it stays down.
    - Bilingual: English and Bahasa Indonesia, with command aliases (/balance = /saldo).
 4. "How it works" in 3 steps: Install -> Onboard wizard (choose platforms, paste keys, scan the
-   WhatsApp QR or enter a pairing code) -> Runs in the background (PM2 or systemd).
+   WhatsApp QR or enter a pairing code) -> Runs in the background (PM2, systemd or Docker).
 5. A terminal demo block showing the CLI:
-   fuenzer-bot onboard | doctor | status | logs -f | restart | update
+   fuenzer-bot onboard | doctor | status | logs -f | restart | update | wa login | db migrate
    and a sample "doctor" output with green check marks and one red cross with a fix hint.
 6. Self-hosted and open source: your keys stay on your server (~/.fuenzer-bot), MIT license,
-   Supabase for data, Node.js 22.
+   Supabase for data (the wizard creates the tables), Node.js 22 or the Docker image.
 7. FAQ (short): Do I need all four platforms? (No, pick any.) Is it free? (Open source; you bring
    your own API keys.) Where is my data? (Your server and your Supabase project.)
-8. Footer: GitHub, docs, license, "Made by Yogs4R".
+8. Footer: GitHub, npm, docs, license, "Made by Yogs4R".
 
 Constraints: static page (will be built as plain HTML/CSS, hosted on Cloudflare Pages), fast, no
 login, accessible contrast on the dark background, monospace font for commands, readable on a phone.
