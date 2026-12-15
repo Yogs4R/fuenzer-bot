@@ -66,11 +66,18 @@ function temp() {
   return path.join(dataDir(), 'temp');
 }
 
+/** Swytchcode project folder (.swytchcode/tooling.json) and tenants.json (PLANNING §13.9a). */
+function swytchcode() {
+  const fromEnv = process.env.SWYTCHCODE_PROJECT_DIR && process.env.SWYTCHCODE_PROJECT_DIR.trim();
+  return fromEnv ? resolveDataPath(fromEnv) : path.join(dataDir(), 'swytchcode');
+}
+
 function downloads() {
   return path.join(temp(), 'downloads');
 }
 
 module.exports = {
+  swytchcode,
   appRoot,
   homeDir,
   isLegacy,

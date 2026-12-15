@@ -13,6 +13,7 @@ const { handleShortCommand } = require('./utility/index');
 const { handleLanguageCommand } = require('./language/index');
 const { handleSummarizeCommand } = require('./ai/summarize');
 const { handleBrowserCommand } = require('./browser/index');
+const { handleIntegrationsCommand } = require('./integrations/index');
 const { getUserLanguage } = require('../services/languageService');
 const { t } = require('../utils/i18n');
 const {
@@ -100,6 +101,15 @@ async function dispatchCommand(command, args = [], userId = '', platform = 'tele
             return handleBrowserCommand(cmd, args, userId, platform, enrichedContext);
 
         // Weather
+        // App integrations (Swytchcode)
+        case '/integrations':
+        case '/integrasi':
+        case '/connect':
+        case '/hubungkan':
+        case '/disconnect':
+        case '/putuskan':
+            return handleIntegrationsCommand(cmd, args, userId, platform, enrichedContext);
+
         case '/cuaca':
         case '/weather':
             return handleWeatherCommand(cmd, args, userId, platform, enrichedContext);
