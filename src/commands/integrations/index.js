@@ -13,6 +13,9 @@ const { isAdmin } = require('../../utils/auth');
 const { t } = require('../../utils/i18n');
 
 const PAGE_SIZE = 10;
+// Handled, nothing more to reply (the bot already sent its own message). Handlers treat null as
+// "unknown command", so commands return an empty string instead.
+const HANDLED = '';
 const CHECK_TTL_MS = 10 * 60 * 1000; // sign-in links are valid for 10 minutes
 const DONE_WORDS = new Set(['sudah', 'udah', 'sdh', 'done', 'sudah login', 'udah login', 'done login', 'signed in', 'selesai']);
 const ADMIN_ENV = { whatsapp: 'ADMIN_WA_NUMBERS', telegram: 'ADMIN_TELE_IDS', discord: 'ADMIN_DISCORD_IDS', slack: 'ADMIN_SLACK_IDS' };
@@ -148,7 +151,7 @@ async function listApps(args, userId, platform, context, lang) {
   const view = await renderList(platform, tenant, query, page, lang);
   const choices = pageChoices(view.page, view.pages, query, lang);
   if (choices.length && messenger.get(platform)?.buttons) {
-    if (await safeSend(platform, chatTarget(platform, userId, context), view.text, choices)) return null;
+    if (await safeSend(platform, chatTarget(platform, userId, context), view.text, choices)) return HANDLED;
   }
   return view.text;
 }
@@ -188,7 +191,7 @@ async function startConnect(app, ids, platform, context, lang) {
     for (const id of ids) pendingChecks.set(`${platform}|${id}`, { slug: app.slug, name: app.name, tenant, lang, to, expiresAt: Date.now() + CHECK_TTL_MS });
   }
   if (!sent) return { text }; // private chat without a messenger: reply in place
-  return { text: group ? t('approval.sent_to_dm', {}, lang) : null };
+  return { text: group ? t('approval.sent_to_dm', {}, lang) : HANDLED };
 }
 
 async function connectApp(args, userId, platform, context, lang) {
@@ -203,7 +206,7 @@ async function connectApp(args, userId, platform, context, lang) {
     const question = p(t('integrations.which_app', { query }, lang));
     if (messenger.get(platform)?.buttons) {
       const choices = shown.map((a) => ({ id: `int:con:${a.slug}`, label: a.name }));
-      if (await safeSend(platform, chatTarget(platform, userId, context), question, choices)) return null;
+      if (await safeSend(platform, chatTarget(platform, userId, context), question, choices)) return HANDLED;
     }
     return `${question}\n${shown.map((a) => `- /connect ${a.slug} (${p(a.name)})`).join('\n')}`;
   }

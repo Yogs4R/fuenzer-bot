@@ -133,7 +133,8 @@
     "error_server_down_header": "> *SERVER AI GANGGUAN* 🛠️",
     "error_server_down_body": "Maaf, server AI sedang gangguan.\nSilakan coba lagi nanti.",
     "error_generic_header": "> *ERROR AI* 🤯",
-    "error_generic_body": "Maaf, otak AI sedang gangguan.\nCoba lagi nanti atau gunakan perintah sistem (/ping, /saldo)."
+    "error_generic_body": "Maaf, otak AI sedang gangguan.\nCoba lagi nanti atau gunakan perintah sistem (/ping, /saldo).",
+    "empty_answer": "Maaf, kali ini jawabanku gagal tersusun. Coba tanyakan sekali lagi ya."
   },
   "converter": {
     "img_format_error": "Format: /img <action> [parameter]\n\nContoh:\n• /img compress\n• /img resize 500x500\n• /img to png\n• /img rotate 90",

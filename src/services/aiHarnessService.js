@@ -2,6 +2,7 @@
 // Invariant: [AD-01] Transport agnostic, [AD-11] Domain service tool-calling orchestrator
 
 const financeService = require('./financeService');
+const { t } = require('../utils/i18n');
 const { ownerSuffix } = require('../utils/owner');
 const weatherService = require('./weatherService');
 const reminderService = require('./reminderService');
@@ -359,6 +360,12 @@ function formatWhatsAppMarkdown(text) {
 }
 
 const MAX_TOOL_ROUNDS = 4;
+// Reasoning models (DeepSeek V4.1 on Adaption) count their thinking in max_tokens.
+const HARNESS_MAX_TOKENS = 4096;
+const EMPTY_ANSWER_NUDGE = {
+  en: 'Now answer my previous message in plain text, using the tool results above. Keep it short.',
+  id: 'Sekarang jawab pesanku sebelumnya dalam teks biasa, memakai hasil tool di atas. Singkat saja.',
+};
 
 /**
  * Models tried for a harness turn, in order (docs/PLANNING.md §13.4):
@@ -441,7 +448,7 @@ async function runAiHarnessChat({
     for (;;) {
       const model = chain[modelIndex];
       try {
-        const result = await createChatCompletionWithTools({ model, messages, tools: withTools ? tools : undefined });
+        const result = await createChatCompletionWithTools({ model, messages, tools: withTools ? tools : undefined, max_tokens: HARNESS_MAX_TOKENS });
         promptTokens += result.usage.promptTokenCount;
         outputTokens += result.usage.candidatesTokenCount;
         rpm = result.rpm;
@@ -463,7 +470,19 @@ async function runAiHarnessChat({
     const toolCalls = withTools && Array.isArray(message.tool_calls) ? message.tool_calls : [];
 
     if (toolCalls.length === 0) {
-      finalContent = message.content || '';
+      finalContent = String(message.content || '').trim();
+      if (!finalContent) {
+        // Reasoning models can spend the whole budget thinking (finish_reason "length") or answer
+        // with an empty content. Ask once more for the answer only, then fall back to a short text.
+        console.warn(`[aiHarnessService] Empty answer from ${chain[modelIndex]} (finish_reason=${result.finish_reason || '-'}, reasoning=${String(message.reasoning_content || message.reasoning || '').length} chars); asking again.`);
+        messages.push({ role: 'user', content: EMPTY_ANSWER_NUDGE[lang] || EMPTY_ANSWER_NUDGE.en });
+        const retry = await complete(false);
+        finalContent = String(retry.message?.content || '').trim();
+        if (!finalContent) {
+          console.warn(`[aiHarnessService] Still empty (finish_reason=${retry.finish_reason || '-'}).`);
+          finalContent = t('ai.empty_answer', {}, lang);
+        }
+      }
       break;
     }
 

@@ -195,6 +195,8 @@ function setupTelegramBot() {
             });
 
             if (dispatched !== null) {
+                // '' = handled, the command already sent its own message (e.g. one with buttons)
+                if (dispatched === '') return;
                 if (command === '/answer' && args[0]) {
                     await updateStatusAnswered(args[0]);
                 }

@@ -207,3 +207,20 @@ test('harness: stops offering tools after the round limit and asks for an answer
     assert.strictEqual(calls.length, harness.MAX_TOOL_ROUNDS + 1);
     assert.strictEqual(calls.at(-1).payload.tools, undefined);
   }));
+
+test('harness: an empty final answer is asked for again, then falls back to a short text', () =>
+  withHome({ ...NO_KEYS, ADAPTION_API_KEY: 'ad' }, async () => {
+    reset();
+    script = [{ content: '' }, { content: 'second try' }];
+    const first = await harness.runAiHarnessChat({ text: 'hi', userId: 'u', platform: 'telegram', lang: 'id' });
+    assert.strictEqual(first.text, 'second try');
+    assert.strictEqual(calls.length, 2);
+    assert.strictEqual(calls[0].payload.max_tokens, 4096);
+    assert.strictEqual(calls[1].payload.tools, undefined);
+    assert.match(calls[1].payload.messages.at(-1).content, /Sekarang jawab pesanku/);
+
+    reset();
+    script = [{ content: '  ' }, { content: null }];
+    const second = await harness.runAiHarnessChat({ text: 'hi', userId: 'u', platform: 'telegram', lang: 'en' });
+    assert.match(second.text, /could not put the answer into words/);
+  }));

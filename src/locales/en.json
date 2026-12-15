@@ -133,7 +133,8 @@
     "error_server_down_header": "> *AI SERVER ERROR* 🛠️",
     "error_server_down_body": "Sorry, the AI server is currently having issues.\nPlease try again later.",
     "error_generic_header": "> *AI ERROR* 🤯",
-    "error_generic_body": "Sorry, AI processing encountered an error.\nPlease try again later or use system commands (/ping, /balance)."
+    "error_generic_body": "Sorry, AI processing encountered an error.\nPlease try again later or use system commands (/ping, /balance).",
+    "empty_answer": "Sorry, I could not put the answer into words this time. Please ask again."
   },
   "converter": {
     "img_format_error": "Format: /img <action> [parameter]\n\nExamples:\n• /img compress\n• /img resize 500x500\n• /img to png\n• /img rotate 90",

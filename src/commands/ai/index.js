@@ -11,26 +11,22 @@ function buildAiStatsFooter(aiMeta = {}, platform = 'whatsapp', lang = 'en') {
   const model = aiMeta.modelName || aiMeta.model || '-';
   const tokenIn = aiMeta.usage?.promptTokenCount ?? 0;
   const tokenOut = aiMeta.usage?.candidatesTokenCount ?? 0;
-  const rpmLabel = aiMeta.rpm?.label || '-';
   const labelModel = t('ai.stats_model', {}, lang) || 'Model';
   const labelIn = t('ai.stats_token_in', {}, lang) || 'Token In';
   const labelOut = t('ai.stats_token_out', {}, lang) || 'Token Out';
-  const labelRpm = t('ai.stats_rpm', {}, lang) || 'RPM';
 
   if (platform === 'whatsapp') {
     return [
       '—'.repeat(19),
       `*${labelModel}:* ${model}`,
-      `*${labelIn}:* ${tokenIn} | *${labelOut}:* ${tokenOut}`,
-      `*${labelRpm}:* ${rpmLabel}`
+      `*${labelIn}:* ${tokenIn} | *${labelOut}:* ${tokenOut}`
     ].join('\n');
   }
 
   return [
     '—'.repeat(19),
     `${labelModel}: ${model}`,
-    `${labelIn}: ${tokenIn} | ${labelOut}: ${tokenOut}`,
-    `${labelRpm}: ${rpmLabel}`
+    `${labelIn}: ${tokenIn} | ${labelOut}: ${tokenOut}`
   ].join('\n');
 }
 

@@ -291,7 +291,7 @@ test('/connect: ambiguous name asks with buttons, or with a list on WhatsApp', (
   withTooling(CAL_APPS, async () => {
     reset('admin');
     const tg = fakeMessenger('telegram');
-    assert.strictEqual(await handleIntegrationsCommand('/connect', ['cal'], '1', 'telegram', { lang: 'en', chatId: '1' }), null);
+    assert.strictEqual(await handleIntegrationsCommand('/connect', ['cal'], '1', 'telegram', { lang: 'en', chatId: '1' }), '');
     assert.match(tg.sent[0].text, /Several apps match "cal"/);
     assert.deepStrictEqual(tg.sent[0].choices.map((c) => c.id), ['int:con:calcom', 'int:con:googlecalendar']);
 
@@ -312,7 +312,7 @@ test('/connect: ambiguous name asks with buttons, or with a list on WhatsApp', (
 test('"I\'ve signed in" button and the WhatsApp "sudah" reply check the connection', async () => {
   reset('users');
   const tg = fakeMessenger('telegram');
-  assert.strictEqual(await handleIntegrationsCommand('/connect', ['github'], '9', 'telegram', { lang: 'en', chatId: '9' }), null);
+  assert.strictEqual(await handleIntegrationsCommand('/connect', ['github'], '9', 'telegram', { lang: 'en', chatId: '9' }), '');
   const press = (userId) => messenger.handleChoice({ platform: 'telegram', userId, data: 'int:chk:github', to: userId });
   assert.match((await press('9')).toast, /not connected yet/);
   assert.match((await press('5')).toast, /✅ GitHub is connected/); // tg:5 is connected in the fake CLI
@@ -322,7 +322,7 @@ test('"I\'ve signed in" button and the WhatsApp "sudah" reply check the connecti
   process.env.ADMIN_WA_NUMBERS = '628111';
   const wa = fakeMessenger('whatsapp', { buttons: false });
   const ctx = { lang: 'id', chatId: '628111@s.whatsapp.net', senderJid: '628111@s.whatsapp.net' };
-  assert.strictEqual(await handleIntegrationsCommand('/hubungkan', ['github'], '628111@s.whatsapp.net', 'whatsapp', ctx), null);
+  assert.strictEqual(await handleIntegrationsCommand('/hubungkan', ['github'], '628111@s.whatsapp.net', 'whatsapp', ctx), '');
   assert.strictEqual(wa.sent[0].choices, undefined);
   assert.match(wa.sent[0].text, /balas \*sudah\*/);
   assert.strictEqual(await handleTextReply('whatsapp', ['someone@s.whatsapp.net'], 'sudah'), false);
@@ -337,7 +337,7 @@ test('/integrations pages with ◀ ▶ buttons that edit the same message', () =
   withTooling(Array.from({ length: 12 }, (_, i) => [`app${String(i).padStart(2, '0')}`, `App ${String(i).padStart(2, '0')}`]), async () => {
     reset('admin');
     const tg = fakeMessenger('telegram');
-    assert.strictEqual(await handleIntegrationsCommand('/integrations', [], '1', 'telegram', { lang: 'en', chatId: '-100' }), null);
+    assert.strictEqual(await handleIntegrationsCommand('/integrations', [], '1', 'telegram', { lang: 'en', chatId: '-100' }), '');
     assert.strictEqual(tg.sent[0].to, '-100');
     assert.match(tg.sent[0].text, /page 1 of 2/);
     assert.doesNotMatch(tg.sent[0].text, /Type \/integrations 2/);

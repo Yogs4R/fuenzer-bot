@@ -124,7 +124,7 @@ function buildSlackCommandContext(client, event, say, lang, isGroup) {
  * Handles sending structured dispatched replies (audio, images, or text) to Slack.
  */
 async function sendSlackDispatchedReply(client, event, say, dispatched) {
-  if (dispatched === null || dispatched === undefined) return;
+  if (dispatched === null || dispatched === undefined || dispatched === '') return;
 
   // Audio voice briefing payload
   if (typeof dispatched === 'object' && dispatched?.audio) {
