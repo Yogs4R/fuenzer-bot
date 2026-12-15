@@ -94,6 +94,12 @@ The following architectural decisions are binding across all modules and future 
 * **`[AD-11] AI Agent Harness & Domain Service Tool-Calling:`**
   * *Rule:* The bot supports an AI Agent Harness (`src/services/aiHarnessService.js`) enabling users to execute actions via casual natural conversation. The AI harness translates conversational intents into standardized Tool/Function Calling schemas and dispatches execution solely to pure domain services (`src/services/*`), never directly touching transport sockets. Responses are returned in a friendly, conversational tone matching the configured language (`en` or `id`).
   * *Prevents:* Tight coupling between LLM tool-calling and chat client transports, ensuring bot features can be invoked either via classic slash commands or through conversational AI.
+* **`[AD-12] Two AI Providers Behind One Client Factory:`**
+  * *Rule:* Every LLM call gets its client from `src/lib/aiClients.js` by the model's provider (`openrouter` or `adaption`, both OpenAI-compatible). Clients are lazy and never throw at require time; models whose provider has no key are hidden. The harness model chain is: the user's chosen model, then the harness brain (`AI_HARNESS_MODEL`, default Adaption DeepSeek), then the fallback on the other provider (`withFallback`, `AI_FALLBACK=off` disables it).
+  * *Prevents:* Provider-specific code spreading through services, and a single provider outage taking the AI features down.
+* **`[AD-13] App Integrations Run Only Owner-Enabled Tools, Writes Need Approval:`**
+  * *Rule:* `src/services/swytchcodeService.js` runs the Swytchcode CLI with an async spawn (never the SDK's `spawnSync`) in `<data dir>/swytchcode`. The harness sees two generic tools (`integration_search`, `integration_run`); `integration_run` only runs tools in the owner's `tooling.json`. `GET`/`HEAD` tools run directly; any other method goes through `src/services/approvalService.js` (in memory, 5-minute TTL, single use, requester only; buttons through `messengerService` adapters, text on WhatsApp). The tenant comes from the sender (`owner` in admin mode, `<platform>:<id>` in users mode), never from message text. Sign-in links and group results go by DM. Integration results are trimmed and never stored.
+  * *Prevents:* The LLM acting in someone's apps without their explicit confirmation, cross-user access, and a blocked event loop.
 
 ---
 

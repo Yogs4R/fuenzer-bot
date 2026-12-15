@@ -135,7 +135,8 @@ Designed for the DEV Challenge Week 3 ("Slow and Steady"):
   - `/summarize status` / `/ringkas status` : Check active schedule, voice note status, buffer count, and AI model.
 
 ### 🤖 AI Assistant
-Advanced smart assistant powered by large language models (LLM) via OpenRouter API integration. Ready to answer technical questions, discussions, and coding.
+Advanced smart assistant powered by large language models (LLM) through two providers: **OpenRouter** and **Adaption** (hosted open-weight models: DeepSeek V4.1 Flash, GLM 5.3 Flash, SEA-LION). Ready to answer technical questions, discussions, and coding.
+- **Two providers, one switch**: OpenRouter stays the default for chat; with an Adaption key, Adaption's DeepSeek drives the AI Harness (tool calls). If one provider fails, the bot retries once on the other (`AI_FALLBACK`). `/model_info` and `/switch` show only models whose provider has a key.
 - **Multimodal** support (capable of reading Images, and extracting Text Documents).
 - **AI Agent Harness (Natural Language Tool Calling)**: Beyond manual slash commands, users can chat casually in English or Indonesian to log expenses (*"Bro, log $15 for lunch and check weather in Tokyo"*), set reminders (*"Remind me in 30m to check the oven"*), query prayer times, or search books. The harness automatically maps conversational intents to domain tools with warm, friendly confirmations.
 - **Fast Translator** command using `/translate`.
@@ -143,6 +144,14 @@ Advanced smart assistant powered by large language models (LLM) via OpenRouter A
 - Built-in model usage metadata in replies (token usage and RPM label).
 - Supports multilingual answers by following the user's input language.
 - Full bilingual command aliases and localized response outputs across all modules.
+
+### 🔌 App Integrations (Swytchcode)
+Act in real apps from the chat: *"create a GitHub issue in Yogs4R/fuenzer-bot: login button broken on mobile"*, *"list my open issues"*, *"add a Notion page..."*.
+- **Owner-chosen tools**: the owner enables apps and tools with the wizard or `fuenzer-bot integrations add github`; the bot never enables anything on its own.
+- **Private sign-in**: `/connect github` sends a one-time Swytchcode sign-in link (by DM when asked in a group). The bot never sees passwords or app tokens.
+- **Approval before writes**: reads run directly; anything that creates, changes or deletes asks first, with ✅ Run / ❌ Cancel buttons on Telegram, Discord and Slack, or a *ya/batal* reply on WhatsApp. Only the person who asked can answer; requests expire after 5 minutes.
+- **Access modes**: `admin` (default, admins share the owner's connected accounts) or `users` (each person connects their own apps, with a user limit and a daily limit).
+- Results asked in a group go to the requester's DM.
 
 ### 🌐 Cloud Browser Agent (Browserbase Automation)
 Dedicated cloud-based web automation agent triggered via `/browse <url>` (EN) or `/jelajah <url>` (ID):
@@ -245,6 +254,9 @@ Simple ticketing system to receive user questions and feedback:
 | `/sticker` | Convert image or short video to sticker | stickerService | `/sticker` (reply to photo) |
 | `/short`, `/shortlink` | Shorten URL using is.gd | shortenerService, is.gd API | `/short https://github.com` |
 | `/donate` | Show support links and donation QR | donateService | `/donate` |
+| `/integrations [page\|word]` | List enabled apps with your connection status (10 per page) | swytchcodeService | `/integrations`, `/integrations git` |
+| `/connect <app>` | Get a private sign-in link for an app | swytchcodeService | `/connect github` |
+| `/disconnect <app>` | Disconnect an app | swytchcodeService | `/disconnect github` |
 
 ### 2. Indonesian Command Aliases (`id` - Bahasa Indonesia)
 
@@ -274,6 +286,9 @@ Simple ticketing system to receive user questions and feedback:
 | `/shortlink`, `/pendekkan` | `/short` | Pendekkan link URL | `/shortlink https://...` |
 | `/hapusbg` | `/removebg` | Hapus latar belakang gambar | `/hapusbg` |
 | `/tosticker` | `/sticker` | Ubah media jadi stiker | `/tosticker` |
+| `/integrasi` | `/integrations` | Daftar aplikasi terintegrasi | `/integrasi 2` |
+| `/hubungkan` | `/connect` | Hubungkan aplikasi | `/hubungkan github` |
+| `/putuskan` | `/disconnect` | Putuskan aplikasi | `/putuskan github` |
 
 ### Admin Commands Table
 
@@ -285,6 +300,8 @@ Simple ticketing system to receive user questions and feedback:
 | /ai_usage | Show AI usage stats by model | admin module, log service | /ai_usage |
 | /broadcast | Send admin broadcast to users | admin module, WhatsApp/Telegram clients | /broadcast maintenance tonight |
 | /answer | Reply to user question (admin only) | csService, admin module | /answer 628123xxx admin message |
+| /integrations users | People who connected apps (users mode) | swytchcodeService | /integrations users |
+| /integrations remove | Disconnect a person's apps and free their slot | swytchcodeService | /integrations remove tg:12345 |
 
 ---
 
@@ -334,6 +351,7 @@ The full server guide (data layout, updating, Docker, moving an older install, t
 | `fuenzer-bot service install [--pm2\|--systemd]` / `uninstall` | Background service |
 | `fuenzer-bot wa login [--pairing] [--reset]` | Link WhatsApp |
 | `fuenzer-bot db migrate [--baseline] [--dry-run]` / `status` / `sql` | Database schema |
+| `fuenzer-bot integrations list` / `add <app> [tools…] [--search w]` / `remove <app> [tools…]` | Apps and tools the bot may use (Swytchcode) |
 
 ## Configuration
 
@@ -352,6 +370,9 @@ Prefer the wizard over editing `.env` by hand. [`.env.example`](.env.example) li
 - `DEFAULT_LANGUAGE`: `en` (default) or `id` for new users; each user can switch with `/lang`.
 - `ENCRYPTION_KEY`: 64-character hex key that encrypts group chats at rest (AES-256-GCM). The wizard can generate it, or run `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
 - `MONITOR_URLS`, `MONITOR_LABELS`, `MONITOR_CRON`, `MONITOR_TZ`: the server monitor checks these websites (shown by their `MONITOR_LABELS` name, same order, or else by their domain) on a cron schedule (default `0 6 * * *`, daily 06:00; `*/5 * * * *` checks every 5 minutes) in the given time zone (default: server time, e.g. `Asia/Jakarta`). Admins get one message when a site goes down, one when it is back, and a reminder once a day while it stays down.
+
+- `ADAPTION_API_KEY`, `AI_PROVIDER`, `AI_DEFAULT_MODEL`, `AI_HARNESS_MODEL`, `AI_FALLBACK`: AI providers and models (`fuenzer-bot onboard --section ai`).
+- `SWYTCHCODE_TOKEN`, `SWYTCHCODE_ACCESS`, `SWYTCHCODE_MAX_USERS`, `SWYTCHCODE_USER_DAILY_LIMIT`: app integrations (`fuenzer-bot onboard --section integrations`). Enable apps and tools with `fuenzer-bot integrations add <app>` (asks which tools; `--search <word>` lists them), check with `fuenzer-bot integrations list`. The Swytchcode CLI comes with the npm package (static binary for Linux x64/arm64 and macOS); its project folder is `<data dir>/swytchcode`.
 
 ### Database (Supabase)
 
