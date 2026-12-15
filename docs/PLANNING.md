@@ -262,7 +262,7 @@ Until the landing page exists (§11.10), the raw URL works too: `https://raw.git
 | D3 | Process manager | **PM2 by default**, process name stays **`fuenzerbot`**. systemd (`fuenzer-bot.service`) is an option. Refuse to start a second instance that would share the tokens and the WhatsApp session. |
 | D4 | Data location | Everything lives in **`~/.fuenzer-bot/`** (override: `FUENZER_BOT_HOME`): `.env` (secrets only, mode 600), `config.json` (settings), `auth/whatsapp/`, `credentials/`, `temp/`. **Legacy mode:** if `~/.fuenzer-bot/.env` does not exist but `<app>/.env` does, use the old layout unchanged, so merging this work does not break the live bot. |
 | D5 | Old provisioning | `install.sh` needs no sudo by default (Node via fnm, npm global prefix in `~/.local` if needed). **`--provision`** runs the old steps with sudo: 4 GB swap, apt, ffmpeg, build-essential, UFW for SSH + `PORT`. `scripts/setup-vm.sh` stays as a thin wrapper around `install.sh --provision --skip-onboard`. |
-| D6 | Supabase | The wizard **runs the SQL migrations** through `pg` with a `DATABASE_URL` (stored in `.env`). Tracked in a `schema_migrations` table. `db sql` prints the SQL as a fallback for the Supabase SQL Editor. `doctor` checks that the tables exist through the REST API (no `DATABASE_URL` needed). |
+| D6 | Supabase | The wizard **runs the SQL migrations** through `pg` with a `DATABASE_URL` (stored in `.env`). Tracked in a `fuenzer_bot_migrations` table (renamed from the generic `schema_migrations` before the first release, so it can never meet another tool's table in a shared project). `db sql` prints the SQL as a fallback for the Supabase SQL Editor. `doctor` checks that the tables exist through the REST API (no `DATABASE_URL` needed). |
 | D7 | Install URL | `https://bot.fuenzer.web.id/install.sh`, served by a landing page built **after** this plan (`site/` folder in this repo, §11.10). |
 | D8 | WhatsApp login | Wizard and `wa login` offer **QR or pairing code** (`sock.requestPairingCode(WA_PHONE_NUMBER)`). Both refuse to run while the bot service is running (two sockets corrupt the Signal session). |
 | D9 | Docker | Keep it and update it: Node 22, one volume `FUENZER_BOT_HOME=/data`, `ENTRYPOINT ["node","bin/fuenzer-bot.js"]` + `CMD ["start"]`, onboarding through `docker compose run --rm fuenzerbot onboard`. |
@@ -327,7 +327,7 @@ src/config/
   store.js                    load/save .env (600) and config.json; env bridge
   schema.js                   sections → env keys, required/optional, validators
   settings.js                 (kept, cleaned: version from package.json, paths from paths.js)
-src/db/migrate.js             list files, schema_migrations, apply in a transaction
+src/db/migrate.js             list files, fuenzer_bot_migrations, apply in a transaction
 database/migration/00000000_base_schema.sql
 tests/cli/*.test.js           node:test, no network
 ```
@@ -369,7 +369,7 @@ Rules for the code:
 
 **`wa login [--pairing]`**: refuses while the bot is running; connects with the session dir; QR in the terminal or an 8-character pairing code; exits once `connection === 'open'` and the creds are saved. `connectToWhatsApp` gets an options object (`sessionDir`, `mode`, `phoneNumber`, `onQr`, `onPairingCode`); the runtime path in `src/index.js` keeps its reconnect logic unchanged (see the AGENTS.md pitfalls).
 
-**`db migrate [--baseline] | status | sql`**: files in `database/migration/` in name order; each file in its own transaction; recorded in `schema_migrations(name text primary key, applied_at timestamptz)`. `--baseline` records all files as applied without running them (for a database created by hand). `--dry-run` lists what would run. `db status` also compares each expected table's columns (`information_schema.columns`) and warns when a table with our name exists but looks like another app's (shared Supabase projects). There is **no** drop/reset command: the CLI never deletes tables. `00000000_base_schema.sql` is idempotent: `CREATE TABLE IF NOT EXISTS`, `gen_random_uuid()`, `ENABLE ROW LEVEL SECURITY`, and seeds `api_quotas` with `INSERT … ON CONFLICT DO NOTHING` (no `UPDATE` that would reset live limits).
+**`db migrate [--baseline] | status | sql`**: files in `database/migration/` in name order; each file in its own transaction; recorded in `fuenzer_bot_migrations(name text primary key, applied_at timestamptz)`. `--baseline` records all files as applied without running them (for a database created by hand). `--dry-run` lists what would run. `db status` also compares each expected table's columns (`information_schema.columns`) and warns when a table with our name exists but looks like another app's (shared Supabase projects). There is **no** drop/reset command: the CLI never deletes tables. `00000000_base_schema.sql` is idempotent: `CREATE TABLE IF NOT EXISTS`, `gen_random_uuid()`, `ENABLE ROW LEVEL SECURITY`, and seeds `api_quotas` with `INSERT … ON CONFLICT DO NOTHING` (no `UPDATE` that would reset live limits).
 - As built: `db migrate` (without `--baseline`) **refuses and changes nothing** when such a foreign-looking table exists. A whole run holds a `pg_advisory_lock`. Remote hosts always use TLS; the certificate is verified only when `DATABASE_CA_CERT` points to Supabase's CA file (Supabase certificates are not in Node's CA store). Errors never show the password. In the wizard, a database whose tables were made by hand gets "record as applied" as the default, unless tables are missing: then "run the migrations" (idempotent) is the default, and `--baseline` warns about the missing tables.
 - In Docker the container is the service: `service`, `logs`, `restart`, `stop` and `update` print the matching `docker compose` command instead (`FUENZER_BOT_DOCKER=1`, set in the image).
 
@@ -436,13 +436,14 @@ The single checklist for going live. The agent **posts the exact commands and wa
    mkdir -p ~/.fuenzer-bot && chmod 700 ~/.fuenzer-bot
    cp -a ~/fuenzer-bot/auth ~/.fuenzer-bot/          # no credentials/ folder on this server
    install -m 600 ~/fuenzer-bot/.env ~/.fuenzer-bot/.env
-   fuenzer-bot onboard --section database   # adds DATABASE_URL (Supabase → Connect → Session pooler)
-   fuenzer-bot db status                    # tables already exist → next line
-   fuenzer-bot db migrate --baseline        # records them, runs no SQL
+   fuenzer-bot onboard --section database   # DATABASE_URL (Supabase → Connect → Session pooler);
+                                            # at "existing tables" choose "Record them as applied (runs no SQL)",
+                                            # not the default "Run the migrations"
+   fuenzer-bot db status                    # all files applied; missing tables (if any) are listed
    fuenzer-bot service install --pm2        # replaces the old process; pm2 startup is already enabled
    fuenzer-bot doctor && fuenzer-bot logs -n 50
    ```
-   The WhatsApp session survives because its files are copied while the only socket is stopped. `WA_SESSION_DIR=./auth/whatsapp` (relative) now resolves inside `~/.fuenzer-bot`. Never run `db migrate` without `--baseline` on this database (§11.14).
+   The WhatsApp session survives because its files are copied while the only socket is stopped. `WA_SESSION_DIR=./auth/whatsapp` (relative) now resolves inside `~/.fuenzer-bot`. Never run `db migrate` without `--baseline` on this database (§11.14). The record goes into the bot's own table `fuenzer_bot_migrations` in `public`; Supabase's `auth.schema_migrations` and `realtime.schema_migrations` are not touched. Without the wizard: `fuenzer-bot db migrate --baseline` does the same. This step is optional: the bot runs without `DATABASE_URL`; it only lets later schema changes be applied with `db migrate` instead of pasting `db sql` into the SQL editor.
 6. Rollback: `pm2 delete fuenzerbot && mv ~/.fuenzer-bot ~/.fuenzer-bot.off && cd ~/fuenzer-bot && pm2 start src/index.js --name fuenzerbot && pm2 save`.
 
 **D. First npm release** (docs/RELEASING.md)

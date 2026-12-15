@@ -108,7 +108,7 @@ fuenzer-bot/
 │   ├── index.js               # Application bootstrap, Express webhook server, reconnect loop
 │   ├── cli/                   # CLI commands: onboard wizard, doctor, status, update, db, wa login
 │   ├── service/               # PM2 / systemd service definitions and control
-│   ├── db/migrate.js          # Migration runner (schema_migrations, advisory lock)
+│   ├── db/migrate.js          # Migration runner (fuenzer_bot_migrations, advisory lock)
 │   ├── config/
 │   │   ├── paths.js           # Data home (~/.fuenzer-bot) and every runtime path
 │   │   ├── store.js           # loadEnvironment(): env → .env → config.json
@@ -335,7 +335,7 @@ Everything on a server goes through one command, `fuenzer-bot` (`bin/fuenzer-bot
 | Run | `start`, `status`, `logs [-f]`, `restart`, `stop` | `start` is the only command that loads the bot. |
 | Service | `service install [--pm2\|--systemd]`, `service uninstall` | PM2 process `fuenzerbot` or systemd unit `fuenzer-bot`; both run `bin/fuenzer-bot.js start` from a permanent install with a minimal environment and no secrets. |
 | WhatsApp | `wa login [--pairing] [--reset]` | QR code or pairing code. |
-| Database | `db migrate [--baseline] [--dry-run]`, `db status`, `db sql` | Files in `database/migration/`, tracked in `schema_migrations`, refuses foreign tables. |
+| Database | `db migrate [--baseline] [--dry-run]`, `db status`, `db sql` | Files in `database/migration/`, tracked in `fuenzer_bot_migrations`, refuses foreign tables. |
 | Update | `update [--hard]` | npm or git install, then restart. |
 
 Invariants:

@@ -70,7 +70,7 @@ Personal omni-channel productivity bot running concurrently on WhatsApp (Baileys
 
 ## Database, installer, Docker
 
-- Schema changes are new files in `database/migration/` (`YYYYMMDD_name.sql`), idempotent (`IF NOT EXISTS`), never `DROP`/`TRUNCATE`/`DELETE`/`UPDATE` (a test enforces it). Applied with `fuenzer-bot db migrate` through `DATABASE_URL`; tracked in `schema_migrations`.
+- Schema changes are new files in `database/migration/` (`YYYYMMDD_name.sql`), idempotent (`IF NOT EXISTS`), never `DROP`/`TRUNCATE`/`DELETE`/`UPDATE` (a test enforces it). Applied with `fuenzer-bot db migrate` through `DATABASE_URL`; tracked in `fuenzer_bot_migrations`.
 - Never run migrations against the maintainer's Supabase projects: they hold other apps' tables. The live database only gets `db migrate --baseline` (no SQL). Database tests run only with `FZ_TEST_DATABASE_URL` pointing at a throwaway PostgreSQL (e.g. a local `postgres:16`); each test creates and drops its own database.
 - `install.sh` (curl installer, `--provision` for a fresh VM) and `scripts/setup-vm.sh` (wrapper): check with `bash -n`; npm needs `git` (Baileys installs libsignal from GitHub).
 - Docker: the image entrypoint is the CLI (`docker compose run --rm fuenzerbot onboard`), data in the `/data` volume, `FUENZER_BOT_DOCKER=1` makes service commands print the `docker compose` equivalent.
