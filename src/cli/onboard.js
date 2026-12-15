@@ -249,7 +249,7 @@ async function createWizard() {
     },
 
     async general() {
-      const owner = await text('BOT_OWNER_NAME', 'Your name (the AI introduces itself as your assistant)', {
+      const owner = await text('BOT_OWNER_NAME', 'Your name (the AI introduces itself as your assistant; shown in /about)', {
         placeholder: 'e.g. Sam',
       });
       const lang = bail(
