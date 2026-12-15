@@ -147,6 +147,9 @@ jobs:
         run: |
           docker run --rm fuenzer-bot:ci --version
           docker run --rm --entrypoint ffmpeg fuenzer-bot:ci -hide_banner -version | head -1
+          # The Swytchcode CLI binary (optional dependency) must run on the Alpine image
+          docker run --rm --entrypoint sh fuenzer-bot:ci -c 'node_modules/swytchcode-cli-linux-*/bin/swytchcode --version'
+          docker run --rm fuenzer-bot:ci integrations list
           docker image inspect fuenzer-bot:ci --format 'Image size: {{.Size}} bytes'
 
   deploy:
