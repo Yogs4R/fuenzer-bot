@@ -7,7 +7,13 @@ const weatherService = require('./weatherService');
 const reminderService = require('./reminderService');
 const religionService = require('./religionService');
 const researchService = require('./researchService');
-const { getActiveModel, getModelById, AI_MODELS } = require('./aiPreferenceService');
+const {
+  getActiveModelInfo,
+  getModelById,
+  getHarnessModelId,
+  getFallbackModelId,
+  isModelAvailable
+} = require('./aiPreferenceService');
 const { createChatCompletionWithTools } = require('../lib/openrouterClient');
 const { logAIUsage } = require('./logService');
 
@@ -352,15 +358,54 @@ function formatWhatsAppMarkdown(text) {
     .replace(/^\s*\*\s+/gm, '- ');
 }
 
+const MAX_TOOL_ROUNDS = 4;
+
 /**
- * Runs the AI Harness conversational pipeline with multi-turn tool calling.
+ * Models tried for a harness turn, in order (docs/PLANNING.md §13.4):
+ * the user's own model when they picked one with /switch, then the harness brain
+ * (Adaption DeepSeek when its key is set), then the other provider's fallback.
+ * @param {{ id: string, chosen: boolean }} active
+ * @returns {string[]}
+ */
+function harnessModelChain(active) {
+  const brain = getHarnessModelId();
+  const chain = [];
+  if (active.chosen || !brain) chain.push(active.id);
+  if (brain) chain.push(brain);
+  const fallback = getFallbackModelId(brain || active.id);
+  if (fallback) chain.push(fallback);
+  return [...new Set(chain)].filter((id, i) => i === 0 || isModelAvailable(id));
+}
+
+/** Tools offered to the model: the domain tools plus any extra ones (e.g. integrations). */
+function harnessTools(extraTools = []) {
+  return [...HARNESS_TOOLS, ...extraTools];
+}
+
+function parseToolArguments(call) {
+  const raw = call?.function?.arguments;
+  if (raw && typeof raw === 'object') return raw;
+  try {
+    return raw ? JSON.parse(raw) : {};
+  } catch (err) {
+    console.warn(`[aiHarnessService] Failed to parse arguments for tool ${call?.function?.name}:`, err.message);
+    return {};
+  }
+}
+
+/**
+ * Runs the AI Harness: a multi-step tool-calling loop (up to MAX_TOOL_ROUNDS rounds of tools,
+ * then an answer). A model that fails hands the turn to the next one in harnessModelChain().
  *
  * @param {Object} params
  * @param {string} params.text - User text input
  * @param {string} params.userId - User identifier
- * @param {string} [params.platform] - 'whatsapp' | 'telegram'
+ * @param {string} [params.platform] - 'whatsapp' | 'telegram' | 'discord' | 'slack'
  * @param {string} [params.lang] - User language ('en' | 'id')
  * @param {string} [params.realId] - Actual sender ID for logging
+ * @param {Array<Object>} [params.extraTools] - More OpenAI tool schemas (handled by params.executeExtraTool)
+ * @param {Function} [params.executeExtraTool] - async (name, args, context) => result | undefined
+ * @param {Object} [params.toolContext] - Extra fields passed to tool executors
  * @returns {Promise<{ text: string, model: string, modelName: string, usage: Object, rpm: Object, toolCalls: Array }>}
  */
 async function runAiHarnessChat({
@@ -368,159 +413,99 @@ async function runAiHarnessChat({
   userId,
   platform = 'whatsapp',
   lang = 'en',
-  realId = null
+  realId = null,
+  extraTools = [],
+  executeExtraTool = null,
+  toolContext = {}
 }) {
   const canonicalUserId = typeof realId === 'string' && realId.trim() ? realId.trim() : userId;
-  const activeModelId = await getActiveModel(canonicalUserId, platform);
-  const fallbackModelId = AI_MODELS['gemma4']?.id || 'google/gemma-4-26b-a4b-it';
+  const active = await getActiveModelInfo(canonicalUserId, platform);
+  const chain = harnessModelChain(active);
+  const tools = harnessTools(extraTools);
+  const extraNames = new Set(extraTools.map((tool) => tool?.function?.name).filter(Boolean));
 
-  const systemPrompt = buildHarnessSystemPrompt(lang);
   const messages = [
-    { role: 'system', content: systemPrompt },
+    { role: 'system', content: buildHarnessSystemPrompt(lang) },
     { role: 'user', content: text }
   ];
 
-  let selectedModelId = activeModelId;
-  let firstTurnResult;
-
-  // Attempt 1: Call with active model
-  try {
-    firstTurnResult = await createChatCompletionWithTools({
-      model: selectedModelId,
-      messages,
-      tools: HARNESS_TOOLS
-    });
-  } catch (modelErr) {
-    console.warn(`[aiHarnessService] Model ${selectedModelId} failed on tool calling:`, modelErr.message);
-
-    // If active model failed and is different from fallback, retry with fallback model
-    if (selectedModelId !== fallbackModelId) {
-      console.log(`[aiHarnessService] Retrying with fallback model ${fallbackModelId}...`);
-      selectedModelId = fallbackModelId;
-      firstTurnResult = await createChatCompletionWithTools({
-        model: selectedModelId,
-        messages,
-        tools: HARNESS_TOOLS
-      });
-    } else {
-      throw modelErr;
-    }
-  }
-
-  const firstMessage = firstTurnResult?.message;
-  const toolCalls = firstMessage?.tool_calls;
-
-  let totalPromptTokens = firstTurnResult.usage.promptTokenCount;
-  let totalCandidatesTokens = firstTurnResult.usage.candidatesTokenCount;
-  let finalRpm = firstTurnResult.rpm;
+  let modelIndex = 0;
+  let promptTokens = 0;
+  let outputTokens = 0;
+  let rpm = null;
   const executedToolSummaries = [];
 
-  // Case A: No tools called (Standard conversational response)
-  if (!Array.isArray(toolCalls) || toolCalls.length === 0) {
-    const rawContent = firstMessage?.content || '';
-    const finalText = platform === 'whatsapp' ? formatWhatsAppMarkdown(rawContent) : rawContent;
-    const modelMeta = getModelById(selectedModelId);
+  const complete = async (withTools) => {
+    for (;;) {
+      const model = chain[modelIndex];
+      try {
+        const result = await createChatCompletionWithTools({ model, messages, tools: withTools ? tools : undefined });
+        promptTokens += result.usage.promptTokenCount;
+        outputTokens += result.usage.candidatesTokenCount;
+        rpm = result.rpm;
+        return result;
+      } catch (err) {
+        console.warn(`[aiHarnessService] ${model} failed: ${err.message}`);
+        if (modelIndex + 1 >= chain.length) throw err;
+        modelIndex += 1;
+        console.log(`[aiHarnessService] Continuing with ${chain[modelIndex]}.`);
+      }
+    }
+  };
 
-    const logUserId = typeof realId === 'string' ? realId : userId;
-    await logAIUsage(
-      logUserId,
-      platform,
-      selectedModelId,
-      text,
-      totalPromptTokens,
-      totalCandidatesTokens
-    );
+  let finalContent = '';
+  for (let round = 0; ; round += 1) {
+    const withTools = round < MAX_TOOL_ROUNDS;
+    const result = await complete(withTools);
+    const message = result.message || {};
+    const toolCalls = withTools && Array.isArray(message.tool_calls) ? message.tool_calls : [];
 
-    return {
-      text: finalText,
-      model: selectedModelId,
-      modelName: modelMeta?.name || selectedModelId,
-      usage: {
-        promptTokenCount: totalPromptTokens,
-        candidatesTokenCount: totalCandidatesTokens,
-        totalTokenCount: totalPromptTokens + totalCandidatesTokens
-      },
-      rpm: finalRpm,
-      toolCalls: []
-    };
-  }
-
-  // Case B: Tools were called -> execute tools and run second turn for butler summary
-  console.log(`[aiHarnessService] Detected ${toolCalls.length} tool call(s) for user ${userId}.`);
-
-  // Append assistant message with tool calls to conversation history
-  messages.push(firstMessage);
-
-  for (const call of toolCalls) {
-    const fnName = call.function?.name;
-    let fnArgs = {};
-    try {
-      fnArgs = typeof call.function?.arguments === 'string'
-        ? JSON.parse(call.function.arguments)
-        : (call.function?.arguments || {});
-    } catch (parseErr) {
-      console.warn(`[aiHarnessService] Failed to parse arguments for tool ${fnName}:`, parseErr.message);
-      fnArgs = {};
+    if (toolCalls.length === 0) {
+      finalContent = message.content || '';
+      break;
     }
 
-    const toolResult = await executeToolCall(fnName, fnArgs, { userId, lang, platform });
-    executedToolSummaries.push({
-      id: call.id,
-      name: fnName,
-      args: fnArgs,
-      result: toolResult
-    });
+    console.log(`[aiHarnessService] Round ${round + 1}: ${toolCalls.length} tool call(s) for user ${userId}.`);
+    // Only role, content and tool_calls go back: providers differ on extra fields such as reasoning_content.
+    messages.push({ role: 'assistant', content: message.content || '', tool_calls: toolCalls });
 
-    messages.push({
-      role: 'tool',
-      tool_call_id: call.id,
-      content: JSON.stringify(toolResult)
-    });
+    for (const call of toolCalls) {
+      const fnName = call.function?.name;
+      const fnArgs = parseToolArguments(call);
+      const context = { userId, realId: canonicalUserId, lang, platform, ...toolContext };
+      const toolResult = extraNames.has(fnName) && typeof executeExtraTool === 'function'
+        ? await executeExtraTool(fnName, fnArgs, context)
+        : await executeToolCall(fnName, fnArgs, context);
+      executedToolSummaries.push({ id: call.id, name: fnName, args: fnArgs, result: toolResult });
+      messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(toolResult ?? null) });
+    }
   }
 
-  // Second turn: LLM synthesizes natural confirmation with tool results
-  const secondTurnResult = await createChatCompletionWithTools({
-    model: selectedModelId,
-    messages
-  });
-
-  totalPromptTokens += secondTurnResult.usage.promptTokenCount;
-  totalCandidatesTokens += secondTurnResult.usage.candidatesTokenCount;
-  finalRpm = secondTurnResult.rpm;
-
-  const rawSecondTurnContent = secondTurnResult.message?.content || '';
-  const finalSummaryText = platform === 'whatsapp'
-    ? formatWhatsAppMarkdown(rawSecondTurnContent)
-    : rawSecondTurnContent;
-
-  const modelMeta = getModelById(selectedModelId);
+  const usedModel = chain[modelIndex];
+  const finalText = platform === 'whatsapp' ? formatWhatsAppMarkdown(finalContent) : finalContent;
+  const modelMeta = getModelById(usedModel);
   const logUserId = typeof realId === 'string' ? realId : userId;
 
-  await logAIUsage(
-    logUserId,
-    platform,
-    selectedModelId,
-    text,
-    totalPromptTokens,
-    totalCandidatesTokens
-  );
+  await logAIUsage(logUserId, platform, usedModel, text, promptTokens, outputTokens);
 
   return {
-    text: finalSummaryText,
-    model: selectedModelId,
-    modelName: modelMeta?.name || selectedModelId,
+    text: finalText,
+    model: usedModel,
+    modelName: modelMeta?.name || usedModel,
     usage: {
-      promptTokenCount: totalPromptTokens,
-      candidatesTokenCount: totalCandidatesTokens,
-      totalTokenCount: totalPromptTokens + totalCandidatesTokens
+      promptTokenCount: promptTokens,
+      candidatesTokenCount: outputTokens,
+      totalTokenCount: promptTokens + outputTokens
     },
-    rpm: finalRpm,
+    rpm,
     toolCalls: executedToolSummaries
   };
 }
 
 module.exports = {
   HARNESS_TOOLS,
+  MAX_TOOL_ROUNDS,
+  harnessModelChain,
   buildHarnessSystemPrompt,
   executeToolCall,
   runAiHarnessChat,

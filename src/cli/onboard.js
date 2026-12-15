@@ -445,16 +445,71 @@ async function createWizard() {
     },
 
     async ai() {
-      p.note('AI chat, natural-language actions and briefings use OpenRouter (https://openrouter.ai/keys).', 'AI');
-      const { value } = await verifyLoop(
+      const { AI_MODELS } = require('../services/aiPreferenceService');
+      p.note(
+        [
+          'AI chat, natural-language actions and briefings use one or both providers:',
+          '  OpenRouter  https://openrouter.ai/keys',
+          '  Adaption    https://adaptionlabs.ai (hosted open-weight models: DeepSeek, GLM, SEA-LION)',
+          'With an Adaption key, Adaption drives the AI Harness (tool calls); OpenRouter stays the default chat.',
+        ].join('\n'),
+        'AI'
+      );
+      const { value: openrouterKey } = await verifyLoop(
         'OpenRouter key',
         () => secret('OPENROUTER_API_KEY', 'OpenRouter API key', { optional: true }),
         verify.openrouter
       );
-      const gemma = await text('GEMMA_MODEL', 'Model for briefings (optional, OpenRouter model ID)', {
+      const { value: adaptionKey } = await verifyLoop(
+        'Adaption key',
+        () => secret('ADAPTION_API_KEY', 'Adaption API key (pt_live_…)', { optional: true }),
+        (k) => verify.adaption(k)
+      );
+      const providers = [openrouterKey && 'openrouter', adaptionKey && 'adaption'].filter(Boolean);
+      const modelsOf = (provider) =>
+        Object.entries(AI_MODELS)
+          .filter(([, m]) => m.provider === provider)
+          .map(([alias, m]) => ({ value: alias, label: `${alias}`, hint: m.name }));
+      const current = values();
+      const pick = async (message, options, saved) =>
+        bail(await p.select({ message, options, initialValue: options.some((o) => o.value === saved) ? saved : options[0].value }));
+
+      let provider = providers[0] || '';
+      if (providers.length === 2) {
+        provider = await pick(
+          'Default provider for chat and background jobs',
+          [
+            { value: 'openrouter', label: 'OpenRouter', hint: 'recommended' },
+            { value: 'adaption', label: 'Adaption' },
+          ],
+          current.AI_PROVIDER || 'openrouter'
+        );
+      }
+      const changes = {
+        OPENROUTER_API_KEY: openrouterKey || null,
+        ADAPTION_API_KEY: adaptionKey || null,
+        AI_PROVIDER: providers.length === 2 && provider !== 'openrouter' ? provider : null,
+      };
+      if (providers.length) {
+        const usable = providers.flatMap(modelsOf);
+        changes.AI_DEFAULT_MODEL =
+          (await pick('Default chat model (users can still /switch)', [{ value: '', label: 'Provider default', hint: provider === 'adaption' ? 'deepseek' : 'gpt-oss' }, ...usable], current.AI_DEFAULT_MODEL || '')) || null;
+      }
+      if (adaptionKey) {
+        changes.AI_HARNESS_MODEL =
+          (await pick('Model that drives the AI Harness (tool calls, integrations)', [{ value: '', label: 'deepseek', hint: 'default: cheap, 1M context' }, ...modelsOf('adaption').filter((o) => o.value !== 'deepseek'), ...(openrouterKey ? modelsOf('openrouter') : [])], current.AI_HARNESS_MODEL || '')) || null;
+      } else {
+        changes.AI_HARNESS_MODEL = null;
+      }
+      if (providers.length === 2) {
+        const fallback = bail(await p.confirm({ message: 'If one provider fails, retry once on the other?', initialValue: current.AI_FALLBACK !== 'off' }));
+        changes.AI_FALLBACK = fallback ? null : 'off';
+      }
+      const gemma = await text('GEMMA_MODEL', 'Model for briefings (optional: alias or model ID)', {
         placeholder: 'google/gemma-4-26b-a4b-it',
       });
-      save({ OPENROUTER_API_KEY: value || null, GEMMA_MODEL: gemma || null });
+      changes.GEMMA_MODEL = gemma || null;
+      save(changes);
     },
 
     async extras() {

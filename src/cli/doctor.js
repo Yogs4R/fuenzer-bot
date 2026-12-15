@@ -38,6 +38,30 @@ function has(env, key) {
  * Checks that need no network. `ctx` = { env, config, legacy, envFile, kind, nodeVersion,
  * sessionLinked, ffmpeg, envMode }. Pure, so it can be tested with a fake context.
  */
+/** AI settings that point to a provider without a key, or are not valid values (docs/PLANNING.md §13.4). */
+function aiSettingProblems(env) {
+  const { resolveModelId, providerOfModel } = require('../services/aiPreferenceService');
+  const keyFor = { openrouter: 'OPENROUTER_API_KEY', adaption: 'ADAPTION_API_KEY' };
+  const problems = [];
+  const provider = String(env.AI_PROVIDER || '').trim().toLowerCase();
+  if (provider && !keyFor[provider]) {
+    problems.push(`AI_PROVIDER=${env.AI_PROVIDER} is not a provider (openrouter or adaption)`);
+  } else if (provider && !has(env, keyFor[provider])) {
+    problems.push(`AI_PROVIDER=${provider} but ${keyFor[provider]} is not set: the other provider is used`);
+  }
+  for (const key of ['AI_DEFAULT_MODEL', 'AI_HARNESS_MODEL', 'GEMMA_MODEL']) {
+    const value = String(env[key] || '').trim();
+    if (!value) continue;
+    const runsOn = providerOfModel(resolveModelId(value));
+    if (!has(env, keyFor[runsOn])) {
+      problems.push(`${key}=${value} runs on ${runsOn} but ${keyFor[runsOn]} is not set${key === 'GEMMA_MODEL' ? '' : ': the default is used'}`);
+    }
+  }
+  const fallback = String(env.AI_FALLBACK || '').trim().toLowerCase();
+  if (fallback && !['on', 'off'].includes(fallback)) problems.push(`AI_FALLBACK must be on or off (is ${env.AI_FALLBACK})`);
+  return problems;
+}
+
 function localChecks(ctx) {
   const { env, config } = ctx;
   const on = (p) => platformEnabled(p, config, env);
@@ -133,8 +157,11 @@ function localChecks(ctx) {
     add('Encryption key', pass('set'));
   }
 
-  if (!has(env, 'OPENROUTER_API_KEY')) {
-    add('AI key', warned('OPENROUTER_API_KEY is not set: AI chat and summaries are off', 'fuenzer-bot onboard --section ai'));
+  if (!has(env, 'OPENROUTER_API_KEY') && !has(env, 'ADAPTION_API_KEY')) {
+    add('AI key', warned('Neither OPENROUTER_API_KEY nor ADAPTION_API_KEY is set: AI chat and summaries are off', 'fuenzer-bot onboard --section ai'));
+  }
+  for (const problem of aiSettingProblems(env)) {
+    add('AI settings', warned(problem, 'fuenzer-bot onboard --section ai'));
   }
   if (!has(env, 'BOT_OWNER_NAME')) {
     add('Owner name', warned('BOT_OWNER_NAME is not set: the AI names no owner', 'fuenzer-bot onboard --section general'));
@@ -207,6 +234,7 @@ async function networkChecks(env, config) {
     'Check the URL and secret key (Supabase → Project Settings → API); create missing tables: fuenzer-bot db migrate (or paste: fuenzer-bot db sql)'
   );
   await run('OpenRouter', has(env, 'OPENROUTER_API_KEY'), () => verify.openrouter(env.OPENROUTER_API_KEY), 'Create a key at https://openrouter.ai/keys, then: fuenzer-bot onboard --section ai');
+  await run('Adaption', has(env, 'ADAPTION_API_KEY'), () => verify.adaption(env.ADAPTION_API_KEY), 'Create a key in the Adaption app (API keys), then: fuenzer-bot onboard --section ai');
   return out;
 }
 
@@ -268,4 +296,4 @@ async function runDoctor({ quick = false, print = true } = {}) {
   return { results, failed: results.some((r) => r.status === 'fail') };
 }
 
-module.exports = { runDoctor, localChecks, versionAtLeast, printResults };
+module.exports = { runDoctor, localChecks, aiSettingProblems, versionAtLeast, printResults };

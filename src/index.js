@@ -4,13 +4,14 @@ const { loadEnvironment, platformEnabled } = require('./config/store');
 const runtimeEnv = loadEnvironment();
 const isEnabled = (platform) => platformEnabled(platform, runtimeEnv.config);
 
-// Log untuk memastikan environment variable terbaca (opsional)
-if (!process.env.OPENROUTER_API_KEY) {
-    console.warn('⚠️  Peringatan: OPENROUTER_API_KEY tidak ditemukan di environment variables.');
-    console.warn('   Buat file .env di root dengan: OPENROUTER_API_KEY=your_key_here');
-    console.warn('   Dapatkan API key dari: https://openrouter.ai/keys');
-} else {
-    console.log('✅ OPENROUTER_API_KEY ditemukan dan siap digunakan.');
+// AI providers (src/lib/aiClients.js): either key is enough; the wizard sets them up.
+{
+    const providers = ['OPENROUTER_API_KEY', 'ADAPTION_API_KEY'].filter((k) => String(process.env[k] || '').trim());
+    if (providers.length === 0) {
+        console.warn('⚠️  No AI key: set OPENROUTER_API_KEY and/or ADAPTION_API_KEY (fuenzer-bot onboard --section ai). AI chat and summaries are off.');
+    } else {
+        console.log(`✅ AI keys: ${providers.join(', ')}`);
+    }
 }
 
 const { DisconnectReason } = require('@whiskeysockets/baileys');

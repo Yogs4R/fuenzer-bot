@@ -50,6 +50,11 @@ const KEYS = [
 
   // ai
   { key: 'OPENROUTER_API_KEY', section: 'ai', secret: true },
+  { key: 'ADAPTION_API_KEY', section: 'ai', secret: true },
+  { key: 'AI_PROVIDER', section: 'ai', secret: false },
+  { key: 'AI_DEFAULT_MODEL', section: 'ai', secret: false },
+  { key: 'AI_HARNESS_MODEL', section: 'ai', secret: false },
+  { key: 'AI_FALLBACK', section: 'ai', secret: false },
   { key: 'GEMMA_MODEL', section: 'ai', secret: false },
   { key: 'OPENROUTER_RPM_LIMIT', section: 'ai', secret: false },
   { key: 'GEMINI_RPM_LIMIT', section: 'ai', secret: false },

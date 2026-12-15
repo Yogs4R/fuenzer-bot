@@ -1,5 +1,5 @@
 // AI commands and reasoning isolation handler
-const { AI_MODELS, buildModelInfoMessage, setActiveModel, getActiveModel } = require('../../services/aiPreferenceService');
+const { AI_MODELS, availableModels, buildModelInfoMessage, setActiveModel, getActiveModel } = require('../../services/aiPreferenceService');
 const { askAiDetailed, translateText } = require('../../lib/openrouterClient');
 const { runAiHarnessChat } = require('../../services/aiHarnessService');
 const { getUserLanguage } = require('../../services/languageService');
@@ -90,8 +90,9 @@ async function handleAiCommand(command, args = [], userId = '', platform = 'what
         return t('ai.switch_missing_alias', { alias: 'gpt-oss' }, lang);
       }
 
-      if (!AI_MODELS[alias]) {
-        const knownAliases = Object.keys(AI_MODELS).join(', ');
+      const usable = availableModels();
+      if (!usable.some((model) => model.alias === alias)) {
+        const knownAliases = usable.map((model) => model.alias).join(', ') || '-';
         return t('ai.switch_unknown_alias', { aliases: knownAliases }, lang);
       }
 
