@@ -205,13 +205,13 @@ async function createWizard() {
           options: handMade
             ? st.tables.absent.length
               ? [
-                  { value: 'migrate', label: 'Run the migrations', hint: `idempotent: creates ${st.tables.absent.join(', ')}, keeps the rest` },
+                  { value: 'migrate', label: 'Run the migrations', hint: `creates ${st.tables.absent.join(', ')}; keeps rows, turns on RLS for the bot's tables` },
                   { value: 'baseline', label: 'Record them as applied (runs no SQL)', hint: 'missing tables stay missing' },
                   { value: 'skip', label: 'Skip' },
                 ]
               : [
                   { value: 'baseline', label: 'Record them as applied (runs no SQL)', hint: 'tables made by hand from the README' },
-                  { value: 'migrate', label: 'Run the migrations', hint: 'idempotent: adds only what is missing' },
+                  { value: 'migrate', label: 'Run the migrations', hint: 'adds only what is missing; keeps rows, turns on RLS for the bot tables' },
                   { value: 'skip', label: 'Skip' },
                 ]
             : [
