@@ -681,7 +681,7 @@ Status: **planned, not started.** The maintainer gives the go before any code is
   | Premium (OpenRouter) | `gemma4` |
   | Adaption (hosted open-weight, paid from credits) | `deepseek`, `glm`, `sealion`, `sealion-plus` |
 
-- The OpenRouter `deepseek` (`deepseek/deepseek-v4.1-flash-1017`) is **removed**; the alias `deepseek` now means Adaption `deepseek-v4-flash`. Users whose saved model is the old id get the Adaption one when its key is set, else the default.
+- The OpenRouter `deepseek` (`deepseek/deepseek-v4.1-flash-1017`) is **removed**; the alias `deepseek` now means Adaption `deepseek-v4.1-flash-1017`. Users whose saved model is the old id get the Adaption one when its key is set, else the default.
 - Only models whose provider has a key are listed or accepted.
 - The image-capable list (`visionModelsAliases`) becomes `gemma4`, `glm`, `sealion-plus`.
 
