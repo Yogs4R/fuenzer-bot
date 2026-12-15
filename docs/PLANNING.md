@@ -306,6 +306,8 @@ Found by the Codex review of the PR and while doing Phase 11:
 | F20 | Alpine's ffmpeg 9.x rejects `-vsync`, so animated stickers failed in the image; ffmpeg 4.x knows only `-vsync`. | `src/services/stickerService.js` | try `-fps_mode passthrough`, fall back to `-vsync 0` on "Unrecognized option" (done; checked with ffmpeg 4.4, 6.1, 9.1) |
 | F21 | `DEFAULT_LANGUAGE` was read nowhere: new users always got English. | `src/services/languageService.js` | read at call time, fallback `en` (done). Note: a `user_preferences` row created by `/switch` takes the column default `en` and then wins over `DEFAULT_LANGUAGE` for that user. |
 | F22 | The wizard and `.env.example` asked for keys no code reads (`DISCORD_CLIENT_ID`, `SUPABASE_PUBLISHABLE_KEY`, `GEMINI_API_KEY`, four `GOOGLE_*`, `FINANCE_API_KEY`, `MONITOR_INTERVAL`, `TELEGRAM_SESSION_DIR`). | `src/config/schema.js`, `.env.example` | removed; `OBSOLETE_KEYS` keeps them out of the wizard's import of an old `.env` (done) |
+| F23 | The first deploy of the CLI (#53) failed: the deploy reset the checkout to the new code, then started the new CLI to run `npm ci`, but the server's `node_modules` was still the old one without `commander` (`ERR_MODULE_NOT_FOUND`). The pre-merge simulation copied the *new* `node_modules`, so it missed this. | `.github/workflows/ci.yml` | the deploy runs `npm ci` first when `fuenzer-bot --version` fails (#54). Lesson: simulate a deploy with the dependencies the server really has (`npm ci` from the old lockfile) (done) |
+| F24 | `npm ci` takes 8–12 minutes on the live VM (the cloud container: seconds). The deploy ran it twice (guard + `update`), hit the 15 minute SSH timeout half way, and the cut-off `npm ci` kept running on the server; the next deploy's `npm ci` then failed with `ENOTEMPTY` in `node_modules`. | `src/cli/service.js`, `ci.yml` | `update` runs `npm ci` only when `package-lock.json` changed or a dependency is missing; SSH timeout 40 minutes (#55). The server was repaired by hand on 2026-12-15 (`rm -rf node_modules && npm ci`, in tmux) (done) |
 
 ### 11.4 Target layout
 
@@ -426,30 +428,34 @@ The single checklist for going live. The agent **posts the exact commands and wa
 
 3. Check: `cd ~/fuenzer-bot && node bin/fuenzer-bot.js doctor --quick` and `pm2 logs fuenzerbot --lines 50`; send `/ping` and `/about` to the bot.
 
-**C. Move to `~/.fuenzer-bot`** (any time after B; the bot is stopped for about a minute)
+**C. Move to `~/.fuenzer-bot`** (any time after B; the bot is stopped for about a minute; not while a deploy runs)
 
 4. CLI on PATH. Node is the NodeSource build with global prefix `/usr`, so a global link needs sudo; a plain symlink runs no npm scripts as root:
-   `sudo ln -sf ~/fuenzer-bot/bin/fuenzer-bot.js /usr/local/bin/fuenzer-bot`
+   `sudo ln -sf ~/fuenzer-bot/bin/fuenzer-bot.js /usr/local/bin/fuenzer-bot && fuenzer-bot --version`
 5. Stop, copy (don't move: the old folders stay as a backup), switch:
    ```bash
    pm2 stop fuenzerbot
    mkdir -p ~/.fuenzer-bot && chmod 700 ~/.fuenzer-bot
    cp -a ~/fuenzer-bot/auth ~/.fuenzer-bot/          # no credentials/ folder on this server
    install -m 600 ~/fuenzer-bot/.env ~/.fuenzer-bot/.env
+   fuenzer-bot service install --pm2        # replaces the old process; pm2 startup is already enabled
+   fuenzer-bot status && fuenzer-bot doctor --quick && fuenzer-bot logs -n 50
+   ```
+   The WhatsApp session survives because its files are copied while the only socket is stopped. `WA_SESSION_DIR=./auth/whatsapp` (relative) now resolves inside `~/.fuenzer-bot`.
+6. Optional, with the bot running: let later schema changes be applied with `db migrate` instead of pasting `db sql` into the SQL editor.
+   ```bash
    fuenzer-bot onboard --section database   # DATABASE_URL (Supabase → Connect → Session pooler);
                                             # at "existing tables" choose "Record them as applied (runs no SQL)",
                                             # not the default "Run the migrations"
    fuenzer-bot db status                    # all files applied; missing tables (if any) are listed
-   fuenzer-bot service install --pm2        # replaces the old process; pm2 startup is already enabled
-   fuenzer-bot doctor && fuenzer-bot logs -n 50
    ```
-   The WhatsApp session survives because its files are copied while the only socket is stopped. `WA_SESSION_DIR=./auth/whatsapp` (relative) now resolves inside `~/.fuenzer-bot`. Never run `db migrate` without `--baseline` on this database (§11.14). The record goes into the bot's own table `fuenzer_bot_migrations` in `public`; Supabase's `auth.schema_migrations` and `realtime.schema_migrations` are not touched. Without the wizard: `fuenzer-bot db migrate --baseline` does the same. This step is optional: the bot runs without `DATABASE_URL`; it only lets later schema changes be applied with `db migrate` instead of pasting `db sql` into the SQL editor.
-6. Rollback: `pm2 delete fuenzerbot && mv ~/.fuenzer-bot ~/.fuenzer-bot.off && cd ~/fuenzer-bot && pm2 start src/index.js --name fuenzerbot && pm2 save`.
+   Never run `db migrate` without `--baseline` on this database (§11.14). The record goes into the bot's own table `fuenzer_bot_migrations` in `public`; Supabase's `auth.schema_migrations` and `realtime.schema_migrations` are not touched. Without the wizard: `fuenzer-bot db migrate --baseline` does the same.
+7. Rollback: `pm2 delete fuenzerbot && mv ~/.fuenzer-bot ~/.fuenzer-bot.off && cd ~/fuenzer-bot && pm2 start src/index.js --name fuenzerbot && pm2 save`.
 
 **D. First npm release** (docs/RELEASING.md)
 
-7. npm account + automation token → repository secret `NPM_TOKEN`.
-8. `package.json` already says `1.3.0`, so tag the merge commit instead of running `npm version` (RELEASING.md, "First release"): `git switch main && git pull && git tag -a v1.3.0 -m "v1.3.0" && git push origin v1.3.0`. `auto-release.yml` publishes to npm, writes the GitHub Release and broadcasts it. From then on `curl … | bash`, `npx fuenzer-bot` and `npm i -g fuenzer-bot` work.
+8. npm account + automation token → repository secret `NPM_TOKEN`.
+9. `package.json` already says `1.3.0`, so tag the merge commit instead of running `npm version` (RELEASING.md, "First release"): `git switch main && git pull && git tag -a v1.3.0 -m "v1.3.0" && git push origin v1.3.0`. `auto-release.yml` publishes to npm, writes the GitHub Release and broadcasts it. From then on `curl … | bash`, `npx fuenzer-bot` and `npm i -g fuenzer-bot` work.
 
 **E. Later:** Phase 13 (landing page, DNS for `bot.fuenzer.web.id`); then the docs switch from the raw GitHub URL.
 
