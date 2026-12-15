@@ -23,9 +23,18 @@ function prune(at = now()) {
   for (const [id, req] of pending) if (req.expiresAt <= at) pending.delete(id);
 }
 
+/** A person can have several ids (WhatsApp: LID JID and phone JID); accept a string or a list. */
+function idList(userId) {
+  return (Array.isArray(userId) ? userId : [userId]).filter(Boolean).map(String);
+}
+
+function isOwner(req, userId) {
+  return idList(userId).some((id) => req.ids.includes(id));
+}
+
 function pendingFor(platform, userId) {
   return [...pending.values()]
-    .filter((r) => r.platform === platform && r.userId === String(userId))
+    .filter((r) => r.platform === platform && isOwner(r, userId))
     .sort((a, b) => b.createdAt - a.createdAt);
 }
 
@@ -60,7 +69,7 @@ function renderPrompt(platform, summary, lang) {
  * @param {() => Promise<string>} o.run - Runs the action; returns the text to show
  * @returns {Promise<{ ok: boolean, id?: string, reason?: string }>}
  */
-async function request({ platform, userId, to, lang = 'en', summary, run }) {
+async function request({ platform, userId, aliases = [], to, lang = 'en', summary, run }) {
   prune();
   if (!messenger.has(platform)) return { ok: false, reason: 'no_messenger' };
   const mine = pendingFor(platform, userId);
@@ -71,6 +80,7 @@ async function request({ platform, userId, to, lang = 'en', summary, run }) {
     id,
     platform,
     userId: String(userId),
+    ids: [...new Set([String(userId), ...idList(aliases)])],
     to: String(to || userId),
     lang,
     summary,
@@ -101,7 +111,7 @@ async function request({ platform, userId, to, lang = 'en', summary, run }) {
 async function answer({ platform, userId, id, approve }) {
   const req = pending.get(id);
   if (!req || req.platform !== platform) return { status: 'expired', text: t('approval.expired', {}, 'en') };
-  if (req.userId !== String(userId)) return { status: 'not_yours', text: t('approval.not_yours', {}, req.lang) };
+  if (!isOwner(req, userId)) return { status: 'not_yours', text: t('approval.not_yours', {}, req.lang) };
   pending.delete(id);
   const lang = req.lang;
   if (req.expiresAt <= now()) {
@@ -151,5 +161,12 @@ async function handleTextReply(platform, userId, text) {
 function clear() {
   pending.clear();
 }
+
+messenger.onChoice('apr', async ({ platform, userId, data }) => {
+  const choice = parseChoice(data);
+  if (!choice) return { toast: '' };
+  const r = await answer({ platform, userId, id: choice.id, approve: choice.approve });
+  return { toast: r.status === 'done' ? '' : r.text };
+});
 
 module.exports = { TTL_MS, request, answer, parseChoice, handleTextReply, renderPrompt, clear, _pending: pending };

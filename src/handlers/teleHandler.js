@@ -295,8 +295,11 @@ function setupTelegramBot() {
         const data = ctx.callbackQuery?.data || '';
         const userId = ctx.from.id.toString();
 
-        if (data.startsWith('apr:')) {
-            await handleTelegramCallback(ctx).catch((err) => console.error('[Telegram] approval button:', err.message));
+        // Buttons owned by services (approvals "apr:", integrations "int:").
+        if (await handleTelegramCallback(ctx).catch((err) => {
+            console.error('[Telegram] button:', err.message);
+            return true;
+        })) {
             return;
         }
 

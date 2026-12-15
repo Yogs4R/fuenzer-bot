@@ -137,6 +137,8 @@ function getInfoMessage(platform = 'whatsapp', lang = 'en') {
     '',
     t('info.section_ai', {}, lang),
     '',
+    t('info.section_integrations', {}, lang),
+    '',
     t('info.section_utilities', {}, lang),
     '',
     t('info.section_converter', {}, lang),

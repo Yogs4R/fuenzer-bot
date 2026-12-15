@@ -87,8 +87,10 @@ function buildIntegrationTools(who) {
   const { platform, userId, lang = 'en' } = who;
   if (!swy.canUse(platform, userId).ok || swy.enabledTools().length === 0) return null;
   const tenant = swy.tenantFor(platform, userId);
-  // WhatsApp approvals are answered by text from the private chat (the sender's JID).
+  // WhatsApp approvals are answered by text from the private chat. A person may show up with a LID
+  // JID or a phone JID; both count as them, and the DM goes to the sender JID (works from groups too).
   const approver = platform === 'whatsapp' ? String(who.senderJid || who.chatId || userId) : String(userId);
+  const aliases = platform === 'whatsapp' ? [userId, who.chatId && !String(who.chatId).endsWith('@g.us') ? who.chatId : null].filter(Boolean).map(String) : [];
 
   async function search(args) {
     const query = typeof args?.query === 'string' ? args.query.slice(0, 200) : '';
@@ -139,12 +141,10 @@ function buildIntegrationTools(who) {
     const status = await swy.connectedProviders(tenant);
     if (status.ok && !status.providers.includes(slug)) return { error: 'not_connected', app, next_step: `/connect ${slug}` };
 
-    if (platform === 'whatsapp' && who.isGroup) {
-      return { error: 'private_chat_needed', message: t('integrations.private_only', {}, lang) };
-    }
     const req = await approval.request({
       platform,
       userId: approver,
+      aliases,
       to: approver,
       lang,
       summary: {

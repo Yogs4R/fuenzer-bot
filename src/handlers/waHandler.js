@@ -21,6 +21,7 @@ const { t } = require('../utils/i18n');
 const { enqueueMessage } = require('../services/chatBufferService');
 const { purgeCorruptedSignalSession, isCorruptedSessionError } = require('../lib/waClient');
 const approvalService = require('../services/approvalService');
+const { handleTextReply: handleIntegrationTextReply } = require('../commands/integrations/index');
 const { registerWhatsApp } = require('./adapters/approvalAdapters');
 
 function normalizeWhatsAppId(value) {
@@ -189,9 +190,12 @@ class WhatsAppHandler {
       return;
     }
 
-    // A pending approval in a private chat is answered with "ya"/"batal" (PLANNING §13.9).
-    if (!isGroup && cleanText && !cleanText.startsWith('/') && await approvalService.handleTextReply('whatsapp', userId, cleanText)) {
-      return;
+    // Private chat replies to the bot's own questions (PLANNING §13.7, §13.9): "ya"/"batal" for a
+    // pending approval, "sudah"/"done" after a sign-in link. Both the LID and the phone JID count.
+    if (!isGroup && cleanText && !cleanText.startsWith('/')) {
+      const ids = [userId, resolveWhatsAppSenderJid(msg, userId)].filter(Boolean);
+      if (await approvalService.handleTextReply('whatsapp', ids, cleanText)) return;
+      if (await handleIntegrationTextReply('whatsapp', ids, cleanText)) return;
     }
 
     let replyText = '';
@@ -226,6 +230,8 @@ class WhatsAppHandler {
       const dispatched = await dispatchCommand(command, args, realId, 'whatsapp', {
         lang,
         chatId: msg.key.remoteJid,
+        senderJid: userId,
+        senderName: msg.pushName || '',
         quotedText,
         notifyAdmin: async (textToAdmin) => {
           await this.sock.sendMessage(

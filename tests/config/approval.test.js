@@ -140,5 +140,5 @@ test('approval adapters: Telegram buttons and callback, Slack blocks', async () 
   };
   registerSlack(app);
   await approval.request({ platform: 'slack', userId: 'U1', summary: { title: 'x' }, run: async () => '' });
-  assert.deepStrictEqual(posted[0].blocks[1].elements.map((e) => e.action_id), ['apr_y', 'apr_n']);
+  assert.deepStrictEqual(posted[0].blocks[1].elements.map((e) => e.action_id), ['fz_btn_0', 'fz_btn_1']);
 });

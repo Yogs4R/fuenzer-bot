@@ -90,13 +90,14 @@
     "section_finance": "💰 *FITUR KEUANGAN*\n- `/saldo` : Lihat ringkasan saldo terbaru\n- `/catat <nominal> <ket>` : Catat pengeluaran\n- `/pemasukan <nominal> <ket>` : Catat pemasukan\n- `/riwayat` : Riwayat transaksi\n- `/laporan_chart` : Tampilkan grafik laporan\n- `/finance_info` : Panduan Lengkap fitur keuangan",
     "section_system": "⚙️ *FITUR SISTEM*\n- `/ping` : Cek status & statistik bot\n- `/info` / `/start` : Menampilkan panduan ini\n- `/lang [en|id]` : Ubah bahasa bot (English / Indonesia)",
     "section_ai": "🧠 *FITUR AI*\nKirimkan pesan biasa (tanpa awalan '/') untuk ngobrol atau mengeksekusi perintah!\n- `/model_info` : Daftar model AI yang tersedia\n- `/switch` : Ganti model AI aktif\n- `/ringkas` : Ringkas chat grup & briefing pagi\n- `/jelajah <url>` : Agen cloud browser & tangkapan web",
+    "section_integrations": "🔌 *INTEGRASI APLIKASI*\nKerjakan sesuatu di GitHub, Notion, Google Calendar, dan lainnya lewat chat; aksi yang mengubah sesuatu meminta konfirmasi dulu.\n- `/integrasi` : Aplikasi aktif dan koneksimu\n- `/hubungkan <app>` : Hubungkan aplikasi (link login privat)\n- `/putuskan <app>` : Putuskan aplikasi",
     "section_utilities": "🛠️ *FITUR UTILITAS*\n- `/cuaca <kota>` : Info cuaca hari ini\n- `/sholat <kota>` : Jadwal sholat hari ini\n- `/remind add <waktu> <pesan>` : Pasang pengingat\n- `/short <url>` : Pendekkan link URL\n- `/research_info` : Referensi buku & jurnal\n- `/downloader` : Download media sosial & audio\n- `/me` : Tentang pembuat bot",
     "section_converter": "🖼️ *FITUR CONVERTER* 📄\n- `/img_info` : Panduan image tools\n- `/pdf_info` : Panduan PDF tools\n- `/sticker_info` : Panduan sticker tools",
     "section_admin": "🛡️ *FITUR ADMIN*\n- `/admin` : Menu command admin"
   },
   "about": {
     "header": "> *TENTANG KREATOR* 👨‍💻",
-    "body": "Bot ini diciptakan oleh *Ridwan Yoga Suryantara*.\n\n*TAUTAN KREATOR*\n• 📌 Portfolio: https://ridwansuryantara.netlify.app\n• 🐙 GitHub: https://github.com/yogs4r\n• 💼 LinkedIn: https://linkedin.com/in/ridwansuryantara\n\n*TENTANG BOT*\nBot ini dikembangkan dengan Node.js, Telegraf, Baileys, OpenRouter AI (OpenAI SDK), OpenWeather, myQuran, dan Supabase.\n\nUntuk pertanyaan atau kolaborasi, jangan ragu menghubungi.",
+    "body": "Bot ini diciptakan oleh *Ridwan Yoga Suryantara*.\n\n*TAUTAN KREATOR*\n• 📌 Portfolio: https://ridwansuryantara.netlify.app\n• 🐙 GitHub: https://github.com/yogs4r\n• 💼 LinkedIn: https://linkedin.com/in/ridwansuryantara\n\n*TENTANG BOT*\nBot ini dikembangkan dengan Node.js, Telegraf, Baileys, OpenRouter & Adaption AI (OpenAI SDK), Swytchcode, OpenWeather, myQuran, dan Supabase.\n\nUntuk pertanyaan atau kolaborasi, jangan ragu menghubungi.",
     "instance_owner": "*BOT INI*\nDijalankan oleh *{name}*."
   },
   "ai": {
@@ -192,7 +193,7 @@
   },
   "admin": {
     "menu_header": "> *MENU ADMIN* 🛡️",
-    "menu_body": "📋 *FITUR ADMIN* 🛡️\n- `/admin` : Tampilkan menu command admin\n- `/monitor` : Cek status website\n- `/cmd_usage` : Statistik penggunaan bot\n- `/ai_usage` : Statistik penggunaan token AI\n- `/broadcast` : Kirim pesan ke semua pengguna\n- `/answer [id] [pesan]` : Balas pertanyaan user",
+    "menu_body": "📋 *FITUR ADMIN* 🛡️\n- `/admin` : Tampilkan menu command admin\n- `/monitor` : Cek status website\n- `/cmd_usage` : Statistik penggunaan bot\n- `/ai_usage` : Statistik penggunaan token AI\n- `/broadcast` : Kirim pesan ke semua pengguna\n- `/answer [id] [pesan]` : Balas pertanyaan user\n- `/integrasi pengguna` : Orang yang menghubungkan aplikasi\n- `/integrasi hapus <id>` : Putuskan aplikasi seseorang dan kosongkan slotnya",
     "menu_footer": "Gunakan command di atas untuk mengakses fitur admin.",
     "cmd_usage_header": "> *STATISTIK PENGGUNAAN BOT* 📊",
     "cmd_usage_total": "Total Eksekusi",
@@ -294,6 +295,15 @@
     "error": "⚠️ Error integrasi: {error}",
     "not_connected": "Kamu belum menghubungkan {app}. Ketik /hubungkan {app} dulu.",
     "daily_limit": "Batas aksi aplikasi hari ini sudah tercapai. Coba lagi besok.",
-    "approval_title": "{app}: {summary}"
+    "approval_title": "{app}: {summary}",
+    "connect_after_button": "Setelah selesai, tekan tombol di bawah.",
+    "connect_after_text": "Setelah selesai, balas *sudah*.",
+    "button_signed_in": "✅ Sudah login",
+    "button_prev": "◀ Sebelumnya",
+    "button_next": "Berikutnya ▶",
+    "connected": "✅ {app} sudah terhubung. Sekarang kamu bisa memintaku memakainya.",
+    "not_yet": "{app} belum terhubung. Selesaikan login lewat link, lalu coba lagi.",
+    "which_app": "Ada beberapa aplikasi yang cocok dengan \"{query}\". Maksudnya yang mana?",
+    "chosen_app": "Menghubungkan {app}…"
   }
 }

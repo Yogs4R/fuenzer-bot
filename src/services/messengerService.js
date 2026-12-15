@@ -10,7 +10,8 @@ const messengers = new Map();
  * @property {boolean} buttons - True when send() can show choice buttons
  * @property {(to: string, text: string, choices?: Array<{id: string, label: string}>) => Promise<Object>} send
  *   Sends a private message to a user id; returns a handle for update()
- * @property {(handle: Object, text: string) => Promise<void>} [update] - Replaces the text and removes the buttons
+ * @property {(handle: Object, text: string, choices?: Array<{id: string, label: string}>) => Promise<void>} [update]
+ *   Replaces the text; replaces the buttons with `choices` or removes them
  */
 
 /** @param {string} platform @param {Messenger} messenger */
@@ -63,19 +64,48 @@ async function send(platform, to, text, choices) {
   return m.send(to, text, m.buttons ? choices : undefined);
 }
 
-/** Replace a sent message's text (and drop its buttons); platforms without edits send a new message. */
-async function update(platform, handle, to, text) {
+/**
+ * Replace a sent message's text. Without `choices` its buttons are removed; with them they are
+ * replaced. Platforms without edits send a new message.
+ */
+async function update(platform, handle, to, text, choices) {
   const m = get(platform);
   if (!m) return;
   if (handle && typeof m.update === 'function') {
     try {
-      await m.update(handle, text);
+      await m.update(handle, text, m.buttons ? choices : undefined);
       return;
     } catch (err) {
       console.warn(`[messenger] ${platform} update failed, sending a new message: ${err.message}`);
     }
   }
-  await m.send(to, text);
+  await m.send(to, text, m.buttons ? choices : undefined);
 }
 
-module.exports = { register, unregister, get, has, bold, code, plain, escapeHtml, send, update };
+// ---------- buttons ----------
+// Button ids look like "<prefix>:<rest>" (Telegram allows 64 bytes). Services register a handler per
+// prefix; the platform adapters route every pressed button here.
+const choiceHandlers = new Map();
+
+/** @param {string} prefix @param {(press: {platform, userId, data, handle, to}) => Promise<{toast?: string}|void>} handler */
+function onChoice(prefix, handler) {
+  choiceHandlers.set(prefix, handler);
+}
+
+function choicePrefix(data) {
+  return String(data || '').split(':')[0];
+}
+
+function hasChoiceHandler(data) {
+  return choiceHandlers.has(choicePrefix(data));
+}
+
+/** Runs the handler for a pressed button; resolves to { handled, toast }. */
+async function handleChoice(press) {
+  const handler = choiceHandlers.get(choicePrefix(press.data));
+  if (!handler) return { handled: false };
+  const r = (await handler(press)) || {};
+  return { handled: true, toast: r.toast || '' };
+}
+
+module.exports = { register, unregister, get, has, bold, code, plain, escapeHtml, send, update, onChoice, hasChoiceHandler, handleChoice };

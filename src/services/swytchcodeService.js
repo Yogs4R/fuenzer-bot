@@ -166,7 +166,34 @@ function firstLine(text) {
 
 /** "GitHub.github@1.1.4" → "GitHub"; "github.issue.create" → "github". */
 function appName(integration) {
-  return String(integration).split('@')[0].split('.')[0];
+  // "<Display name>.<slug>@<version>"; the display name may itself contain dots (Cal.com).
+  const base = String(integration).split('@')[0];
+  const i = base.lastIndexOf('.');
+  return i > 0 ? base.slice(0, i) : base;
+}
+
+/** True when a and b differ by at most one edit (typo tolerance for short queries). */
+function oneEditApart(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  let j = 0;
+  let edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      i += 1;
+      j += 1;
+      continue;
+    }
+    edits += 1;
+    if (edits > 1) return false;
+    if (a.length > b.length) i += 1;
+    else if (b.length > a.length) j += 1;
+    else {
+      i += 1;
+      j += 1;
+    }
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1;
 }
 
 /** Provider slug for auth commands ("GitHub.github@1.1.4" → "github"). */
@@ -187,11 +214,48 @@ function enabledApps() {
   return [...apps.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
+function normName(s) {
+  return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+}
+
+/**
+ * Enabled apps that match a query, best first: exact name/slug (score 4), name prefix (3),
+ * prefix of a word in the name, or a short form like "gcal" (2), anywhere in the name (1).
+ */
+function matchApps(query) {
+  const q = normName(query);
+  if (!q) return [];
+  const scored = enabledApps().map((app) => {
+    const name = normName(app.name);
+    const words = String(app.name).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+    const initials = words.map((w) => w[0]).join('');
+    let score = 0;
+    if (name === q || app.slug === q) score = 4;
+    else if (name.startsWith(q) || app.slug.startsWith(q)) score = 3;
+    else if (words.some((w) => w.startsWith(q)) || (q.length > 1 && q.startsWith(initials.slice(0, -1)) && words.at(-1)?.startsWith(q.slice(initials.length - 1)))) score = 2;
+    else if (name.includes(q) || app.slug.includes(q)) score = 1;
+    else if (q.length >= 4 && words.some((w) => oneEditApart(q, w.slice(0, q.length)))) score = 0.5; // typo: "note" → Notion
+    return { app, score };
+  });
+  const best = Math.max(0, ...scored.map((x) => x.score));
+  // Typo matches only count when nothing better matched.
+  return scored.filter((x) => x.score > 0 && (x.score >= 1 || best < 2)).sort((a, b) => b.score - a.score || a.app.name.localeCompare(b.app.name)).map((x) => ({ ...x.app, score: x.score }));
+}
+
+/**
+ * Resolves an app for an action. Returns { app } when it is clear (an exact match, or the only
+ * match), else { candidates } (possibly empty) so the caller can ask which one.
+ */
+function resolveApp(query) {
+  const found = matchApps(query);
+  const exact = found.filter((a) => a.score === 4);
+  if (exact.length === 1) return { app: exact[0], candidates: [] };
+  if (found.length === 1) return { app: found[0], candidates: [] };
+  return { app: null, candidates: found };
+}
+
 function findApp(name) {
-  const q = String(name || '').trim().toLowerCase();
-  if (!q) return null;
-  const apps = enabledApps();
-  return apps.find((a) => a.name.toLowerCase() === q || a.slug === q) || apps.find((a) => a.name.toLowerCase().startsWith(q)) || null;
+  return resolveApp(name).app;
 }
 
 /** Best enabled tools for a free-text query (simple word scoring, no network). */
@@ -555,6 +619,8 @@ module.exports = {
   enabledTools,
   enabledApps,
   findApp,
+  matchApps,
+  resolveApp,
   searchTools,
   toolInfo,
   isReadMethod,
