@@ -788,7 +788,32 @@ Status: **planned, not started.** The maintainer gives the go before any code is
 - [x] H1 **Verify** the §13.3 / §13.5 (verify) items with the real keys (maintainer creates `ADAPTION_API_KEY` and `SWYTCHCODE_TOKEN`; the agent asks for them through the session's credential form, never in chat).
 - [x] H2 **Adaption provider**: `aiClients.js` registry, `provider` on `AI_MODELS`, the new model list (OpenRouter DeepSeek removed, saved old id mapped), `AI_PROVIDER` / `AI_DEFAULT_MODEL` / `AI_HARNESS_MODEL` / `AI_FALLBACK`, multi-step harness loop with the fallback chain, summary via `GEMMA_MODEL`, wizard + `doctor` + schema + `.env.example`, tests with a fake OpenAI client.
 - [x] H3 **Approval service** + the four platform adapters (Telegram, Discord, Slack buttons; WhatsApp text), tests with fake chats.
-- [ ] H4 **Swytchcode service** (lazy SDK load, tenant rules, access mode, user limit + friendly full message, daily limit, `.swytchcode/` and `tenants.json` under the data home), `/integrations` (paging, search, buttons), `/connect`, `/disconnect`, admin `/integrations users|remove` in `src/commands/integrations/` (bilingual aliases), DM delivery for groups, wizard `integrations` section, `fuenzer-bot integrations list|add|remove`, `doctor` check, tests with a fake runtime.
-- [ ] H5 **Harness tools** `integration_search` / `integration_run` with approval, zod validation, trimming, logging.
-- [ ] H6 **Docs**: README / README.id (Integrations section, providers), ARCHITECTURE (new AD for the approval flow and the tenant rule), DEPLOY, `.env.example`; Docker image check (if the `swy` CLI is needed, it goes into the image).
+- [x] H4 **Swytchcode service** (lazy SDK load, tenant rules, access mode, user limit + friendly full message, daily limit, `.swytchcode/` and `tenants.json` under the data home), `/integrations` (paging, search, buttons), `/connect`, `/disconnect`, admin `/integrations users|remove` in `src/commands/integrations/` (bilingual aliases), DM delivery for groups, wizard `integrations` section, `fuenzer-bot integrations list|add|remove`, `doctor` check, tests with a fake runtime.
+- [x] H5 **Harness tools** `integration_search` / `integration_run` with approval, zod validation, trimming, logging.
+- [x] H6 **Docs**: README / README.id (Integrations section, providers), ARCHITECTURE (new AD for the approval flow and the tenant rule), DEPLOY, `.env.example`; Docker image check (if the `swy` CLI is needed, it goes into the image).
 - [ ] H7 **Submission**: release v1.4.0, write-up; demo video only if required (connect GitHub from Telegram, approve with a button, a Notion page from WhatsApp, a SEA-LION reply in Bahasa Indonesia).
+
+### 13.12 Status and what is left (2026-12-15, end of the build session)
+
+Done on `feat/holiday-hacks` (72 tests pass, no network in tests):
+- H2 Adaption provider and harness brain; H3 approvals on all four platforms; H4 `swytchcodeService` (async CLI, no SDK), `/integrations` (`/integrasi`), `/connect` (`/hubungkan`), `/disconnect` (`/putuskan`), admin `/integrations users|remove`, wizard section `integrations`, `fuenzer-bot integrations list|add|remove`, doctor checks; H5 `integration_search` / `integration_run`; H6 README, README.id, ARCHITECTURE `[AD-12]` / `[AD-13]`, AGENTS, `.env.example`.
+- Checked live in the cloud session: Adaption DeepSeek searched and ran the GitHub tools through the real Swytchcode CLI; a write asked for approval; an unconnected account got the `/connect github` step. `doctor` showed the token as valid.
+
+Differences from the plan above (kept simple on purpose):
+- `/integrations` pages with text (`/integrations 2`) on every platform; the ◀ / ▶ buttons (§13.7) are **not built**.
+- No "I've signed in" button: after signing in, the user types `/integrations` and sees ✅ (status from `auth status`).
+- Before asking for approval, `integration_run` checks the connection first, so nobody approves an action that would fail.
+- Validation of tool arguments is by hand (enabled-tool check, required inputs, object type); the bot has no `zod` dependency.
+- `/integrations <word>` matches by substring (`git` → GitHub), not by fuzzy search.
+- WhatsApp groups: `/connect` and write actions answer "use a private chat" (a group participant's JID is not always the DM JID).
+- The once-a-day admin notice when the user limit is full needs a `notifyAdmins` callback the handlers do not pass yet; for now it is a log line.
+- Telegram: when the bot cannot DM someone who never started it, the reply is the generic "could not DM you" text, without a deep link.
+- Removing tools edits `tooling.json` (the CLI has no remove command).
+
+Left to do (maintainer or a later session):
+1. **Test on the VPS** with real bots (cannot be done from a cloud session): Telegram/Discord/Slack buttons, the WhatsApp "ya/batal" reply and message edit, `/connect github` → sign in → `/integrations` shows ✅ → "create an issue …" → approve → issue created. On the server: `fuenzer-bot onboard --section integrations` (or `--section ai` for the Adaption key), `fuenzer-bot integrations add github`, then `fuenzer-bot doctor`.
+2. **Docker**: the CLI binary comes from the `swytchcode-cli-linux-<arch>` optional dependency (`npm ci --omit=dev` keeps optional deps). Check the next image: `docker run --rm ghcr.io/yogs4r/fuenzer-bot:<tag> integrations list`.
+3. Notion and Google Calendar: enable tools with `fuenzer-bot integrations add notion` / `add googlecalendar` and try one read and one write each.
+4. Nice to have: ◀ / ▶ paging buttons, "I've signed in" button, the admin "full" notice, a Telegram deep link.
+5. **H7**: PR `feat/holiday-hacks` → `main` (after the maintainer's OK), release v1.4.0 (`docs/RELEASING.md`), the Holiday Hacks write-up. Video only if the organizers require one.
+

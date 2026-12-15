@@ -75,7 +75,6 @@ Personal omni-channel productivity bot running concurrently on WhatsApp (Baileys
 - `install.sh` (curl installer, `--provision` for a fresh VM) and `scripts/setup-vm.sh` (wrapper): check with `bash -n`; npm needs `git` (Baileys installs libsignal from GitHub).
 - Docker: the image entrypoint is the CLI (`docker compose run --rm fuenzerbot onboard`), data in the `/data` volume, `FUENZER_BOT_DOCKER=1` makes service commands print the `docker compose` equivalent.
 
-
 ## AI providers, integrations, approvals (Holiday Hacks, `docs/PLANNING.md` §13)
 
 - LLM clients come only from `src/lib/aiClients.js` (`openrouter`, `adaption`); model → provider through `aiPreferenceService.providerOfModel`. Never create an `OpenAI` client elsewhere.
