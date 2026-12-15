@@ -167,7 +167,7 @@ jobs:
           username: ${{ secrets.USERNAME }}
           key: ${{ secrets.SSH_KEY }}
           envs: APP_DIR
-          command_timeout: 15m
+          command_timeout: 40m
           script: |
             bash -l -s <<'DEPLOY'
             set -euo pipefail
@@ -176,6 +176,7 @@ jobs:
             [ -f bin/fuenzer-bot.js ] || { git fetch origin && git reset --hard origin/main; }
             # The code on disk can be newer than node_modules (first deploy of the CLI, or a run that
             # stopped half way): the CLI then cannot start, so install its dependencies first.
+            # npm ci takes over 10 minutes on a small VM: never run it twice (update skips it when nothing changed).
             node bin/fuenzer-bot.js --version >/dev/null 2>&1 || npm ci --omit=dev --no-audit --no-fund
             # git fetch + reset --hard origin/main, npm ci --omit=dev, restart the service
             node bin/fuenzer-bot.js update --hard

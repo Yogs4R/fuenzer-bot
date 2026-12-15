@@ -120,3 +120,16 @@ test('stableNodePath: fnm versioned node → default alias when it points to the
   assert.strictEqual(stableNodePath(exec), exec, 'no alias → keep the real path');
   assert.strictEqual(stableNodePath('/usr/bin/node'), '/usr/bin/node');
 });
+
+test('missingDependencies lists runtime dependencies absent from node_modules', () => {
+  const { missingDependencies } = require('../../src/cli/service');
+  const root = fs.mkdtempSync(path.join(require('os').tmpdir(), 'fzbot-deps-'));
+  fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ dependencies: { a: '1', '@s/b': '1' }, devDependencies: { c: '1' } }));
+  assert.deepStrictEqual(missingDependencies(root), ['a', '@s/b']);
+  for (const name of ['a', '@s/b']) {
+    fs.mkdirSync(path.join(root, 'node_modules', name), { recursive: true });
+    fs.writeFileSync(path.join(root, 'node_modules', name, 'package.json'), '{}');
+  }
+  assert.deepStrictEqual(missingDependencies(root), []);
+  fs.rmSync(root, { recursive: true, force: true });
+});
