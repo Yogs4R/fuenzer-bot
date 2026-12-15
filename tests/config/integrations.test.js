@@ -55,6 +55,11 @@ process.stdin.on('end', () => {
     const tooling = JSON.parse(fs.readFileSync('.swytchcode/tooling.json', 'utf8')).tools[b];
     console.log(JSON.stringify([{ canonical_id: b, http_method: method, endpoint: '/x', inputs: tooling.inputs }]));
   } else if (a === 'exec') {
+    if (!args.includes('--stdin')) {
+      // Like swytchcode 2.28.3: without --stdin the JSON on stdin is ignored.
+      console.error(JSON.stringify({ error: 'input validation failed: missing required field "owner"', category: 'validation' }));
+      process.exit(2);
+    }
     if (!connected) {
       console.error(JSON.stringify({ error: 'end user "' + tenant + '" has not connected github yet', category: 'tenant_not_connected' }));
       process.exit(3);
@@ -180,7 +185,7 @@ test('harness tools: search, read runs directly, write asks for approval, not co
   assert.strictEqual(done.status, 'done');
   assert.match(sent.at(-1).text, /number: 12[\s\S]*html_url: https:\/\/github\.com\/o\/r\/issues\/12/);
   const exec = calls().find((c) => c.args[0] === 'exec' && c.args[1] === 'github.issue.create');
-  assert.deepStrictEqual(exec.args.slice(2), ['--json', '--tenant', 'tg:5']);
+  assert.deepStrictEqual(exec.args.slice(2), ['--stdin', '--json', '--tenant', 'tg:5']);
   assert.deepStrictEqual(JSON.parse(exec.input), { params: { owner: 'o', repo: 'r' }, body: { title: 'Login broken' } });
 
   const stranger = buildIntegrationTools({ platform: 'telegram', userId: '8', lang: 'en' });

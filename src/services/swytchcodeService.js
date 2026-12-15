@@ -529,7 +529,8 @@ async function runTool(toolId, args, tenant) {
   const info = (await toolInfo(toolId)) || { inputs: tool.inputs };
   const missing = missingRequired(info.inputs, args);
   if (missing.length) return { ok: false, category: 'invalid_input', error: `Missing: ${missing.join(', ')}` };
-  const r = await runCli(['exec', toolId, '--json', '--tenant', tenant], { input: splitArgs(info.inputs, args) });
+  // --stdin is required: without it the CLI ignores stdin and reports the inputs as missing.
+  const r = await runCli(['exec', toolId, '--stdin', '--json', '--tenant', tenant], { input: splitArgs(info.inputs, args) });
   const slug = toolId.split('.')[0];
   console.log(`[swytchcode] exec ${toolId} tenant=${tenant} ${r.code === 0 ? 'ok' : `error=${r.error?.category}`}`);
   if (r.code !== 0) return { ok: false, category: r.error?.category || 'cli_error', error: r.error?.error || 'failed', app: slug };
