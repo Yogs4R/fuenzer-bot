@@ -249,6 +249,20 @@ function readAuditLog() {
   }
 }
 
+function encodeGmailRaw(to, subject, body) {
+  const safeTo = String(to || '').replace(/[\r\n]+/g, ' ').trim();
+  const safeSubject = String(subject || '').replace(/[\r\n]+/g, ' ').trim();
+  const rfc2822 = [
+    `To: ${safeTo}`,
+    `Subject: ${safeSubject}`,
+    'MIME-Version: 1.0',
+    'Content-Type: text/plain; charset="UTF-8"',
+    '',
+    String(body || ''),
+  ].join('\r\n');
+  return Buffer.from(rfc2822, 'utf8').toString('base64url');
+}
+
 function formatAlertEmail(entry) {
   const subject = `[Fuenzer Bot Security] Blocked: ${entry.rule}${entry.toolId ? ` (${entry.toolId})` : ''}`;
   const body = [
@@ -305,7 +319,7 @@ async function reportSecurityEvent(event = {}) {
   lastAlertAt.set(dedupKey, nowMs);
 
   const { subject, body } = formatAlertEmail(entry);
-  const gmailTool = alertCfg.gmail_tool || 'gmail.messages.send';
+  const gmailTool = alertCfg.gmail_tool || 'gmail.user.send.create1';
   const alertTenant = String(process.env.SECURITY_ALERT_TENANT || entry.tenant || 'owner').trim();
 
   try {
@@ -315,9 +329,12 @@ async function reportSecurityEvent(event = {}) {
     }
     const swy = require('./swytchcodeService');
     if (!swy.enabled()) return { logged: true, emailed: false, reason: 'swytchcode_disabled' };
-    const r = await swy.runTool(gmailTool, { to, subject, body }, alertTenant);
+    const raw = encodeGmailRaw(to, subject, body);
+    const r = await swy.runTool(gmailTool, { userId: 'me', body: { raw } }, alertTenant);
+    if (!r?.ok) console.warn(`[security] alert email via ${gmailTool} failed: ${r?.error || r?.category || 'unknown'}`);
     return { logged: true, emailed: Boolean(r?.ok), reason: r?.ok ? 'sent' : r?.error || 'send_failed' };
   } catch (err) {
+    console.warn(`[security] alert email error: ${err.message}`);
     return { logged: true, emailed: false, reason: err.message };
   }
 }
@@ -341,6 +358,7 @@ module.exports = {
   dailySpendFor,
   scanTextForInjection,
   reportSecurityEvent,
+  encodeGmailRaw,
   readAuditLog,
   auditLogFile,
   _setAlertSender,

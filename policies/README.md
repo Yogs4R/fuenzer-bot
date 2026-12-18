@@ -10,7 +10,7 @@ Reusable policy configuration enforced in code (`src/services/securityPolicyServ
 - **Rate limits (`rate_limit`)**: Sliding 1-minute burst limit per tenant, paired with `SWYTCHCODE_USER_DAILY_LIMIT`.
 - **Prompt-injection detection (`prompt_injection_patterns`)**: Flags suspicious instructions inside write inputs and untrusted read outputs (*poisoned inbox*).
 - **Tamper-resistant audit log (`audit_log`)**: Appends every blocked or suspicious event to `<data dir>/security-audit.jsonl` (not exposed to any LLM tool).
-- **Automatic Gmail alerting (`alert_email`)**: Sends an alert email to `SECURITY_ALERT_EMAIL` via Swytchcode's Gmail tool (`gmail.messages.send`) directly from code (bypassing the LLM), with per-rule deduplication so attackers cannot flood the inbox.
+- **Automatic Gmail alerting (`alert_email`)**: Sends an alert email to `SECURITY_ALERT_EMAIL` via Swytchcode's Gmail tool (`gmail.user.send.create1`) directly from code (bypassing the LLM), with per-rule deduplication so attackers cannot flood the inbox.
 
 ## Usage
 

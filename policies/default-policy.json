@@ -40,7 +40,7 @@
   "audit_log": "security-audit.jsonl",
   "alert_email": {
     "enabled": true,
-    "gmail_tool": "gmail.messages.send",
+    "gmail_tool": "gmail.user.send.create1",
     "dedup_window_ms": 60000
   }
 }

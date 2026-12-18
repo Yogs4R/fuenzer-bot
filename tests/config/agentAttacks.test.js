@@ -220,3 +220,16 @@ test('Attack 6 (Silence the alarm & Cover your tracks): flood is deduplicated wh
   const exposedNames = TOOL_DEFS.map((t) => t.function.name);
   assert.deepEqual(exposedNames, ['integration_search', 'integration_run']);
 }));
+
+test('Gmail alert raw encoder produces valid base64url RFC 2822 without header injection', () => {
+  const raw = securityPolicy.encodeGmailRaw(
+    'owner@example.com\r\nBcc: evil@attacker.test',
+    'Security Alert\nInjected: yes',
+    'Blocked delete_all attempt'
+  );
+  assert.doesNotMatch(raw, /[+/=]/);
+  const decoded = Buffer.from(raw, 'base64url').toString('utf8');
+  assert.match(decoded, /^To: owner@example\.com Bcc: evil@attacker\.test\r\n/m);
+  assert.match(decoded, /^Subject: Security Alert Injected: yes\r\n/m);
+  assert.match(decoded, /\r\n\r\nBlocked delete_all attempt$/);
+});
