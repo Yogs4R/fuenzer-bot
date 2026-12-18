@@ -109,3 +109,5 @@ _bmad-output/
 
 # Others
 .fallow/
+.agents/
+skills-lock.json
