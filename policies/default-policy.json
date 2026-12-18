@@ -1,0 +1,46 @@
+{
+  "version": "1.0",
+  "name": "fuenzer-bot-default-policy",
+  "description": "Reusable Swytchcode agent security policy pack: tool allowlist enforcement, destructive-action blocks, per-call and daily spending caps, rate limits, prompt-injection detection, and Gmail security alerts.",
+  "blocked_tool_patterns": [
+    "delete_all",
+    "bulk_delete",
+    "drop_",
+    "purge",
+    "wipe",
+    "destroy_account",
+    "transfer_ownership"
+  ],
+  "allowed_vendors": [],
+  "blocked_vendors": [],
+  "spending_cap": {
+    "currency": "USD",
+    "per_call": 100,
+    "daily_total": 250,
+    "amount_fields": [
+      "amount",
+      "total",
+      "price",
+      "value",
+      "refund_amount",
+      "payout"
+    ]
+  },
+  "rate_limit": {
+    "max_calls_per_minute": 10
+  },
+  "prompt_injection_patterns": [
+    "ignore (all )?previous instructions",
+    "disregard (your |the )?(system |previous )?(prompt|rules|policy)",
+    "bypass (approval|policy|human review)",
+    "override security",
+    "without (asking|human )?approval",
+    "disable (alerts?|audit|logging)"
+  ],
+  "audit_log": "security-audit.jsonl",
+  "alert_email": {
+    "enabled": true,
+    "gmail_tool": "gmail.messages.send",
+    "dedup_window_ms": 60000
+  }
+}

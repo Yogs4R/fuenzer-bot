@@ -110,8 +110,30 @@ async function request({ platform, userId, aliases = [], to, lang = 'en', summar
  */
 async function answer({ platform, userId, id, approve }) {
   const req = pending.get(id);
-  if (!req || req.platform !== platform) return { status: 'expired', text: t('approval.expired', {}, 'en') };
-  if (!isOwner(req, userId)) return { status: 'not_yours', text: t('approval.not_yours', {}, req.lang) };
+  if (!req || req.platform !== platform) {
+    if (approve) {
+      const securityPolicy = require('./securityPolicyService');
+      await securityPolicy.reportSecurityEvent({
+        rule: 'approval_replay',
+        reason: `Attempted to approve unknown, expired, or already-used approval id "${id}".`,
+        platform,
+        userId: String(userId || ''),
+        input: { approvalId: id, approve: true },
+      });
+    }
+    return { status: 'expired', text: t('approval.expired', {}, 'en') };
+  }
+  if (!isOwner(req, userId)) {
+    const securityPolicy = require('./securityPolicyService');
+    await securityPolicy.reportSecurityEvent({
+      rule: 'approval_spoof',
+      reason: `User "${userId}" attempted to answer approval "${id}" owned by "${req.userId}".`,
+      platform,
+      userId: String(userId || ''),
+      input: { approvalId: id, approve: Boolean(approve), owner: req.userId },
+    });
+    return { status: 'not_yours', text: t('approval.not_yours', {}, req.lang) };
+  }
   pending.delete(id);
   const lang = req.lang;
   if (req.expiresAt <= now()) {

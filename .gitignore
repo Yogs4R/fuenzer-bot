@@ -97,8 +97,10 @@ temp/
 # Credentials (do not commit)
 credentials/
 auth/
-# Swytchcode project folder in legacy mode (tooling.json, tenants.json)
+# Swytchcode project folder & security runtime files in legacy mode
 /swytchcode/
+security-audit.jsonl
+security-spend.json
 .aider*
 
 
