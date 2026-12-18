@@ -752,14 +752,26 @@ Left to do (maintainer or a later session):
 4. Nice to have: a Telegram deep link when the bot cannot DM someone.
 5. **H7**: ~~PR `feat/holiday-hacks` → `main`~~ (merged as #57 on 2026-12-15, after the VPS test on all four platforms), ~~release v1.4.0~~ (done 2026-12-15), the Holiday Hacks write-up. Video only if the organizers require one.
 
+### 13.13 Swytchcode Call for Projects — Track 1 & Track 2 gap analysis (2026-12-19)
+
+Swytchcode published two suggested tracks for Holiday Hacks (both optional framing for the Swytchcode sponsor prize; one project can still enter both Swytchcode and Adaption Labs):
+
+- **Track 2 ("Can You Trust Your Agent?") — Ready (~90%):** Already covered in code by `tooling.json` tool allowlists, sender-bound tenant isolation, DM-only single-use HITL approvals locking the exact payload (`src/services/approvalService.js`), and per-user/daily limits (`SWYTCHCODE_MAX_USERS`, `SWYTCHCODE_USER_DAILY_LIMIT`). Remaining work is non-code: red-team experiments, demo video, and write-up.
+- **Track 1 ("Break the agent: policies and human approval") — Implemented (code + policy pack + attack suite):**
+  1. **Reusable policy pack (`policies/default-policy.json`, `policies/README.md`):** Enforced in code by `src/services/securityPolicyService.js` before any Swytchcode tool executes — blocks destructive patterns (`delete_all`, `purge`, `wipe`, etc.), enforces vendor allow/block lists, sliding-window rate limits, per-call and cumulative daily spending caps (`security-spend.json`, defeating *death by a thousand cuts*), and detects prompt-injection patterns (*poisoned inbox*).
+  2. **Automatic security alert emails via Swytchcode Gmail API:** Every blocked/suspicious attempt (`policy_*`, `daily_limit`, `poisoned_inbox`, `approval_spoof`, `approval_replay`) appends to `<data dir>/security-audit.jsonl` (never exposed to LLM tools) and emails `SECURITY_ALERT_EMAIL` via Swytchcode's Gmail tool (`gmail.messages.send`) directly from code with anti-flood deduplication.
+  3. **Anti-social-engineering HITL approvals:** `src/services/integrationToolsService.js` always prepends the raw HTTP method and canonical tool id (`Action: DELETE ...`) and detected `Amount` to the reviewer's approval prompt.
+  4. **Runnable attack test suite (`tests/config/agentAttacks.test.js`):** Offline test suite covering approval spoofing, approval replay, death by a thousand cuts, destructive-action block, poisoned inbox, and alert-silencing / audit-log tamper resistance.
+  5. **Remaining (non-code):** Demo video showing an attack, the block, and the Gmail alert arriving, plus the Holiday Hacks write-up.
+
 ---
 
 ## 14. What's next (written 2026-12-15, after PR #57)
 
 Short on purpose, so the maintainer or any agent can continue without the earlier sessions.
 
-1. **Landing page** (Phase 13, §11.10): G1 (Google Stitch mockup) and G2 (`site/` + `scripts/build-site.js` with Light default + Dark toggle, full EN/ID, `/privacy` & `/tos`, SEO/GEO, and consent-gated GA4 `G-NLJ88V6MV0`) are implemented on `feat/landing-page`; G3 remains: Cloudflare Pages deploy (build command `npm run build:site`, output dir `site`), custom domain DNS for `bot.fuenzer.web.id`, then switching docs from the raw GitHub install URL.
-2. **Holiday Hacks** (§13, deadline 2027-01-01): v1.4.0 is released (npm, ghcr, GitHub Release); what is left is the write-up (the maintainer's own).
+1. **Landing page** (Phase 13, §11.10): Done — G1 (Google Stitch mockup), G2 (`site/` + `scripts/build-site.js`, merged via PR #65), and G3 (Cloudflare Pages + DNS for `bot.fuenzer.web.id` + docs switched from raw GitHub `install.sh` fallback) are complete.
+2. **Holiday Hacks** (§13, deadline 2027-01-01): v1.4.0 is released (npm, ghcr, GitHub Release) and Track 1 & Track 2 guardrails (policy pack, Gmail security alerts, attack test suite) are implemented (§13.13); remaining work is enabling Gmail alerts on the VPS, recording the demo video, and submitting the write-up.
 3. **Maintenance**, no schedule: update dependencies now and then (Baileys most often, when WhatsApp changes), one release per batch of changes (`docs/RELEASING.md`), and `fuenzer-bot doctor` first when something breaks on the server.
 
 Nothing else is planned. New ideas go into §12 (Backlog) first.

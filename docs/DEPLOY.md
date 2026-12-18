@@ -41,8 +41,6 @@ npm install -g fuenzer-bot && fuenzer-bot onboard
 npx fuenzer-bot
 ```
 
-Until `bot.fuenzer.web.id` is live, use `https://raw.githubusercontent.com/Yogs4R/fuenzer-bot/main/install.sh`.
-
 Installer options: `--version <x.y.z>`, `--provision`, `--skip-onboard`, `--no-pm2`, `--allow-root` (a dedicated user is recommended), `--uninstall` (removes the service and the package, keeps `~/.fuenzer-bot`). `--provision` never runs `apt upgrade`. If the npm global folder is not writable, the installer uses `~/.local` and adds it to your `PATH`: open a new shell afterwards.
 
 ## Set up with the wizard
