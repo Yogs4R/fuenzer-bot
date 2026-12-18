@@ -114,7 +114,7 @@
             <button type="button" data-lang-btn="id" aria-pressed="false" class="lang-btn px-2 py-1 rounded-sm font-mono text-mono-sm text-on-surface-muted hover:text-on-surface transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">ID</button>
           </div>
 
-          <button id="theme-toggle-btn" type="button" aria-label="Switch to dark mode" aria-pressed="true" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface-container text-on-surface-muted border border-outline-variant hover:text-on-surface hover:bg-surface-container-high focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+          <button id="theme-toggle-btn" type="button" aria-label="Switch to dark mode" aria-pressed="false" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface-container text-on-surface-muted border border-outline-variant hover:text-on-surface hover:bg-surface-container-high focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
             <span id="theme-toggle-icon" class="material-symbols-outlined text-title-md" aria-hidden="true">dark_mode</span>
           </button>
         </div>
@@ -153,6 +153,7 @@
         <ul data-i18n-html="privS2List" class="list-disc pl-5 flex flex-col gap-gutter-xs font-body text-body-md text-on-surface-muted">
           <li><strong>Essential local storage:</strong> We store your chosen theme (<code class="font-mono text-mono-sm text-on-surface">fuenzer-theme</code>), language (<code class="font-mono text-mono-sm text-on-surface">fuenzer-lang</code>), and cookie preference (<code class="font-mono text-mono-sm text-on-surface">fuenzer-cookie-consent</code>) in browser <code class="font-mono text-mono-sm text-on-surface">localStorage</code>.</li>
           <li><strong>Optional Google Analytics 4 (<code class="font-mono text-mono-sm text-on-surface">G-NLJ88V6MV0</code>):</strong> The Google Analytics script is not loaded by default. It only loads if you click <strong>Accept</strong> on the bottom cookie bar. If you click <strong>Decline</strong> or ignore the bar, Google Analytics is never loaded.</li>
+          <li><strong>Static asset CDNs:</strong> This page loads fonts from Google Fonts and styles from Tailwind CDN on page load; those CDN providers receive standard IP/request headers from your browser.</li>
           <li><strong>GitHub API request:</strong> Your browser may call GitHub's public repository endpoint once on page load to display the live star count for <code class="font-mono text-mono-sm text-on-surface">Yogs4R/fuenzer-bot</code>.</li>
         </ul>
       </section>

@@ -161,7 +161,7 @@
     tosS2Title: '2. Tanggung Jawab Kamu saat Self-Hosting',
     tosS2Desc: 'Saat menjalankan instance Fuenzer Bot sendiri, kamu bertanggung jawab atas:',
     tosS3Title: '3. Tanpa Jaminan (As-Is)',
-    tosS3Desc: 'Sesuai lisensi MIT, perangkat lunak ini disediakan "apa adanya", tanpa jaminan dalam bentuk apa pun, baik tersurat maupun tersirat, termasuk namun tidak terbatas pada kesesuaian untuk tujuan tertentu.',
+    tosS3Desc: 'Sesuai lisensi MIT, perangkat lunak ini disediakan "apa adanya", tanpa jaminan dalam bentuk apa pun, baik tersurat maupun tersirat, termasuk namun tidak terbatas pada jaminan kelayakan dagang, kesesuaian untuk tujuan tertentu, maupun bebas dari pelanggaran hak.',
     tosS4Title: '4. Penggunaan Situs Dokumentasi',
     tosS5Title: '5. Pembaruan & Kontak'
   };
@@ -195,7 +195,7 @@
     privS1Desc: 'Saat kamu menjalankan <code class="font-mono text-mono-sm text-on-surface">fuenzer-bot</code> di mesin atau container milikmu sendiri:',
     privS1List: '<li><strong>Rahasia tetap lokal:</strong> API key, token platform, dan sesi WhatsApp tersimpan di <code class="font-mono text-mono-sm text-on-surface">~/.fuenzer-bot/</code> (atau folder aplikasi mode legacy) dengan izin <code class="font-mono text-mono-sm text-on-surface">.env</code> mode <code class="font-mono text-mono-sm text-on-surface">600</code>.</li><li><strong>Enkripsi di database:</strong> Isi pesan grup di <code class="font-mono text-mono-sm text-on-surface">chat_buffer</code> dan catatan keuangan dienkripsi di sisi aplikasi memakai <strong>AES-256-GCM</strong> sebelum disimpan ke proyek Supabase milikmu sendiri.</li><li><strong>Retensi sementara:</strong> Pesan yang sudah diringkas dihapus otomatis setelah masa tenggang 24 jam; pesan tidak aktif yang belum diringkas kedaluwarsa setelah 7 hari.</li><li><strong>Integrasi pihak ketiga:</strong> Permintaan yang kamu kirim ke penyedia AI (Adaption, OpenRouter, Google Gemma, ElevenLabs, Browserbase) atau Swytchcode mengikuti kebijakan privasi masing-masing penyedia.</li>',
     privS2Desc: 'Situs statis ini dihosting di Cloudflare Pages. Kami meminimalkan pelacakan:',
-    privS2List: '<li><strong>Penyimpanan lokal penting:</strong> Kami menyimpan pilihan tema (<code class="font-mono text-mono-sm text-on-surface">fuenzer-theme</code>), bahasa (<code class="font-mono text-mono-sm text-on-surface">fuenzer-lang</code>), dan persetujuan cookie (<code class="font-mono text-mono-sm text-on-surface">fuenzer-cookie-consent</code>) di <code class="font-mono text-mono-sm text-on-surface">localStorage</code> browser agar preferensi tetap tersimpan.</li><li><strong>Google Analytics 4 opsional (<code class="font-mono text-mono-sm text-on-surface">G-NLJ88V6MV0</code>):</strong> Skrip Google Analytics tidak dimuat secara default. Skrip hanya dimuat jika kamu menekan <strong>Terima</strong> pada banner cookie di bawah layar. Jika memilih <strong>Tolak</strong> atau menutup banner tanpa menerima, Google Analytics tidak dijalankan.</li><li><strong>Permintaan GitHub API:</strong> Browser dapat memanggil endpoint publik GitHub API sekali saat halaman dimuat untuk menampilkan jumlah bintang repository <code class="font-mono text-mono-sm text-on-surface">Yogs4R/fuenzer-bot</code>.</li>',
+    privS2List: '<li><strong>Penyimpanan lokal penting:</strong> Kami menyimpan pilihan tema (<code class="font-mono text-mono-sm text-on-surface">fuenzer-theme</code>), bahasa (<code class="font-mono text-mono-sm text-on-surface">fuenzer-lang</code>), dan persetujuan cookie (<code class="font-mono text-mono-sm text-on-surface">fuenzer-cookie-consent</code>) di <code class="font-mono text-mono-sm text-on-surface">localStorage</code> browser agar preferensi tetap tersimpan.</li><li><strong>Google Analytics 4 opsional (<code class="font-mono text-mono-sm text-on-surface">G-NLJ88V6MV0</code>):</strong> Skrip Google Analytics tidak dimuat secara default. Skrip hanya dimuat jika kamu menekan <strong>Terima</strong> pada banner cookie di bawah layar. Jika memilih <strong>Tolak</strong> atau menutup banner tanpa menerima, Google Analytics tidak dijalankan.</li><li><strong>CDN aset statis:</strong> Halaman ini memuat font dari Google Fonts dan styling dari Tailwind CDN pada setiap pemuatan halaman; penyedia CDN menerima alamat IP standar dari permintaan browser.</li><li><strong>Permintaan GitHub API:</strong> Browser dapat memanggil endpoint publik GitHub API sekali saat halaman dimuat untuk menampilkan jumlah bintang repository <code class="font-mono text-mono-sm text-on-surface">Yogs4R/fuenzer-bot</code>.</li>',
     privS3Desc: 'Kamu dapat mengubah atau menarik persetujuan cookie Google Analytics kapan saja menggunakan tombol di bawah ini:',
     privS4Desc: 'Fuenzer Bot open source di <a href="https://github.com/Yogs4R/fuenzer-bot" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline underline-offset-4">GitHub</a>. Untuk pertanyaan privasi, hubungi <a href="mailto:fuenzerofficial@gmail.com" class="text-primary hover:underline underline-offset-4">fuenzerofficial@gmail.com</a>. Untuk laporan kerentanan keamanan, ikuti panduan di <a href="https://github.com/Yogs4R/fuenzer-bot/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline underline-offset-4">SECURITY.md</a>.',
 
@@ -297,9 +297,23 @@
     renderDemoReply();
     renderAesState();
     renderConsentStatus();
+    updateThemeButtonLabel();
+  }
+
+  function updateThemeButtonLabel() {
+    var themeBtn = document.getElementById('theme-toggle-btn');
+    if (!themeBtn) return;
+    var isLight = document.documentElement.classList.contains('light-theme');
+    themeBtn.setAttribute('aria-pressed', isLight ? 'false' : 'true');
+    if (currentLang === 'id') {
+      themeBtn.setAttribute('aria-label', isLight ? 'Beralih ke mode gelap' : 'Beralih ke mode terang');
+    } else {
+      themeBtn.setAttribute('aria-label', isLight ? 'Switch to dark mode' : 'Switch to light mode');
+    }
   }
 
   function loadGoogleAnalytics() {
+    window['ga-disable-' + GA_ID] = false;
     if (window.__fuenzerGaLoaded) return;
     window.__fuenzerGaLoaded = true;
     window.dataLayer = window.dataLayer || [];
@@ -311,6 +325,10 @@
     script.async = true;
     script.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(GA_ID);
     document.head.appendChild(script);
+  }
+
+  function disableGoogleAnalytics() {
+    window['ga-disable-' + GA_ID] = true;
   }
 
   function setupCookies() {
@@ -344,6 +362,7 @@
     if (declineBtn) {
       declineBtn.addEventListener('click', function () {
         try { localStorage.setItem(CONSENT_KEY, 'declined'); } catch (e) {}
+        disableGoogleAnalytics();
         if (banner) banner.setAttribute('hidden', '');
         renderConsentStatus();
       });
@@ -352,6 +371,7 @@
     if (resetBtn) {
       resetBtn.addEventListener('click', function () {
         try { localStorage.removeItem(CONSENT_KEY); } catch (e) {}
+        disableGoogleAnalytics();
         if (banner) banner.removeAttribute('hidden');
         renderConsentStatus();
       });
@@ -374,18 +394,11 @@
       if (isLight) {
         document.documentElement.classList.add('light-theme');
         if (themeIcon) themeIcon.textContent = 'dark_mode';
-        if (themeBtn) {
-          themeBtn.setAttribute('aria-label', 'Switch to dark mode');
-          themeBtn.setAttribute('aria-pressed', 'true');
-        }
       } else {
         document.documentElement.classList.remove('light-theme');
         if (themeIcon) themeIcon.textContent = 'light_mode';
-        if (themeBtn) {
-          themeBtn.setAttribute('aria-label', 'Switch to light mode');
-          themeBtn.setAttribute('aria-pressed', 'false');
-        }
       }
+      updateThemeButtonLabel();
     }
 
     var savedTheme = null;
@@ -448,9 +461,11 @@
           navigator.clipboard.writeText(cmd).catch(function () {});
         }
         if (copyIcon) {
+          if (copyBtn._copyTimer) clearTimeout(copyBtn._copyTimer);
           copyIcon.textContent = 'check';
-          setTimeout(function () {
+          copyBtn._copyTimer = setTimeout(function () {
             copyIcon.textContent = 'content_copy';
+            copyBtn._copyTimer = null;
           }, 1500);
         }
       });
@@ -466,9 +481,11 @@
         }
         var icon = btn.querySelector('.material-symbols-outlined');
         if (icon) {
+          if (btn._copyTimer) clearTimeout(btn._copyTimer);
           icon.textContent = 'check';
-          setTimeout(function () {
+          btn._copyTimer = setTimeout(function () {
             icon.textContent = 'content_copy';
+            btn._copyTimer = null;
           }, 1500);
         }
       });
@@ -750,8 +767,12 @@
           navigator.clipboard.writeText(scene.cmd).catch(function () {});
         }
         if (copyIcon) {
+          if (copyBtn._copyTimer) clearTimeout(copyBtn._copyTimer);
           copyIcon.textContent = 'check';
-          setTimeout(function () { copyIcon.textContent = 'content_copy'; }, 1500);
+          copyBtn._copyTimer = setTimeout(function () {
+            copyIcon.textContent = 'content_copy';
+            copyBtn._copyTimer = null;
+          }, 1500);
         }
       });
     }
