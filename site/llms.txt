@@ -1,0 +1,45 @@
+# Fuenzer Bot
+
+> Open-source, self-hosted personal assistant bot running WhatsApp, Telegram, Discord, and Slack concurrently from a single Node.js process on your own server.
+
+- Website: https://bot.fuenzer.web.id/
+- Repository: https://github.com/Yogs4R/fuenzer-bot
+- npm package: https://www.npmjs.com/package/fuenzer-bot
+- Docker image: ghcr.io/yogs4r/fuenzer-bot
+- License: MIT
+- Runtime: Node.js >= 22.12.0 or Docker
+
+## Install Options
+
+- One-line installer: `curl -fsSL https://bot.fuenzer.web.id/install.sh | bash`
+- Run without global install: `npx fuenzer-bot`
+- Global npm install: `npm i -g fuenzer-bot && fuenzer-bot onboard`
+- Docker Compose: `docker compose pull && docker compose run --rm fuenzerbot onboard`
+
+## Supported Chat Platforms
+
+- WhatsApp (Baileys — QR scan or pairing code)
+- Telegram (Telegraf — native `/` command menu)
+- Discord (discord.js — native `/` slash commands)
+- Slack (Bolt Socket Mode — native `/` slash commands)
+
+## Core Features
+
+- **Morning Sloth Briefing**: Buffers busy group chats in encrypted Supabase (`chat_buffer`) and sends a scheduled daily digest (Google Gemma) plus an optional ElevenLabs voice note.
+- **Natural-Language AI Harness**: Executes domain actions (finance tracker, reminders, weather, prayer times, research) via open-weight models through Adaption (DeepSeek, SEA-LION) or OpenRouter, switchable per user with `/switch`.
+- **App Integrations (via Swytchcode)**: Connect 47 apps (Google Workspace, Notion, Slack, Jira, GitHub, Sentry, social apps) via `/connect` one-time sign-in link. Read calls run immediately; write/delete actions pause for explicit user confirmation (inline buttons or `yes` on WhatsApp).
+- **Privacy & Retention**: Sensitive group messages and financial records are encrypted application-side using AES-256-GCM (`iv:authTag:ciphertext`) and auto-purged (24h after summarization; 7-day TTL otherwise). Keys stay on your server (`~/.fuenzer-bot/.env`, mode 600).
+- **Cloud Browser Agent (`/browse`)**: Headless Browserbase CDP viewport capture and readable summary without running Chromium locally.
+- **Server Uptime Monitor**: Scheduled checks in user timezone with once-on-down, once-on-recovery, and daily ongoing-downtime alerts.
+- **Media & Daily Utilities**: Stickers, converters, PDF merge/compress/rotate, media downloaders, weather and earthquake alerts.
+- **Bilingual (EN / ID)**: Native English and Bahasa Indonesia switching via `/lang` with 1-to-1 command aliases (e.g. `/balance` <-> `/saldo`, `/summarize` <-> `/ringkas`).
+
+## CLI Commands
+
+`fuenzer-bot onboard | doctor | start | status | logs -f | restart | stop | update | service install | wa login | db migrate | integrations list | integrations add <app> | menus slack`
+
+## Links
+
+- Privacy Policy: https://bot.fuenzer.web.id/privacy
+- Terms of Service: https://bot.fuenzer.web.id/tos
+- Install Script: https://bot.fuenzer.web.id/install.sh

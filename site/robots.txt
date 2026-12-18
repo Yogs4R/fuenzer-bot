@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://bot.fuenzer.web.id/sitemap.xml

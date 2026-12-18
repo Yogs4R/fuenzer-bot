@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth light-theme">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fuenzer Bot | Personal Productivity Assistant</title>
+  <meta name="description" content="Open-source, self-hosted personal assistant bot for WhatsApp, Telegram, Discord, and Slack. One Node.js process with Morning Sloth Briefings, AES-256-GCM encryption, and 47 app integrations.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://bot.fuenzer.web.id/">
+  <link rel="icon" type="image/png" href="/images/logo.png">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Fuenzer Bot">
+  <meta property="og:title" content="Fuenzer Bot | Personal Productivity Assistant">
+  <meta property="og:description" content="Open-source, self-hosted personal assistant bot for WhatsApp, Telegram, Discord, and Slack—running from one Node.js process on your own server.">
+  <meta property="og:url" content="https://bot.fuenzer.web.id/">
+  <meta property="og:image" content="https://bot.fuenzer.web.id/images/banner.png">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Fuenzer Bot | Personal Productivity Assistant">
+  <meta name="twitter:description" content="Self-hosted personal assistant bot for WhatsApp, Telegram, Discord, and Slack in one command.">
+  <meta name="twitter:image" content="https://bot.fuenzer.web.id/images/banner.png">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "Fuenzer Bot",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Linux, macOS, Windows, Docker",
+        "url": "https://bot.fuenzer.web.id/",
+        "downloadUrl": "https://www.npmjs.com/package/fuenzer-bot",
+        "softwareVersion": "1.5.0",
+        "license": "https://opensource.org/licenses/MIT",
+        "author": {
+          "@type": "Person",
+          "name": "Yogs4R",
+          "url": "https://github.com/Yogs4R"
+        },
+        "description": "Open-source, self-hosted personal assistant bot running WhatsApp, Telegram, Discord, and Slack concurrently from one Node.js process."
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Do I need all four platforms?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Pick any combination during the onboard wizard—just WhatsApp, only Telegram, or all four at once."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is it free?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Fuenzer Bot is open source under the MIT license. You bring your own API keys for whichever LLM, voice, or browser services you choose to enable."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Where is my data?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "On your own server (~/.fuenzer-bot) and your own Supabase project, with group messages and finance data encrypted with AES-256-GCM."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does the Morning Sloth Briefing work?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Fuenzer Bot passively buffers group messages into your encrypted Supabase chat_buffer table, summarizes them on schedule (default 08:00) using Google Gemma, and sends a soothing ElevenLabs voice note alongside the text digest to your DM. Summarized records are automatically purged after retention."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What happens if an API key is missing or a connection drops?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Optional modules like ElevenLabs, Browserbase, or Supabase disable gracefully with clear notices instead of crashing the Node.js process. On WhatsApp, Baileys automatically reconnects with exponential backoff."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I switch AI models or use Bahasa Indonesia?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Switch between English and Bahasa Indonesia anytime with /lang using 1-to-1 bilingual command aliases, and swap your active AI model per user with /switch."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I run it in the background or update it?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Run fuenzer-bot service install to register it under PM2 or systemd (or use Docker Compose). To update later, run fuenzer-bot update and it pulls the latest version and restarts the service."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do app integrations work without sharing passwords?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Each user runs /connect to get a one-time Swytchcode OAuth sign-in link for their own account. The bot never sees passwords or raw tokens, and every write or delete action waits for explicit approval."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    globalThis.tailwind = globalThis.tailwind || {};
+    globalThis.tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'deep-navy': '#020B1F',
+            'azure-blue': '#1E90FF',
+            'bright-cyan': '#2EE6E6',
+            'surface': '#020B1F',
+            'on-surface': '#EDF0FF',
+            'on-surface-muted': '#A1ABC6',
+            'surface-container-low': '#091326',
+            'surface-container': '#111B30',
+            'surface-container-high': '#1B263E',
+            'outline': '#263046',
+            'outline-variant': '#3D475D',
+            'primary': '#2EE6E6',
+            'on-primary': '#020B1F',
+            'primary-container': '#00315F',
+            'on-primary-container': '#D4E3FF',
+            'secondary': '#72ADFF',
+            'on-secondary': '#001C3A',
+            'success': '#2EE6A8',
+            'on-success': '#021F15',
+            'error': '#FF5449',
+            'on-error': '#410002',
+            'warning': '#FFB688',
+            'on-warning': '#311300'
+          },
+          borderRadius: {
+            'sm': '6px',
+            'DEFAULT': '8px',
+            'md': '12px',
+            'lg': '16px',
+            'xl': '20px',
+            'full': '9999px'
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'gutter-xl': '32px',
+            'section-sm': '48px',
+            'section-lg': '80px',
+            'page-margin': '20px'
+          },
+          fontFamily: {
+            'display': ['"Instrument Sans"', 'sans-serif'],
+            'headline': ['"Instrument Sans"', 'sans-serif'],
+            'title': ['"Instrument Sans"', 'sans-serif'],
+            'body': ['"Instrument Sans"', 'sans-serif'],
+            'label': ['"Instrument Sans"', 'sans-serif'],
+            'mono': ['"Source Code Pro"', 'monospace']
+          },
+          fontSize: {
+            'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-0.75px', fontWeight: '700' }],
+            'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+            'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+            'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+            'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+            'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+            'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+            'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+            'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+            'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+            'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+            'mono-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+            'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }]
+          },
+          transitionDuration: {
+            'state-change': '120ms',
+            'panel-enter': '200ms'
+          },
+          transitionTimingFunction: {
+            'state-change': 'ease-out',
+            'panel-enter': 'cubic-bezier(0.2, 0, 0, 1)'
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .svg-sentry { fill: #362D59; }
+    html:not(.light-theme) .svg-sentry { fill: #A78BFA; }
+
+    /* Calm scroll-reveal animations (progressive enhancement) */
+    html.js-ready .reveal {
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 420ms cubic-bezier(0.2, 0, 0, 1), transform 420ms cubic-bezier(0.2, 0, 0, 1);
+      transition-delay: var(--reveal-delay, 0ms);
+    }
+    html.js-ready .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    @keyframes panelFadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .install-panel:not([hidden]) {
+      animation: panelFadeIn 180ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    @keyframes cliLineIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .cli-line {
+      opacity: 0;
+      animation: cliLineIn 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation-delay: var(--line-delay, 0ms);
+    }
+
+    /* Voice waveform & thinking dots (marked.dev inspired) */
+    @keyframes wavePulse {
+      0%, 100% { transform: scaleY(0.45); }
+      50% { transform: scaleY(1); }
+    }
+    .voice-bars span {
+      transform-origin: center;
+      transition: background-color 150ms ease-out;
+    }
+    .voice-bars.is-playing span {
+      animation: wavePulse 900ms ease-in-out infinite;
+      animation-delay: var(--bar-delay, 0ms);
+    }
+    .app-chip {
+      transition: border-color 140ms ease-out, background-color 140ms ease-out;
+    }
+    .app-chip:hover {
+      border-color: #3D475D;
+    }
+    html.light-theme .app-chip:hover {
+      border-color: #0066CC !important;
+      background-color: #F0F6FF !important;
+    }
+    .cta-accent-bar {
+      background: linear-gradient(90deg, #1E90FF 0%, #2EE6E6 100%);
+    }
+
+    /* Full-perimeter animated gradient border (me.developers.google.com inspired) */
+    @property --cta-angle {
+      syntax: '<angle>';
+      initial-value: 0deg;
+      inherits: false;
+    }
+    @keyframes ctaBorderSpin {
+      to { --cta-angle: 360deg; }
+    }
+    .cta-glow-border {
+      background: linear-gradient(135deg, #1E90FF, #2EE6E6, #72ADFF, #0066CC);
+      background: conic-gradient(from var(--cta-angle), #1E90FF 0%, #2EE6E6 28%, #72ADFF 52%, #0066CC 78%, #1E90FF 100%);
+      animation: ctaBorderSpin 6s linear infinite;
+    }
+
+    /* Sticky translucent navbar */
+    .site-header {
+      background-color: rgba(2, 11, 31, 0.88);
+    }
+    html.light-theme .site-header {
+      background-color: rgba(246, 248, 252, 0.90) !important;
+    }
+
+    /* Subtle Hero dot-grid + brand vignette (0 KB image) */
+    .hero-bg {
+      position: relative;
+      background-image:
+        radial-gradient(ellipse 68% 48% at 50% 0%, rgba(30, 144, 255, 0.14), transparent 72%),
+        radial-gradient(rgba(161, 171, 198, 0.16) 1px, transparent 1px);
+      background-size: 100% 100%, 24px 24px;
+      background-position: top center, center;
+    }
+    html.light-theme .hero-bg {
+      background-image:
+        radial-gradient(ellipse 68% 48% at 50% 0%, rgba(0, 102, 204, 0.08), transparent 72%),
+        radial-gradient(rgba(11, 21, 40, 0.09) 1px, transparent 1px);
+    }
+
+    /* Smooth FAQ accordion */
+    .faq-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 240ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease-out;
+      opacity: 0;
+    }
+    .faq-item[data-open="true"] .faq-panel {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+    .faq-panel-inner {
+      overflow: hidden;
+    }
+    .faq-chevron {
+      transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .faq-item[data-open="true"] .faq-chevron {
+      transform: rotate(180deg);
+    }
+
+    /* Clean horizontal scrollbar for install commands */
+    .cmd-scroll {
+      scrollbar-width: thin;
+      scrollbar-color: #334155 transparent;
+    }
+
+    /* Screenshot preview lightbox */
+    #preview-lightbox {
+      background: transparent;
+      padding: 0;
+      margin: auto;
+      max-width: min(92vw, 460px);
+      max-height: 92vh;
+      overflow: visible;
+    }
+    #preview-lightbox::backdrop {
+      background: rgba(2, 11, 31, 0.72);
+      backdrop-filter: blur(4px);
+    }
+    @keyframes lightboxIn {
+      from { opacity: 0; transform: scale(0.94) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    #preview-lightbox[open] .lightbox-panel {
+      animation: lightboxIn 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .preview-trigger img {
+      transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .preview-trigger:hover img {
+      transform: scale(1.02);
+    }
+    .zoom-badge {
+      background-color: rgba(17, 27, 48, 0.92);
+      color: #EDF0FF;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+    html.light-theme .zoom-badge {
+      background-color: rgba(255, 255, 255, 0.95) !important;
+      color: #0B1528 !important;
+      border: 1px solid #CBD5E1 !important;
+      box-shadow: 0 2px 8px rgba(11, 21, 40, 0.18);
+    }
+    .logo-for-light { display: none; }
+    .logo-for-dark { display: inline-block; }
+    html.light-theme .logo-for-light { display: inline-block !important; }
+    html.light-theme .logo-for-dark { display: none !important; }
+    section[id] {
+      scroll-margin-top: 76px;
+    }
+
+    /* Tactile CTA & GitHub Buttons (inner-element motion, zero layout shift) */
+    .btn-primary-cta {
+      position: relative;
+      overflow: hidden;
+      transition: background-color 150ms ease-out, box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1), transform 120ms ease-out;
+      box-shadow: 0 2px 8px rgba(0, 102, 204, 0.24);
+    }
+    .btn-primary-cta:hover {
+      box-shadow: 0 6px 18px rgba(0, 102, 204, 0.34);
+    }
+    .btn-primary-cta:active {
+      transform: scale(0.97);
+    }
+    .btn-primary-cta .btn-arrow {
+      display: inline-block;
+      transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .btn-primary-cta:hover .btn-arrow {
+      transform: translateX(3px);
+    }
+    html:not(.light-theme) .btn-primary-cta {
+      box-shadow: 0 2px 10px rgba(46, 230, 230, 0.2);
+    }
+    html:not(.light-theme) .btn-primary-cta:hover {
+      box-shadow: 0 6px 20px rgba(46, 230, 230, 0.32);
+    }
+
+    .btn-github {
+      background-color: #24292F;
+      color: #FFFFFF;
+      border: 1px solid #30363D;
+      box-shadow: 0 1px 3px rgba(11, 21, 40, 0.16);
+      transition: background-color 150ms ease-out, border-color 150ms ease-out, box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1), transform 120ms ease-out;
+    }
+    .btn-github:hover {
+      background-color: #1F2328;
+      border-color: #484F58;
+      box-shadow: 0 6px 16px rgba(11, 21, 40, 0.24);
+    }
+    .btn-github:active {
+      transform: scale(0.97);
+    }
+    .btn-github .gh-inner {
+      transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .btn-github:hover .gh-inner {
+      transform: translateY(-1px);
+    }
+    html:not(.light-theme) .btn-github {
+      background-color: #161B22;
+      color: #F0F6FC;
+      border-color: #30363D;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    }
+    html:not(.light-theme) .btn-github:hover {
+      background-color: #21262D;
+      border-color: #8B949E;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .btn-github-split {
+      background-color: #24292F;
+      color: #FFFFFF;
+      border: 1px solid #30363D;
+      box-shadow: 0 1px 2px rgba(11, 21, 40, 0.14);
+      transition: border-color 150ms ease-out, box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1), transform 120ms ease-out;
+    }
+    .btn-github-split:hover {
+      border-color: #57606A;
+      box-shadow: 0 4px 14px rgba(11, 21, 40, 0.22);
+    }
+    .btn-github-split:active {
+      transform: scale(0.97);
+    }
+    .btn-github-split .gh-label {
+      background-color: #24292F;
+      color: #FFFFFF;
+      transition: background-color 150ms ease-out;
+    }
+    .btn-github-split:hover .gh-label {
+      background-color: #2F363D;
+    }
+    .btn-github-split .gh-count {
+      background-color: #161B22;
+      color: #F0F6FC;
+      border-left: 1px solid #30363D;
+    }
+    .btn-github-split .gh-star-icon {
+      color: #E3B341;
+      transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .btn-github-split:hover .gh-star-icon {
+      transform: scale(1.18) rotate(-10deg);
+    }
+
+    /* Cookie bar (theme-aware) */
+    .cookie-bar {
+      background-color: rgba(17, 27, 48, 0.96);
+      border-top: 1px solid #3D475D;
+      box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.35);
+    }
+    html.light-theme .cookie-bar {
+      background-color: rgba(255, 255, 255, 0.97) !important;
+      border-top: 1px solid #CBD5E1 !important;
+      box-shadow: 0 -6px 24px rgba(11, 21, 40, 0.08);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html.js-ready .reveal,
+      .cli-line {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+        animation: none !important;
+      }
+      .install-panel:not([hidden]) {
+        animation: none !important;
+      }
+      .btn-primary-cta, .btn-github, .btn-github-split,
+      .btn-primary-cta .btn-arrow, .btn-github .gh-inner, .btn-github-split .gh-star-icon,
+      .voice-bars.is-playing span, .cta-glow-border, #preview-lightbox[open] .lightbox-panel, .preview-trigger img {
+        transition: none !important;
+        transform: none !important;
+        animation: none !important;
+      }
+    }
+
+    html.light-theme .bg-surface { background-color: #F6F8FC !important; }
+    html.light-theme .bg-surface-container-low { background-color: #EDF2FA !important; }
+    html.light-theme .bg-surface-container { background-color: #FFFFFF !important; }
+    html.light-theme .bg-surface-container-high { background-color: #E3EAF6 !important; }
+    html.light-theme .hover\:bg-surface-container-high:hover { background-color: #E3EAF6 !important; }
+    html.light-theme .hover\:bg-surface-container:hover { background-color: #FFFFFF !important; }
+    html.light-theme .text-on-surface { color: #0B1528 !important; }
+    html.light-theme .hover\:text-on-surface:hover,
+    html.light-theme .active\:text-on-surface:active { color: #0B1528 !important; }
+    html.light-theme .text-on-surface-muted { color: #475569 !important; }
+    html.light-theme .border-outline { border-color: #D5DFEE !important; }
+    html.light-theme .border-outline-variant { border-color: #B9C7DC !important; }
+    html.light-theme .hover\:border-outline-variant:hover { border-color: #94A3B8 !important; }
+    html.light-theme .text-primary { color: #0066CC !important; }
+    html.light-theme .hover\:text-primary:hover { color: #0052A3 !important; }
+    html.light-theme .border-primary { border-color: #0066CC !important; }
+    html.light-theme .hover\:border-primary:hover { border-color: #0066CC !important; }
+    html.light-theme .bg-primary { background-color: #0066CC !important; }
+    html.light-theme .text-on-primary { color: #FFFFFF !important; }
+    html.light-theme .bg-primary-container { background-color: #DBEAFE !important; }
+    html.light-theme .text-on-primary-container { color: #0B1528 !important; }
+    html.light-theme .text-secondary { color: #1D4ED8 !important; }
+    html.light-theme .text-success { color: #047857 !important; }
+    html.light-theme .text-error { color: #DC2626 !important; }
+    html.light-theme .text-warning { color: #B45309 !important; }
+    html.light-theme .terminal-surface { background-color: #0F172A !important; border-color: #334155 !important; }
+    html.light-theme .terminal-header { background-color: #1E293B !important; border-color: #334155 !important; }
+    html.light-theme .terminal-surface .text-on-surface { color: #F1F5F9 !important; }
+    html.light-theme .terminal-surface .hover\:text-on-surface:hover { color: #FFFFFF !important; }
+    html.light-theme .terminal-surface .text-on-surface-muted { color: #94A3B8 !important; }
+    html.light-theme .terminal-surface .text-primary { color: #38BDF8 !important; }
+    html.light-theme .terminal-surface .border-primary { border-color: #38BDF8 !important; }
+    html.light-theme .terminal-surface .text-success { color: #34D399 !important; }
+    html.light-theme .terminal-surface .text-error { color: #FB7185 !important; }
+    html.light-theme .terminal-surface .text-warning { color: #FBBF24 !important; }
+    html.light-theme .terminal-surface .terminal-copy-btn { background-color: #1E293B !important; border-color: #334155 !important; color: #CBD5E1 !important; }
+    html.light-theme .terminal-surface .terminal-copy-btn:hover { color: #FFFFFF !important; border-color: #475569 !important; }
+    .terminal-surface .step-copy-btn:hover { background-color: #1E293B !important; color: #38BDF8 !important; }
+    html.light-theme .terminal-surface .step-copy-btn:hover { background-color: #1E293B !important; color: #38BDF8 !important; }
+    html.light-theme .terminal-surface .cli-tab-active { background-color: rgba(56, 189, 248, 0.16) !important; color: #38BDF8 !important; border-color: #38BDF8 !important; }
+    .cli-tab-active { background-color: rgba(46, 230, 230, 0.14); color: #2EE6E6; border-color: #2EE6E6; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Top Navigation -->
+    <header class="site-header sticky top-0 z-40 border-b border-outline backdrop-blur-md">
+      <div class="max-w-6xl mx-auto px-4 sm:px-page-margin md:px-gutter-xl py-3 md:py-gutter-md flex items-center justify-between gap-2 sm:gap-gutter-md">
+        <a href="/" class="flex items-center gap-2 shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded">
+          <img src="/images/logo.png" alt="Fuenzer Bot logo" class="w-8 h-8 sm:w-9 sm:h-9 rounded object-cover shrink-0">
+          <span class="font-title text-[15px] sm:text-title-md text-on-surface whitespace-nowrap">Fuenzer Bot</span>
+        </a>
+
+        <nav aria-label="Primary" class="hidden md:flex items-center gap-gutter-lg">
+          <a href="#platforms" data-i18n="navPlatforms" class="font-label text-label-lg text-on-surface-muted hover:text-on-surface transition-colors duration-state-change">Platforms</a>
+          <a href="#features" data-i18n="navFeatures" class="font-label text-label-lg text-on-surface-muted hover:text-on-surface transition-colors duration-state-change">Features</a>
+          <a href="#integrations" data-i18n="navIntegrations" class="font-label text-label-lg text-on-surface-muted hover:text-on-surface transition-colors duration-state-change">Integrations</a>
+          <a href="#cli" data-i18n="navCli" class="font-label text-label-lg text-on-surface-muted hover:text-on-surface transition-colors duration-state-change">CLI</a>
+          <a href="#faq" data-i18n="navFaq" class="font-label text-label-lg text-on-surface-muted hover:text-on-surface transition-colors duration-state-change">FAQ</a>
+        </nav>
+
+        <div class="flex items-center gap-1.5 sm:gap-gutter-sm shrink-0">
+          <div role="group" aria-label="Language" class="inline-flex items-center rounded bg-surface-container border border-outline-variant p-0.5">
+            <button type="button" data-lang-btn="en" aria-pressed="true" class="lang-btn px-1.5 sm:px-2 py-1 rounded-sm font-mono text-mono-sm bg-primary text-on-primary transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">EN</button>
+            <button type="button" data-lang-btn="id" aria-pressed="false" class="lang-btn px-1.5 sm:px-2 py-1 rounded-sm font-mono text-mono-sm text-on-surface-muted hover:text-on-surface transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">ID</button>
+          </div>
+
+          <button id="theme-toggle-btn" type="button" aria-label="Switch to dark mode" aria-pressed="false" class="inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded bg-surface-container text-on-surface-muted border border-outline-variant transition-colors duration-state-change ease-state-change hover:text-on-surface hover:bg-surface-container-high focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            <span id="theme-toggle-icon" class="material-symbols-outlined text-title-md" aria-hidden="true">dark_mode</span>
+          </button>
+
+          <a href="https://github.com/Yogs4R/fuenzer-bot" target="_blank" rel="noopener noreferrer" aria-label="Star Yogs4R/fuenzer-bot on GitHub" class="btn-github-split inline-flex items-stretch rounded-md overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+            <span class="gh-label inline-flex items-center gap-gutter-xs px-2 sm:px-3 py-1.5 font-label text-label-lg">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="shrink-0">
+                <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path>
+              </svg>
+              <span data-i18n="navStars" class="hidden sm:inline">Star</span>
+            </span>
+            <span class="gh-count inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 font-mono text-mono-sm tabular-nums">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="gh-star-icon shrink-0">
+                <path d="M8 .25a.75.75 0 01.673.418l1.882 3.815 4.21.612a.75.75 0 01.416 1.279l-3.046 2.97.719 4.192a.75.75 0 01-1.088.791L8 12.347l-3.766 1.98a.75.75 0 01-1.088-.79l.72-4.194L.818 6.374a.75.75 0 01.416-1.28l4.21-.611L7.327.668A.75.75 0 018 .25z"></path>
+              </svg>
+              <span id="github-star-count">2</span>
+            </span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1">
+<!-- @include sections/hero.html -->
+<!-- @include sections/platforms.html -->
+<!-- @include sections/previews.html -->
+<!-- @include sections/features.html -->
+<!-- @include sections/models.html -->
+<!-- @include sections/integrations.html -->
+<!-- @include sections/how-it-works.html -->
+<!-- @include sections/cli.html -->
+<!-- @include sections/oss.html -->
+<!-- @include sections/faq.html -->
+<!-- @include sections/cta.html -->
+    </main>
+
+<!-- @include partials/footer.html -->
+
+  </div>
+
+<!-- @include partials/cookie-banner.html -->
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

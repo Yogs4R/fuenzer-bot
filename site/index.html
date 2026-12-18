@@ -1,0 +1,1927 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth light-theme">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fuenzer Bot | Personal Productivity Assistant</title>
+  <meta name="description" content="Open-source, self-hosted personal assistant bot for WhatsApp, Telegram, Discord, and Slack. One Node.js process with Morning Sloth Briefings, AES-256-GCM encryption, and 47 app integrations.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://bot.fuenzer.web.id/">
+  <link rel="icon" type="image/png" href="/images/logo.png">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Fuenzer Bot">
+  <meta property="og:title" content="Fuenzer Bot | Personal Productivity Assistant">
+  <meta property="og:description" content="Open-source, self-hosted personal assistant bot for WhatsApp, Telegram, Discord, and Slack—running from one Node.js process on your own server.">
+  <meta property="og:url" content="https://bot.fuenzer.web.id/">
+  <meta property="og:image" content="https://bot.fuenzer.web.id/images/banner.png">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Fuenzer Bot | Personal Productivity Assistant">
+  <meta name="twitter:description" content="Self-hosted personal assistant bot for WhatsApp, Telegram, Discord, and Slack in one command.">
+  <meta name="twitter:image" content="https://bot.fuenzer.web.id/images/banner.png">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "Fuenzer Bot",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Linux, macOS, Windows, Docker",
+        "url": "https://bot.fuenzer.web.id/",
+        "downloadUrl": "https://www.npmjs.com/package/fuenzer-bot",
+        "softwareVersion": "1.5.0",
+        "license": "https://opensource.org/licenses/MIT",
+        "author": {
+          "@type": "Person",
+          "name": "Yogs4R",
+          "url": "https://github.com/Yogs4R"
+        },
+        "description": "Open-source, self-hosted personal assistant bot running WhatsApp, Telegram, Discord, and Slack concurrently from one Node.js process."
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Do I need all four platforms?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Pick any combination during the onboard wizard—just WhatsApp, only Telegram, or all four at once."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is it free?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Fuenzer Bot is open source under the MIT license. You bring your own API keys for whichever LLM, voice, or browser services you choose to enable."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Where is my data?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "On your own server (~/.fuenzer-bot) and your own Supabase project, with group messages and finance data encrypted with AES-256-GCM."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does the Morning Sloth Briefing work?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Fuenzer Bot passively buffers group messages into your encrypted Supabase chat_buffer table, summarizes them on schedule (default 08:00) using Google Gemma, and sends a soothing ElevenLabs voice note alongside the text digest to your DM. Summarized records are automatically purged after retention."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What happens if an API key is missing or a connection drops?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Optional modules like ElevenLabs, Browserbase, or Supabase disable gracefully with clear notices instead of crashing the Node.js process. On WhatsApp, Baileys automatically reconnects with exponential backoff."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I switch AI models or use Bahasa Indonesia?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Switch between English and Bahasa Indonesia anytime with /lang using 1-to-1 bilingual command aliases, and swap your active AI model per user with /switch."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I run it in the background or update it?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Run fuenzer-bot service install to register it under PM2 or systemd (or use Docker Compose). To update later, run fuenzer-bot update and it pulls the latest version and restarts the service."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do app integrations work without sharing passwords?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Each user runs /connect to get a one-time Swytchcode OAuth sign-in link for their own account. The bot never sees passwords or raw tokens, and every write or delete action waits for explicit approval."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    globalThis.tailwind = globalThis.tailwind || {};
+    globalThis.tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'deep-navy': '#020B1F',
+            'azure-blue': '#1E90FF',
+            'bright-cyan': '#2EE6E6',
+            'surface': '#020B1F',
+            'on-surface': '#EDF0FF',
+            'on-surface-muted': '#A1ABC6',
+            'surface-container-low': '#091326',
+            'surface-container': '#111B30',
+            'surface-container-high': '#1B263E',
+            'outline': '#263046',
+            'outline-variant': '#3D475D',
+            'primary': '#2EE6E6',
+            'on-primary': '#020B1F',
+            'primary-container': '#00315F',
+            'on-primary-container': '#D4E3FF',
+            'secondary': '#72ADFF',
+            'on-secondary': '#001C3A',
+            'success': '#2EE6A8',
+            'on-success': '#021F15',
+            'error': '#FF5449',
+            'on-error': '#410002',
+            'warning': '#FFB688',
+            'on-warning': '#311300'
+          },
+          borderRadius: {
+            'sm': '6px',
+            'DEFAULT': '8px',
+            'md': '12px',
+            'lg': '16px',
+            'xl': '20px',
+            'full': '9999px'
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'gutter-xl': '32px',
+            'section-sm': '48px',
+            'section-lg': '80px',
+            'page-margin': '20px'
+          },
+          fontFamily: {
+            'display': ['"Instrument Sans"', 'sans-serif'],
+            'headline': ['"Instrument Sans"', 'sans-serif'],
+            'title': ['"Instrument Sans"', 'sans-serif'],
+            'body': ['"Instrument Sans"', 'sans-serif'],
+            'label': ['"Instrument Sans"', 'sans-serif'],
+            'mono': ['"Source Code Pro"', 'monospace']
+          },
+          fontSize: {
+            'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-0.75px', fontWeight: '700' }],
+            'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+            'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+            'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+            'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+            'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+            'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+            'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+            'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+            'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+            'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+            'mono-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+            'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }]
+          },
+          transitionDuration: {
+            'state-change': '120ms',
+            'panel-enter': '200ms'
+          },
+          transitionTimingFunction: {
+            'state-change': 'ease-out',
+            'panel-enter': 'cubic-bezier(0.2, 0, 0, 1)'
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .svg-sentry { fill: #362D59; }
+    html:not(.light-theme) .svg-sentry { fill: #A78BFA; }
+
+    /* Calm scroll-reveal animations (progressive enhancement) */
+    html.js-ready .reveal {
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 420ms cubic-bezier(0.2, 0, 0, 1), transform 420ms cubic-bezier(0.2, 0, 0, 1);
+      transition-delay: var(--reveal-delay, 0ms);
+    }
+    html.js-ready .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    @keyframes panelFadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .install-panel:not([hidden]) {
+      animation: panelFadeIn 180ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    @keyframes cliLineIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .cli-line {
+      opacity: 0;
+      animation: cliLineIn 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation-delay: var(--line-delay, 0ms);
+    }
+
+    /* Voice waveform & thinking dots (marked.dev inspired) */
+    @keyframes wavePulse {
+      0%, 100% { transform: scaleY(0.45); }
+      50% { transform: scaleY(1); }
+    }
+    .voice-bars span {
+      transform-origin: center;
+      transition: background-color 150ms ease-out;
+    }
+    .voice-bars.is-playing span {
+      animation: wavePulse 900ms ease-in-out infinite;
+      animation-delay: var(--bar-delay, 0ms);
+    }
+    .app-chip {
+      transition: border-color 140ms ease-out, background-color 140ms ease-out;
+    }
+    .app-chip:hover {
+      border-color: #3D475D;
+    }
+    html.light-theme .app-chip:hover {
+      border-color: #0066CC !important;
+      background-color: #F0F6FF !important;
+    }
+    .cta-accent-bar {
+      background: linear-gradient(90deg, #1E90FF 0%, #2EE6E6 100%);
+    }
+
+    /* Full-perimeter animated gradient border (me.developers.google.com inspired) */
+    @property --cta-angle {
+      syntax: '<angle>';
+      initial-value: 0deg;
+      inherits: false;
+    }
+    @keyframes ctaBorderSpin {
+      to { --cta-angle: 360deg; }
+    }
+    .cta-glow-border {
+      background: linear-gradient(135deg, #1E90FF, #2EE6E6, #72ADFF, #0066CC);
+      background: conic-gradient(from var(--cta-angle), #1E90FF 0%, #2EE6E6 28%, #72ADFF 52%, #0066CC 78%, #1E90FF 100%);
+      animation: ctaBorderSpin 6s linear infinite;
+    }
+
+    /* Sticky translucent navbar */
+    .site-header {
+      background-color: rgba(2, 11, 31, 0.88);
+    }
+    html.light-theme .site-header {
+      background-color: rgba(246, 248, 252, 0.90) !important;
+    }
+
+    /* Subtle Hero dot-grid + brand vignette (0 KB image) */
+    .hero-bg {
+      position: relative;
+      background-image:
+        radial-gradient(ellipse 68% 48% at 50% 0%, rgba(30, 144, 255, 0.14), transparent 72%),
+        radial-gradient(rgba(161, 171, 198, 0.16) 1px, transparent 1px);
+      background-size: 100% 100%, 24px 24px;
+      background-position: top center, center;
+    }
+    html.light-theme .hero-bg {
+      background-image:
+        radial-gradient(ellipse 68% 48% at 50% 0%, rgba(0, 102, 204, 0.08), transparent 72%),
+        radial-gradient(rgba(11, 21, 40, 0.09) 1px, transparent 1px);
+    }
+
+    /* Smooth FAQ accordion */
+    .faq-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 240ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease-out;
+      opacity: 0;
+    }
+    .faq-item[data-open="true"] .faq-panel {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+    .faq-panel-inner {
+      overflow: hidden;
+    }
+    .faq-chevron {
+      transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .faq-item[data-open="true"] .faq-chevron {
+      transform: rotate(180deg);
+    }
+
+    /* Clean horizontal scrollbar for install commands */
+    .cmd-scroll {
+      scrollbar-width: thin;
+      scrollbar-color: #334155 transparent;
+    }
+
+    /* Screenshot preview lightbox */
+    #preview-lightbox {
+      background: transparent;
+      padding: 0;
+      margin: auto;
+      max-width: min(92vw, 460px);
+      max-height: 92vh;
+      overflow: visible;
+    }
+    #preview-lightbox::backdrop {
+      background: rgba(2, 11, 31, 0.72);
+      backdrop-filter: blur(4px);
+    }
+    @keyframes lightboxIn {
+      from { opacity: 0; transform: scale(0.94) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    #preview-lightbox[open] .lightbox-panel {
+      animation: lightboxIn 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .preview-trigger img {
+      transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .preview-trigger:hover img {
+      transform: scale(1.02);
+    }
+    .zoom-badge {
+      background-color: rgba(17, 27, 48, 0.92);
+      color: #EDF0FF;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+    html.light-theme .zoom-badge {
+      background-color: rgba(255, 255, 255, 0.95) !important;
+      color: #0B1528 !important;
+      border: 1px solid #CBD5E1 !important;
+      box-shadow: 0 2px 8px rgba(11, 21, 40, 0.18);
+    }
+    .logo-for-light { display: none; }
+    .logo-for-dark { display: inline-block; }
+    html.light-theme .logo-for-light { display: inline-block !important; }
+    html.light-theme .logo-for-dark { display: none !important; }
+    section[id] {
+      scroll-margin-top: 76px;
+    }
+
+    /* Tactile CTA & GitHub Buttons (inner-element motion, zero layout shift) */
+    .btn-primary-cta {
+      position: relative;
+      overflow: hidden;
+      transition: background-color 150ms ease-out, box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1), transform 120ms ease-out;
+      box-shadow: 0 2px 8px rgba(0, 102, 204, 0.24);
+    }
+    .btn-primary-cta:hover {
+      box-shadow: 0 6px 18px rgba(0, 102, 204, 0.34);
+    }
+    .btn-primary-cta:active {
+      transform: scale(0.97);
+    }
+    .btn-primary-cta .btn-arrow {
+      display: inline-block;
+      transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .btn-primary-cta:hover .btn-arrow {
+      transform: translateX(3px);
+    }
+    html:not(.light-theme) .btn-primary-cta {
+      box-shadow: 0 2px 10px rgba(46, 230, 230, 0.2);
+    }
+    html:not(.light-theme) .btn-primary-cta:hover {
+      box-shadow: 0 6px 20px rgba(46, 230, 230, 0.32);
+    }
+
+    .btn-github {
+      background-color: #24292F;
+      color: #FFFFFF;
+      border: 1px solid #30363D;
+      box-shadow: 0 1px 3px rgba(11, 21, 40, 0.16);
+      transition: background-color 150ms ease-out, border-color 150ms ease-out, box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1), transform 120ms ease-out;
+    }
+    .btn-github:hover {
+      background-color: #1F2328;
+      border-color: #484F58;
+      box-shadow: 0 6px 16px rgba(11, 21, 40, 0.24);
+    }
+    .btn-github:active {
+      transform: scale(0.97);
+    }
+    .btn-github .gh-inner {
+      transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .btn-github:hover .gh-inner {
+      transform: translateY(-1px);
+    }
+    html:not(.light-theme) .btn-github {
+      background-color: #161B22;
+      color: #F0F6FC;
+      border-color: #30363D;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    }
+    html:not(.light-theme) .btn-github:hover {
+      background-color: #21262D;
+      border-color: #8B949E;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .btn-github-split {
+      background-color: #24292F;
+      color: #FFFFFF;
+      border: 1px solid #30363D;
+      box-shadow: 0 1px 2px rgba(11, 21, 40, 0.14);
+      transition: border-color 150ms ease-out, box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1), transform 120ms ease-out;
+    }
+    .btn-github-split:hover {
+      border-color: #57606A;
+      box-shadow: 0 4px 14px rgba(11, 21, 40, 0.22);
+    }
+    .btn-github-split:active {
+      transform: scale(0.97);
+    }
+    .btn-github-split .gh-label {
+      background-color: #24292F;
+      color: #FFFFFF;
+      transition: background-color 150ms ease-out;
+    }
+    .btn-github-split:hover .gh-label {
+      background-color: #2F363D;
+    }
+    .btn-github-split .gh-count {
+      background-color: #161B22;
+      color: #F0F6FC;
+      border-left: 1px solid #30363D;
+    }
+    .btn-github-split .gh-star-icon {
+      color: #E3B341;
+      transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .btn-github-split:hover .gh-star-icon {
+      transform: scale(1.18) rotate(-10deg);
+    }
+
+    /* Cookie bar (theme-aware) */
+    .cookie-bar {
+      background-color: rgba(17, 27, 48, 0.96);
+      border-top: 1px solid #3D475D;
+      box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.35);
+    }
+    html.light-theme .cookie-bar {
+      background-color: rgba(255, 255, 255, 0.97) !important;
+      border-top: 1px solid #CBD5E1 !important;
+      box-shadow: 0 -6px 24px rgba(11, 21, 40, 0.08);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html.js-ready .reveal,
+      .cli-line {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+        animation: none !important;
+      }
+      .install-panel:not([hidden]) {
+        animation: none !important;
+      }
+      .btn-primary-cta, .btn-github, .btn-github-split,
+      .btn-primary-cta .btn-arrow, .btn-github .gh-inner, .btn-github-split .gh-star-icon,
+      .voice-bars.is-playing span, .cta-glow-border, #preview-lightbox[open] .lightbox-panel, .preview-trigger img {
+        transition: none !important;
+        transform: none !important;
+        animation: none !important;
+      }
+    }
+
+    html.light-theme .bg-surface { background-color: #F6F8FC !important; }
+    html.light-theme .bg-surface-container-low { background-color: #EDF2FA !important; }
+    html.light-theme .bg-surface-container { background-color: #FFFFFF !important; }
+    html.light-theme .bg-surface-container-high { background-color: #E3EAF6 !important; }
+    html.light-theme .hover\:bg-surface-container-high:hover { background-color: #E3EAF6 !important; }
+    html.light-theme .hover\:bg-surface-container:hover { background-color: #FFFFFF !important; }
+    html.light-theme .text-on-surface { color: #0B1528 !important; }
+    html.light-theme .hover\:text-on-surface:hover,
+    html.light-theme .active\:text-on-surface:active { color: #0B1528 !important; }
+    html.light-theme .text-on-surface-muted { color: #475569 !important; }
+    html.light-theme .border-outline { border-color: #D5DFEE !important; }
+    html.light-theme .border-outline-variant { border-color: #B9C7DC !important; }
+    html.light-theme .hover\:border-outline-variant:hover { border-color: #94A3B8 !important; }
+    html.light-theme .text-primary { color: #0066CC !important; }
+    html.light-theme .hover\:text-primary:hover { color: #0052A3 !important; }
+    html.light-theme .border-primary { border-color: #0066CC !important; }
+    html.light-theme .hover\:border-primary:hover { border-color: #0066CC !important; }
+    html.light-theme .bg-primary { background-color: #0066CC !important; }
+    html.light-theme .text-on-primary { color: #FFFFFF !important; }
+    html.light-theme .bg-primary-container { background-color: #DBEAFE !important; }
+    html.light-theme .text-on-primary-container { color: #0B1528 !important; }
+    html.light-theme .text-secondary { color: #1D4ED8 !important; }
+    html.light-theme .text-success { color: #047857 !important; }
+    html.light-theme .text-error { color: #DC2626 !important; }
+    html.light-theme .text-warning { color: #B45309 !important; }
+    html.light-theme .terminal-surface { background-color: #0F172A !important; border-color: #334155 !important; }
+    html.light-theme .terminal-header { background-color: #1E293B !important; border-color: #334155 !important; }
+    html.light-theme .terminal-surface .text-on-surface { color: #F1F5F9 !important; }
+    html.light-theme .terminal-surface .hover\:text-on-surface:hover { color: #FFFFFF !important; }
+    html.light-theme .terminal-surface .text-on-surface-muted { color: #94A3B8 !important; }
+    html.light-theme .terminal-surface .text-primary { color: #38BDF8 !important; }
+    html.light-theme .terminal-surface .border-primary { border-color: #38BDF8 !important; }
+    html.light-theme .terminal-surface .text-success { color: #34D399 !important; }
+    html.light-theme .terminal-surface .text-error { color: #FB7185 !important; }
+    html.light-theme .terminal-surface .text-warning { color: #FBBF24 !important; }
+    html.light-theme .terminal-surface .terminal-copy-btn { background-color: #1E293B !important; border-color: #334155 !important; color: #CBD5E1 !important; }
+    html.light-theme .terminal-surface .terminal-copy-btn:hover { color: #FFFFFF !important; border-color: #475569 !important; }
+    .terminal-surface .step-copy-btn:hover { background-color: #1E293B !important; color: #38BDF8 !important; }
+    html.light-theme .terminal-surface .step-copy-btn:hover { background-color: #1E293B !important; color: #38BDF8 !important; }
+    html.light-theme .terminal-surface .cli-tab-active { background-color: rgba(56, 189, 248, 0.16) !important; color: #38BDF8 !important; border-color: #38BDF8 !important; }
+    .cli-tab-active { background-color: rgba(46, 230, 230, 0.14); color: #2EE6E6; border-color: #2EE6E6; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Top Navigation -->
+    <header class="site-header sticky top-0 z-40 border-b border-outline backdrop-blur-md">
+      <div class="max-w-6xl mx-auto px-4 sm:px-page-margin md:px-gutter-xl py-3 md:py-gutter-md flex items-center justify-between gap-2 sm:gap-gutter-md">
+        <a href="/" class="flex items-center gap-2 shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded">
+          <img src="/images/logo.png" alt="Fuenzer Bot logo" class="w-8 h-8 sm:w-9 sm:h-9 rounded object-cover shrink-0">
+          <span class="font-title text-[15px] sm:text-title-md text-on-surface whitespace-nowrap">Fuenzer Bot</span>
+        </a>
+
+        <nav aria-label="Primary" class="hidden md:flex items-center gap-gutter-lg">
+          <a href="#platforms" data-i18n="navPlatforms" class="font-label text-label-lg text-on-surface-muted hover:text-on-surface transition-colors duration-state-change">Platforms</a>
+          <a href="#features" data-i18n="navFeatures" class="font-label text-label-lg text-on-surface-muted hover:text-on-surface transition-colors duration-state-change">Features</a>
+          <a href="#integrations" data-i18n="navIntegrations" class="font-label text-label-lg text-on-surface-muted hover:text-on-surface transition-colors duration-state-change">Integrations</a>
+          <a href="#cli" data-i18n="navCli" class="font-label text-label-lg text-on-surface-muted hover:text-on-surface transition-colors duration-state-change">CLI</a>
+          <a href="#faq" data-i18n="navFaq" class="font-label text-label-lg text-on-surface-muted hover:text-on-surface transition-colors duration-state-change">FAQ</a>
+        </nav>
+
+        <div class="flex items-center gap-1.5 sm:gap-gutter-sm shrink-0">
+          <div role="group" aria-label="Language" class="inline-flex items-center rounded bg-surface-container border border-outline-variant p-0.5">
+            <button type="button" data-lang-btn="en" aria-pressed="true" class="lang-btn px-1.5 sm:px-2 py-1 rounded-sm font-mono text-mono-sm bg-primary text-on-primary transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">EN</button>
+            <button type="button" data-lang-btn="id" aria-pressed="false" class="lang-btn px-1.5 sm:px-2 py-1 rounded-sm font-mono text-mono-sm text-on-surface-muted hover:text-on-surface transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">ID</button>
+          </div>
+
+          <button id="theme-toggle-btn" type="button" aria-label="Switch to dark mode" aria-pressed="false" class="inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded bg-surface-container text-on-surface-muted border border-outline-variant transition-colors duration-state-change ease-state-change hover:text-on-surface hover:bg-surface-container-high focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            <span id="theme-toggle-icon" class="material-symbols-outlined text-title-md" aria-hidden="true">dark_mode</span>
+          </button>
+
+          <a href="https://github.com/Yogs4R/fuenzer-bot" target="_blank" rel="noopener noreferrer" aria-label="Star Yogs4R/fuenzer-bot on GitHub" class="btn-github-split inline-flex items-stretch rounded-md overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+            <span class="gh-label inline-flex items-center gap-gutter-xs px-2 sm:px-3 py-1.5 font-label text-label-lg">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="shrink-0">
+                <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path>
+              </svg>
+              <span data-i18n="navStars" class="hidden sm:inline">Star</span>
+            </span>
+            <span class="gh-count inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 font-mono text-mono-sm tabular-nums">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="gh-star-icon shrink-0">
+                <path d="M8 .25a.75.75 0 01.673.418l1.882 3.815 4.21.612a.75.75 0 01.416 1.279l-3.046 2.97.719 4.192a.75.75 0 01-1.088.791L8 12.347l-3.766 1.98a.75.75 0 01-1.088-.79l.72-4.194L.818 6.374a.75.75 0 01.416-1.28l4.21-.611L7.327.668A.75.75 0 018 .25z"></path>
+              </svg>
+              <span id="github-star-count">2</span>
+            </span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1">
+      <!-- 1. Hero Section -->
+      <section class="hero-bg min-h-[calc(100svh-57px)] lg:min-h-0 flex flex-col justify-center">
+        <div class="max-w-4xl w-full mx-auto px-page-margin md:px-gutter-xl py-section-sm lg:pt-section-lg lg:pb-section-lg">
+          <div class="flex flex-col items-center text-center gap-gutter-lg">
+
+            <div class="reveal flex flex-col items-center gap-gutter-md">
+              <h1 data-i18n="heroTitle" class="font-display text-display-lg-mobile lg:text-display-lg text-on-surface text-balance max-w-3xl">
+                Your personal bot for every chat. Self-hosted, in one command.
+              </h1>
+              <p data-i18n="heroSubtitle" class="font-body text-body-lg text-on-surface-muted text-pretty max-w-2xl">
+                A calm, slow-and-steady assistant that lives in WhatsApp, Telegram, Discord, and Slack—running from one Node.js process on your own server.
+              </p>
+            </div>
+
+            <!-- Interactive 4-Tab Install Terminal (npx, npm, curl, Docker) -->
+            <div class="reveal terminal-surface w-full max-w-2xl text-left bg-surface-container border border-outline-variant rounded-lg overflow-hidden" style="--reveal-delay: 80ms">
+              <div role="tablist" aria-label="Install methods" class="terminal-header flex items-center gap-gutter-xs px-gutter-md pt-gutter-sm border-b border-outline bg-surface-container-low overflow-x-auto">
+                <button role="tab" id="tab-npx" aria-selected="true" aria-controls="panel-npx" tabindex="0" data-install-tab="npx" class="install-tab px-3 py-2 font-mono text-mono-sm text-primary border-b-2 border-primary transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary shrink-0">
+                  <span>npx</span>
+                </button>
+                <button role="tab" id="tab-npm" aria-selected="false" aria-controls="panel-npm" tabindex="-1" data-install-tab="npm" class="install-tab px-3 py-2 font-mono text-mono-sm text-on-surface-muted border-b-2 border-transparent hover:text-on-surface transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary shrink-0">
+                  <span>npm</span>
+                </button>
+                <button role="tab" id="tab-curl" aria-selected="false" aria-controls="panel-curl" tabindex="-1" data-install-tab="curl" class="install-tab px-3 py-2 font-mono text-mono-sm text-on-surface-muted border-b-2 border-transparent hover:text-on-surface transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary shrink-0">
+                  <span>curl</span>
+                </button>
+                <button role="tab" id="tab-docker" aria-selected="false" aria-controls="panel-docker" tabindex="-1" data-install-tab="docker" class="install-tab px-3 py-2 font-mono text-mono-sm text-on-surface-muted border-b-2 border-transparent hover:text-on-surface transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary shrink-0">
+                  <span>Docker</span>
+                </button>
+              </div>
+
+              <div class="flex items-center justify-between gap-gutter-md p-gutter-md">
+                <div class="flex-1 min-w-0">
+                  <div role="tabpanel" id="panel-npx" aria-labelledby="tab-npx" tabindex="0" class="install-panel">
+                    <div class="cmd-scroll flex items-center gap-gutter-sm overflow-x-auto pb-0.5">
+                      <span class="font-mono text-mono-md text-primary select-none shrink-0">$</span>
+                      <code class="font-mono text-mono-md text-on-surface whitespace-nowrap">npx fuenzer-bot</code>
+                    </div>
+                  </div>
+
+                  <div role="tabpanel" id="panel-npm" aria-labelledby="tab-npm" tabindex="0" hidden class="install-panel">
+                    <div class="cmd-scroll flex items-center gap-gutter-sm overflow-x-auto pb-0.5">
+                      <span class="font-mono text-mono-md text-primary select-none shrink-0">$</span>
+                      <code class="font-mono text-mono-md text-on-surface whitespace-nowrap">npm i -g fuenzer-bot &amp;&amp; fuenzer-bot onboard</code>
+                    </div>
+                  </div>
+
+                  <div role="tabpanel" id="panel-curl" aria-labelledby="tab-curl" tabindex="0" hidden class="install-panel">
+                    <div class="cmd-scroll flex items-center gap-gutter-sm overflow-x-auto pb-0.5">
+                      <span class="font-mono text-mono-md text-primary select-none shrink-0">$</span>
+                      <code class="font-mono text-mono-md text-on-surface whitespace-nowrap">curl -fsSL https://bot.fuenzer.web.id/install.sh | bash</code>
+                    </div>
+                  </div>
+
+                  <div role="tabpanel" id="panel-docker" aria-labelledby="tab-docker" tabindex="0" hidden class="install-panel flex flex-col gap-gutter-xs">
+                    <div class="cmd-scroll flex items-center gap-gutter-sm overflow-x-auto pb-0.5">
+                      <span class="font-mono text-mono-md text-primary select-none shrink-0">$</span>
+                      <code class="font-mono text-mono-md text-on-surface whitespace-nowrap">docker compose pull &amp;&amp; docker compose run --rm fuenzerbot onboard</code>
+                    </div>
+                    <p class="font-mono text-mono-sm text-on-surface-muted pl-5 whitespace-nowrap overflow-x-auto">image: ghcr.io/yogs4r/fuenzer-bot</p>
+                  </div>
+                </div>
+
+                <button id="copy-install-btn" type="button" aria-label="Copy install command" class="terminal-copy-btn shrink-0 inline-flex items-center justify-center w-9 h-9 rounded bg-surface-container-high text-on-surface-muted border border-outline transition-colors duration-state-change ease-state-change hover:text-on-surface hover:border-outline-variant focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                  <span id="copy-install-icon" class="material-symbols-outlined text-title-md" aria-hidden="true">content_copy</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Hero CTAs -->
+            <div class="reveal flex flex-col items-center gap-gutter-sm" style="--reveal-delay: 150ms">
+              <div class="flex items-center justify-center gap-2.5 sm:gap-gutter-md flex-nowrap">
+                <a href="#how-it-works" class="btn-primary-cta inline-flex items-center justify-center px-4 sm:px-6 py-2.5 sm:py-3 rounded-md bg-primary text-on-primary font-label text-label-lg whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                  <span data-i18n="heroGetStarted">Get started</span>
+                </a>
+
+                <a href="https://github.com/Yogs4R/fuenzer-bot" target="_blank" rel="noopener noreferrer" class="btn-github inline-flex items-center justify-center px-4 sm:px-5 py-2.5 sm:py-3 rounded-md font-label text-label-lg whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                  <span class="gh-inner inline-flex items-center gap-2">
+                    <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="shrink-0">
+                      <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path>
+                    </svg>
+                    <span data-i18n="heroGithub">View on GitHub</span>
+                  </span>
+                </a>
+              </div>
+              <p data-i18n-html="heroNpmLink" class="font-mono text-mono-sm text-on-surface-muted">
+                Also on <a href="https://www.npmjs.com/package/fuenzer-bot" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline underline-offset-4">npm</a>.
+              </p>
+            </div>
+
+          </div>
+        </div>
+      </section>
+      <!-- 2. Platforms Section -->
+      <section id="platforms" class="border-t border-outline bg-surface-container-low py-section-sm lg:py-section-lg">
+        <div class="max-w-6xl mx-auto px-page-margin md:px-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+          <div class="reveal lg:col-span-5 flex flex-col gap-gutter-md">
+            <h2 data-i18n="platHeading" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface text-balance">
+              One bot, one brain, every chat app you already open.
+            </h2>
+            <p data-i18n-html="platDesc" class="font-body text-body-md text-on-surface-muted text-pretty">
+              Run WhatsApp, Telegram, Discord, and Slack concurrently from a single process. The same commands work everywhere, with a native <code class="font-mono text-mono-sm text-primary">/</code> command menu on Telegram, Discord, and Slack.
+            </p>
+            <div class="grid grid-cols-2 gap-gutter-sm pt-gutter-xs">
+              <div class="bg-surface-container border border-outline rounded-md p-gutter-md flex flex-col gap-1 transition-colors duration-state-change hover:border-outline-variant">
+                <div class="flex items-center gap-2">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0">
+                    <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.81 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.13.1-1.82-.12-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.93-4.37-.14-.19-1.18-1.57-1.18-3 0-1.43.75-2.13 1.01-2.42.26-.29.58-.36.77-.36h.55c.18 0 .42-.07.66.5.24.58.82 2 .89 2.15.07.14.12.31.02.5-.1.19-.15.31-.29.48-.14.17-.31.38-.44.51-.14.14-.3.3-.13.59.17.29.76 1.25 1.63 2.02 1.12 1 2.06 1.31 2.35 1.45.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.38-.24.65-.14.26.1 1.68.79 1.97.94.29.14.48.22.55.34.07.12.07.7-.17 1.38z" fill="#25D366"></path>
+                  </svg>
+                  <p class="font-title text-title-md text-on-surface">WhatsApp</p>
+                </div>
+                <p data-i18n="platWaSub" class="font-mono text-mono-sm text-on-surface-muted">Baileys · QR or code</p>
+              </div>
+              <div class="bg-surface-container border border-outline rounded-md p-gutter-md flex flex-col gap-1 transition-colors duration-state-change hover:border-outline-variant">
+                <div class="flex items-center gap-2">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0">
+                    <circle cx="12" cy="12" r="10" fill="#26A5E4"></circle>
+                    <path d="M16.95 7.42l-1.91 9.01c-.14.64-.52.8-1.05.5l-2.91-2.14-1.4 1.35c-.16.16-.29.29-.59.29l.21-2.97 5.4-4.88c.24-.21-.05-.33-.36-.12l-6.68 4.21-2.88-.9c-.63-.2-.64-.63.13-.93l11.26-4.34c.52-.19.98.13.78.92z" fill="#FFFFFF"></path>
+                  </svg>
+                  <p class="font-title text-title-md text-on-surface">Telegram</p>
+                </div>
+                <p data-i18n="platTgSub" class="font-mono text-mono-sm text-on-surface-muted">Telegraf · native /</p>
+              </div>
+              <div class="bg-surface-container border border-outline rounded-md p-gutter-md flex flex-col gap-1 transition-colors duration-state-change hover:border-outline-variant">
+                <div class="flex items-center gap-2">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0">
+                    <path d="M20.32 4.37a19.79 19.79 0 00-4.89-1.52.07.07 0 00-.08.04c-.21.38-.44.87-.61 1.26a18.27 18.27 0 00-5.48 0c-.17-.4-.41-.88-.62-1.26a.08.08 0 00-.08-.04 19.74 19.74 0 00-4.89 1.52.07.07 0 00-.03.03C.53 9.05-.32 13.58.1 18.06a.08.08 0 00.03.06 19.9 19.9 0 005.99 3.03.08.08 0 00.08-.03c.46-.63.87-1.3 1.22-2a.08.08 0 00-.04-.11 13.1 13.1 0 01-1.87-.89.08.08 0 01-.01-.13c.13-.09.25-.19.37-.29a.08.08 0 01.08-.01c3.93 1.79 8.18 1.79 12.06 0a.08.08 0 01.08.01c.12.1.25.2.37.29a.08.08 0 01-.01.13c-.6.35-1.22.65-1.87.89a.08.08 0 00-.04.11c.36.7.77 1.37 1.22 2a.08.08 0 00.08.03 19.83 19.83 0 006-3.03.08.08 0 00.03-.06c.5-5.18-.84-9.68-3.55-13.66a.06.06 0 00-.03-.03zM8.02 15.33c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.96 2.42-2.16 2.42zm7.97 0c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.95 2.42-2.16 2.42z" fill="#5865F2"></path>
+                  </svg>
+                  <p class="font-title text-title-md text-on-surface">Discord</p>
+                </div>
+                <p data-i18n="platDcSub" class="font-mono text-mono-sm text-on-surface-muted">discord.js · slash</p>
+              </div>
+              <div class="bg-surface-container border border-outline rounded-md p-gutter-md flex flex-col gap-1 transition-colors duration-state-change hover:border-outline-variant">
+                <div class="flex items-center gap-2">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0">
+                    <path d="M5.04 15.19a2.52 2.52 0 11-2.52-2.52h2.52v2.52zm1.27 0a2.52 2.52 0 115.04 0v6.31a2.52 2.52 0 11-5.04 0v-6.31z" fill="#E01E5A"></path>
+                    <path d="M8.83 5.04a2.52 2.52 0 112.52-2.52v2.52H8.83zm0 1.27a2.52 2.52 0 110 5.04H2.52a2.52 2.52 0 110-5.04h6.31z" fill="#36C5F0"></path>
+                    <path d="M18.96 8.83a2.52 2.52 0 112.52 2.52h-2.52V8.83zm-1.27 0a2.52 2.52 0 11-5.04 0V2.52a2.52 2.52 0 115.04 0v6.31z" fill="#2EB67D"></path>
+                    <path d="M15.17 18.96a2.52 2.52 0 11-2.52 2.52v-2.52h2.52zm0-1.27a2.52 2.52 0 110-5.04h6.31a2.52 2.52 0 110 5.04h-6.31z" fill="#ECB22E"></path>
+                  </svg>
+                  <p class="font-title text-title-md text-on-surface">Slack</p>
+                </div>
+                <p data-i18n="platSlSub" class="font-mono text-mono-sm text-on-surface-muted">Bolt Socket Mode</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Native Slash Command Menu Artefact -->
+          <div class="reveal lg:col-span-7 bg-surface-container border border-outline-variant rounded-lg overflow-hidden" style="--reveal-delay: 100ms">
+            <div class="px-gutter-md py-gutter-sm border-b border-outline flex items-center justify-between bg-surface">
+              <span data-i18n="menuTitle" class="font-mono text-mono-sm text-on-surface-muted">Native / command menu · Telegram · Discord · Slack</span>
+              <span class="font-mono text-mono-sm text-primary">EN / ID</span>
+            </div>
+            <div class="p-gutter-sm flex flex-col gap-0.5">
+              <div class="flex items-baseline justify-between gap-gutter-md px-gutter-md py-2 rounded bg-surface-container-high border border-outline">
+                <code class="font-mono text-mono-sm text-primary">/summarize now</code>
+                <span data-i18n="cmdSummarizeDesc" class="font-body text-body-sm text-on-surface-muted text-right">Digest unread group chatter</span>
+              </div>
+              <div class="flex items-baseline justify-between gap-gutter-md px-gutter-md py-2 rounded hover:bg-surface-container-high transition-colors">
+                <code class="font-mono text-mono-sm text-on-surface">/balance · /saldo</code>
+                <span data-i18n="cmdBalanceDesc" class="font-body text-body-sm text-on-surface-muted text-right">Check wallet summary</span>
+              </div>
+              <div class="flex items-baseline justify-between gap-gutter-md px-gutter-md py-2 rounded hover:bg-surface-container-high transition-colors">
+                <code class="font-mono text-mono-sm text-on-surface">/record · /catat</code>
+                <span data-i18n="cmdRecordDesc" class="font-body text-body-sm text-on-surface-muted text-right">Log income or expenses</span>
+              </div>
+              <div class="flex items-baseline justify-between gap-gutter-md px-gutter-md py-2 rounded hover:bg-surface-container-high transition-colors">
+                <code class="font-mono text-mono-sm text-on-surface">/browse &lt;url&gt;</code>
+                <span data-i18n="cmdBrowseDesc" class="font-body text-body-sm text-on-surface-muted text-right">Cloud screenshot + summary</span>
+              </div>
+              <div class="flex items-baseline justify-between gap-gutter-md px-gutter-md py-2 rounded hover:bg-surface-container-high transition-colors">
+                <code class="font-mono text-mono-sm text-on-surface">/connect</code>
+                <span data-i18n="cmdConnectDesc" class="font-body text-body-sm text-on-surface-muted text-right">Link personal apps via Swytchcode</span>
+              </div>
+              <div class="flex items-baseline justify-between gap-gutter-md px-gutter-md py-2 rounded hover:bg-surface-container-high transition-colors">
+                <code class="font-mono text-mono-sm text-on-surface">/switch</code>
+                <span data-i18n="cmdSwitchDesc" class="font-body text-body-sm text-on-surface-muted text-right">Swap DeepSeek, SEA-LION, or OpenRouter</span>
+              </div>
+              <div class="flex items-baseline justify-between gap-gutter-md px-gutter-md py-2 rounded hover:bg-surface-container-high transition-colors">
+                <code class="font-mono text-mono-sm text-on-surface">/remind · /ingatkan</code>
+                <span data-i18n="cmdRemindDesc" class="font-body text-body-sm text-on-surface-muted text-right">One-time or recurring reminders</span>
+              </div>
+              <div class="flex items-baseline justify-between gap-gutter-md px-gutter-md py-2 rounded hover:bg-surface-container-high transition-colors">
+                <code class="font-mono text-mono-sm text-on-surface">/pdf</code>
+                <span data-i18n="cmdPdfDesc" class="font-body text-body-sm text-on-surface-muted text-right">Compress, rotate, or merge PDFs</span>
+              </div>
+            </div>
+            <div class="px-gutter-md py-gutter-sm border-t border-outline bg-surface-container-low flex flex-wrap items-center justify-between gap-gutter-sm">
+              <p data-i18n-html="menuMore" class="font-body text-body-sm text-on-surface-muted">
+                + <strong class="font-mono text-on-surface">40 more commands</strong> — including <code class="font-mono text-mono-sm text-on-surface">/weather</code>, <code class="font-mono text-mono-sm text-on-surface">/prayer</code>, <code class="font-mono text-mono-sm text-on-surface">/sticker</code>, and <code class="font-mono text-mono-sm text-on-surface">/translate</code>.
+              </p>
+              <a href="https://github.com/Yogs4R/fuenzer-bot#command-reference-table" target="_blank" rel="noopener noreferrer" data-i18n="menuFullList" class="font-mono text-mono-sm text-primary hover:underline underline-offset-4">
+                Full list →
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+      <!-- 2b. Live Chat Previews Section -->
+      <section id="previews" class="border-t border-outline bg-surface py-section-sm lg:py-section-lg">
+        <div class="max-w-6xl mx-auto px-page-margin md:px-gutter-xl flex flex-col gap-gutter-xl">
+          <div class="reveal flex flex-col gap-gutter-sm max-w-2xl">
+            <p data-i18n="prevEyebrow" class="font-mono text-mono-sm text-primary">Live Chat Previews</p>
+            <h2 data-i18n="prevHeading" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface text-balance">
+              Real conversations across all four platforms.
+            </h2>
+            <p data-i18n="prevDesc" class="font-body text-body-md text-on-surface-muted text-pretty">
+              Captured directly from a live Fuenzer Bot instance—same commands, native formatting, and model metadata in every app.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">
+            <article class="reveal bg-surface-container border border-outline-variant rounded-xl overflow-hidden flex flex-col" style="--reveal-delay: 0ms">
+              <header class="px-gutter-md py-gutter-sm bg-surface-container-high border-b border-outline flex items-center justify-between gap-2">
+                <span class="font-title text-title-md text-on-surface">WhatsApp</span>
+                <span class="font-mono text-mono-sm text-primary">Baileys</span>
+              </header>
+              <div class="p-gutter-sm bg-surface-container-low">
+                <button type="button" data-preview-src="/images/screenshot-wa.png" data-preview-title="WhatsApp · Baileys" aria-label="Zoom WhatsApp screenshot" class="preview-trigger group relative block w-full overflow-hidden rounded-lg border border-outline cursor-zoom-in focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                  <img src="/images/screenshot-wa.png" loading="lazy" alt="Fuenzer Bot on WhatsApp showing finance snapshot and /summarize status" class="w-full aspect-[1/2] object-cover object-top">
+                  <span class="zoom-badge pointer-events-none absolute bottom-2 right-2 w-7 h-7 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-state-change" aria-hidden="true">
+                    <span class="material-symbols-outlined text-[16px]">zoom_in</span>
+                  </span>
+                </button>
+              </div>
+              <footer class="p-gutter-md border-t border-outline flex flex-col gap-1 flex-1">
+                <code class="font-mono text-mono-sm text-on-surface">/summarize status</code>
+                <p data-i18n="prevWaDesc" class="font-body text-body-sm text-on-surface-muted">Checks wallet balance, token usage, and active Gemma 4 briefing schedule.</p>
+              </footer>
+            </article>
+
+            <article class="reveal bg-surface-container border border-outline-variant rounded-xl overflow-hidden flex flex-col" style="--reveal-delay: 70ms">
+              <header class="px-gutter-md py-gutter-sm bg-surface-container-high border-b border-outline flex items-center justify-between gap-2">
+                <span class="font-title text-title-md text-on-surface">Telegram</span>
+                <span class="font-mono text-mono-sm text-primary">Telegraf</span>
+              </header>
+              <div class="p-gutter-sm bg-surface-container-low">
+                <button type="button" data-preview-src="/images/screenshot-tele.png" data-preview-title="Telegram · Telegraf" aria-label="Zoom Telegram screenshot" class="preview-trigger group relative block w-full overflow-hidden rounded-lg border border-outline cursor-zoom-in focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                  <img src="/images/screenshot-tele.png" loading="lazy" alt="Fuenzer Bot on Telegram showing Morning Sloth Briefing voice note and /info menu" class="w-full aspect-[1/2] object-cover object-top">
+                  <span class="zoom-badge pointer-events-none absolute bottom-2 right-2 w-7 h-7 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-state-change" aria-hidden="true">
+                    <span class="material-symbols-outlined text-[16px]">zoom_in</span>
+                  </span>
+                </button>
+              </div>
+              <footer class="p-gutter-md border-t border-outline flex flex-col gap-1 flex-1">
+                <code class="font-mono text-mono-sm text-on-surface">Voice note · /info</code>
+                <p data-i18n="prevTgDesc" class="font-body text-body-sm text-on-surface-muted">Delivers structured chatter stats with a native audio note and command menu.</p>
+              </footer>
+            </article>
+
+            <article class="reveal bg-surface-container border border-outline-variant rounded-xl overflow-hidden flex flex-col" style="--reveal-delay: 140ms">
+              <header class="px-gutter-md py-gutter-sm bg-surface-container-high border-b border-outline flex items-center justify-between gap-2">
+                <span class="font-title text-title-md text-on-surface">Discord</span>
+                <span class="font-mono text-mono-sm text-primary">discord.js</span>
+              </header>
+              <div class="p-gutter-sm bg-surface-container-low">
+                <button type="button" data-preview-src="/images/screenshot-discord.png" data-preview-title="Discord · discord.js" aria-label="Zoom Discord screenshot" class="preview-trigger group relative block w-full overflow-hidden rounded-lg border border-outline cursor-zoom-in focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                  <img src="/images/screenshot-discord.png" loading="lazy" alt="Fuenzer Bot on Discord in #bot-testing channel with /summarize commands" class="w-full aspect-[1/2] object-cover object-top">
+                  <span class="zoom-badge pointer-events-none absolute bottom-2 right-2 w-7 h-7 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-state-change" aria-hidden="true">
+                    <span class="material-symbols-outlined text-[16px]">zoom_in</span>
+                  </span>
+                </button>
+              </div>
+              <footer class="p-gutter-md border-t border-outline flex flex-col gap-1 flex-1">
+                <code class="font-mono text-mono-sm text-on-surface">/summarize on · now</code>
+                <p data-i18n="prevDcDesc" class="font-body text-body-sm text-on-surface-muted">Toggles scheduled group digests in #bot-testing and dispatches to Private DM.</p>
+              </footer>
+            </article>
+
+            <article class="reveal bg-surface-container border border-outline-variant rounded-xl overflow-hidden flex flex-col" style="--reveal-delay: 210ms">
+              <header class="px-gutter-md py-gutter-sm bg-surface-container-high border-b border-outline flex items-center justify-between gap-2">
+                <span class="font-title text-title-md text-on-surface">Slack</span>
+                <span class="font-mono text-mono-sm text-primary">Bolt</span>
+              </header>
+              <div class="p-gutter-sm bg-surface-container-low">
+                <button type="button" data-preview-src="/images/screenshot-slack.png" data-preview-title="Slack · Bolt" aria-label="Zoom Slack screenshot" class="preview-trigger group relative block w-full overflow-hidden rounded-lg border border-outline cursor-zoom-in focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                  <img src="/images/screenshot-slack.png" loading="lazy" alt="Fuenzer Bot on Slack in #all-fuenzer channel with /switch gemma4" class="w-full aspect-[1/2] object-cover object-top">
+                  <span class="zoom-badge pointer-events-none absolute bottom-2 right-2 w-7 h-7 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-state-change" aria-hidden="true">
+                    <span class="material-symbols-outlined text-[16px]">zoom_in</span>
+                  </span>
+                </button>
+              </div>
+              <footer class="p-gutter-md border-t border-outline flex flex-col gap-1 flex-1">
+                <code class="font-mono text-mono-sm text-on-surface">/switch gemma4</code>
+                <p data-i18n="prevSlDesc" class="font-body text-body-sm text-on-surface-muted">Answers finance prompts in #all-fuenzer and swaps AI models on the fly.</p>
+              </footer>
+            </article>
+          </div>
+        </div>
+
+        <dialog id="preview-lightbox" aria-label="Screenshot preview">
+          <div class="lightbox-panel bg-surface-container border border-outline-variant rounded-xl overflow-hidden flex flex-col shadow-2xl">
+            <div class="px-gutter-md py-2.5 bg-surface-container-high border-b border-outline flex items-center justify-between gap-gutter-md">
+              <span id="lightbox-title" class="font-mono text-mono-sm text-on-surface">Preview</span>
+              <button id="lightbox-close" type="button" aria-label="Close preview" class="inline-flex items-center justify-center w-8 h-8 rounded bg-surface-container border border-outline text-on-surface-muted hover:text-on-surface hover:border-outline-variant transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+              </button>
+            </div>
+            <div class="p-2 bg-surface-container-low max-h-[82vh] overflow-y-auto">
+              <img id="lightbox-img" src="" alt="" class="w-full h-auto rounded-lg border border-outline">
+            </div>
+          </div>
+        </dialog>
+      </section>
+      <!-- 3. Features Section (4 Zigzag Rows + 5 Bento Cards) -->
+      <section id="features" class="border-t border-outline max-w-6xl mx-auto px-page-margin md:px-gutter-xl py-section-sm lg:py-section-lg flex flex-col gap-section-sm lg:gap-section-lg">
+
+        <!-- Feature Row 1 (Zigzag): Morning Sloth Briefing + Voice Note Artefact -->
+        <div class="reveal grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+          <div class="lg:col-span-5 flex flex-col gap-gutter-md">
+            <p data-i18n="featBriefEyebrow" class="font-mono text-mono-sm text-primary">Morning Sloth Briefing</p>
+            <h2 data-i18n="featBriefHeading" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface text-balance">
+              Skip the 300 unread messages. Get the calm version at 08:00.
+            </h2>
+            <p data-i18n="featBriefDesc" class="font-body text-body-md text-on-surface-muted text-pretty">
+              Fuenzer Bot quietly buffers busy group chats, summarizes what actually mattered using Google Gemma, and sends a soothing ElevenLabs voice note alongside the text digest.
+            </p>
+          </div>
+
+          <div class="lg:col-span-7 bg-surface-container border border-outline-variant rounded-xl overflow-hidden flex flex-col">
+            <div class="px-gutter-md py-gutter-sm bg-surface-container-high border-b border-outline flex items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-sm">
+                <img src="/images/logo.png" alt="Fuenzer Bot avatar" class="w-8 h-8 rounded-full object-cover">
+                <div class="flex flex-col">
+                  <span class="font-title text-title-md text-on-surface leading-tight">Fuenzer Bot</span>
+                  <span class="font-mono text-mono-sm text-primary leading-tight">bot · 08:00 WIB</span>
+                </div>
+              </div>
+              <span class="font-mono text-mono-sm text-on-surface-muted">Telegram · Gemma 4</span>
+            </div>
+
+            <div class="p-gutter-md md:p-gutter-lg bg-surface-container-low flex flex-col gap-gutter-sm">
+              <div class="self-start w-full max-w-lg bg-surface-container border border-outline rounded-lg rounded-tl-sm px-gutter-md py-gutter-md flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between gap-gutter-sm border-b border-outline pb-gutter-xs">
+                  <span class="font-mono text-mono-sm text-primary">MORNING BRIEFING · DEV GROUP</span>
+                  <span class="font-mono text-mono-sm text-on-surface-muted">08:00</span>
+                </div>
+                <div class="flex flex-col gap-gutter-xs font-body text-body-sm text-on-surface">
+                  <p data-i18n-html="briefTldr"><strong class="text-primary">1. Sloth TL;DR:</strong> Deploy window moved to Friday 21:00. Raka fixed the webhook timeout; Dita is waiting on staging env vars.</p>
+                  <p data-i18n-html="briefActions" class="text-on-surface-muted"><strong class="text-on-surface">2. Action Items:</strong> @you review PR #48 before noon · @dita rotate Staging API key.</p>
+                  <p data-i18n-html="briefStats" class="text-on-surface-muted"><strong class="text-on-surface">3. Chatter Stats:</strong> 142 messages buffered · 91% noise filtered.</p>
+                </div>
+              </div>
+
+              <div class="self-start w-full max-w-sm bg-surface-container border border-outline rounded-lg rounded-tl-sm p-gutter-md flex items-center gap-gutter-md">
+                <button id="voice-play-btn" type="button" aria-label="Toggle voice waveform visual preview" aria-pressed="false" class="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 hover:opacity-90 active:scale-95 transition-all duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                  <span id="voice-play-icon" class="material-symbols-outlined text-title-md" aria-hidden="true">play_arrow</span>
+                </button>
+                <div class="flex-1 flex flex-col gap-gutter-xs min-w-0">
+                  <div id="voice-bars" class="voice-bars flex items-center gap-1 h-4" aria-hidden="true">
+                    <span class="w-1 h-2 bg-primary rounded-full" style="--bar-delay: 0ms"></span>
+                    <span class="w-1 h-4 bg-primary rounded-full" style="--bar-delay: 70ms"></span>
+                    <span class="w-1 h-3 bg-primary rounded-full" style="--bar-delay: 140ms"></span>
+                    <span class="w-1 h-4 bg-primary rounded-full" style="--bar-delay: 210ms"></span>
+                    <span class="w-1 h-2 bg-secondary rounded-full" style="--bar-delay: 280ms"></span>
+                    <span class="w-1 h-3 bg-secondary rounded-full" style="--bar-delay: 350ms"></span>
+                    <span class="w-1 h-4 bg-outline-variant rounded-full" style="--bar-delay: 420ms"></span>
+                    <span class="w-1 h-2 bg-outline-variant rounded-full" style="--bar-delay: 490ms"></span>
+                    <span class="w-1 h-3 bg-outline-variant rounded-full" style="--bar-delay: 560ms"></span>
+                    <span class="w-1 h-2 bg-outline-variant rounded-full" style="--bar-delay: 630ms"></span>
+                    <span class="w-1 h-4 bg-outline-variant rounded-full" style="--bar-delay: 700ms"></span>
+                    <span class="w-1 h-2 bg-outline-variant rounded-full" style="--bar-delay: 770ms"></span>
+                  </div>
+                  <div class="flex items-center justify-between gap-gutter-sm font-mono text-mono-sm text-on-surface-muted">
+                    <span><span id="voice-timer" class="tabular-nums">0:42</span> · Rachel (ElevenLabs)</span>
+                    <span>08:00</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Feature Row 2 (Zigzag): Natural-Language Actions + Chat Exchange Artefact -->
+        <div class="reveal grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+          <div class="lg:col-span-7 order-2 lg:order-1 bg-surface-container border border-outline-variant rounded-xl overflow-hidden flex flex-col">
+            <div class="px-gutter-md py-gutter-sm bg-surface-container-high border-b border-outline flex items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-sm">
+                <img src="/images/logo.png" alt="Fuenzer Bot avatar" class="w-8 h-8 rounded-full object-cover">
+                <div class="flex flex-col">
+                  <span class="font-title text-title-md text-on-surface leading-tight">Fuenzer Bot</span>
+                  <span class="font-mono text-mono-sm text-primary leading-tight">online</span>
+                </div>
+              </div>
+              <span class="font-mono text-mono-sm text-on-surface-muted">WhatsApp · Telegram</span>
+            </div>
+
+            <div class="p-gutter-md md:p-gutter-lg bg-surface-container-low flex flex-col gap-gutter-md">
+              <div class="self-end max-w-sm bg-primary-container text-on-primary-container rounded-lg rounded-tr-sm px-gutter-md py-gutter-sm">
+                <p data-i18n="nlUserMsg" class="font-body text-body-md">log 35k for coffee and remind me at 5</p>
+                <div class="flex items-center justify-end gap-1 mt-1">
+                  <span class="font-mono text-mono-sm text-secondary">10:14</span>
+                  <span class="material-symbols-outlined text-body-sm text-primary" aria-hidden="true">done_all</span>
+                </div>
+              </div>
+
+              <div class="self-start max-w-md bg-surface-container border border-outline rounded-lg rounded-tl-sm px-gutter-md py-gutter-sm flex flex-col gap-gutter-sm">
+                <p data-i18n="nlBotIntro" class="font-body text-body-md text-on-surface">Logged both for you:</p>
+                <ul class="font-body text-body-md text-on-surface flex flex-col gap-0.5 pl-1">
+                  <li data-i18n-html="nlItemExpense">• <strong class="font-semibold">Expense:</strong> Rp 35.000 (coffee)</li>
+                  <li data-i18n-html="nlItemRemind">• <strong class="font-semibold">Reminder:</strong> 17:00 today</li>
+                </ul>
+                <p data-i18n="nlBotOutro" class="font-body text-body-sm text-on-surface-muted">
+                  All set. Let me know if you want to log anything else.
+                </p>
+                <div class="border-t border-outline pt-gutter-xs flex items-end justify-between gap-gutter-md">
+                  <span class="font-mono text-mono-sm text-on-surface-muted">Model: DeepSeek V3 · /switch to change</span>
+                  <span class="font-mono text-mono-sm text-on-surface-muted shrink-0">10:14</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="px-gutter-md py-gutter-sm bg-surface-container border-t border-outline flex items-center gap-gutter-sm">
+              <div data-i18n="nlComposerPlaceholder" class="flex-1 px-gutter-md py-1.5 rounded-full bg-surface-container-low border border-outline font-body text-body-sm text-on-surface-muted">
+                Message Fuenzer Bot...
+              </div>
+              <span class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0" aria-hidden="true">
+                <span class="material-symbols-outlined text-body-md">mic</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 order-1 lg:order-2 flex flex-col gap-gutter-md">
+            <p data-i18n="featNlEyebrow" class="font-mono text-mono-sm text-primary">Natural-Language Actions</p>
+            <h2 data-i18n="featNlHeading" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface text-balance">
+              Talk normally. It handles the commands underneath.
+            </h2>
+            <p data-i18n-html="featNlDesc" class="font-body text-body-md text-on-surface-muted text-pretty">
+              Log expenses, set reminders, check weather, prayer times, or look up papers without memorizing syntax. Powered by open-weight models through Adaption (DeepSeek, SEA-LION for Bahasa Indonesia) or OpenRouter—switch models anytime with <code class="font-mono text-mono-sm text-primary">/switch</code>.
+            </p>
+          </div>
+        </div>
+
+        <!-- Feature Row 3 (Zigzag): Cloud Browser Agent (/browse, via Browserbase) -->
+        <div class="reveal grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+          <div class="lg:col-span-5 flex flex-col gap-gutter-md">
+            <p class="font-mono text-mono-sm text-primary">/browse &lt;url&gt;</p>
+            <h2 data-i18n="featBrowseHeading" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface text-balance">
+              Open any page in a cloud browser, right from chat.
+            </h2>
+            <p data-i18n="featBrowseDesc" class="font-body text-body-md text-on-surface-muted text-pretty">
+              Powered by Browserbase CDP. Visit JS-heavy pages, capture a crisp 1280×720 viewport screenshot, and extract a clean readable summary—without installing Chromium or eating RAM on your server.
+            </p>
+          </div>
+
+          <div class="lg:col-span-7 bg-surface-container border border-outline-variant rounded-xl overflow-hidden flex flex-col">
+            <div class="px-gutter-md py-gutter-sm bg-surface-container-high border-b border-outline flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5" aria-hidden="true">
+                <span class="w-2.5 h-2.5 rounded-full bg-outline-variant"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-outline-variant"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-outline-variant"></span>
+              </div>
+              <span class="font-mono text-mono-sm text-on-surface-muted truncate">https://github.com/Yogs4R/fuenzer-bot</span>
+              <span class="font-mono text-mono-sm text-primary shrink-0">CDP · 1280×720</span>
+            </div>
+
+            <div class="p-gutter-md md:p-gutter-lg bg-surface-container-low flex flex-col gap-gutter-sm">
+              <div class="self-end max-w-md bg-primary-container text-on-primary-container rounded-lg rounded-tr-sm px-gutter-md py-2 font-mono text-mono-sm">
+                /browse https://github.com/Yogs4R/fuenzer-bot
+              </div>
+
+              <div class="self-start w-full bg-surface-container border border-outline rounded-lg rounded-tl-sm p-gutter-md flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between gap-2 border-b border-outline pb-gutter-xs font-mono text-mono-sm">
+                  <span data-i18n="featBrowseArtifactTag" class="text-primary">Viewport JPEG attached · 1.8s</span>
+                  <span class="text-success">200 OK</span>
+                </div>
+                <p data-i18n="featBrowseSummary" class="font-body text-body-sm text-on-surface">
+                  <strong>Page summary:</strong> Fuenzer Bot v1.5.0 — self-hosted Node.js personal assistant for WhatsApp, Telegram, Discord, and Slack with interactive CLI onboarding, encrypted chat buffers, and 47 Swytchcode integrations.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Feature Row 4 (Zigzag): Server Uptime Monitor -->
+        <div class="reveal grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+          <div class="lg:col-span-7 order-2 lg:order-1 bg-surface-container border border-outline-variant rounded-xl overflow-hidden flex flex-col">
+            <div class="px-gutter-md py-gutter-sm bg-surface-container-high border-b border-outline flex items-center justify-between gap-2">
+              <span class="font-mono text-mono-sm text-on-surface">bot.fuenzer.web.id</span>
+              <span class="font-mono text-mono-sm text-success">● 200 OK · 99.9%</span>
+            </div>
+
+            <div class="p-gutter-md md:p-gutter-lg bg-surface-container-low flex flex-col gap-gutter-md">
+              <div class="bg-surface-container border border-outline rounded-lg p-gutter-md flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between font-mono text-mono-sm text-on-surface-muted">
+                  <span data-i18n="featUptimeWindow">Last 14 checks · Asia/Jakarta</span>
+                  <span data-i18n="cardUptimeFoot" class="text-on-surface">1 down alert · 1 recovery</span>
+                </div>
+                <div class="grid grid-cols-14 gap-1 h-3" style="grid-template-columns: repeat(14, minmax(0, 1fr));" aria-hidden="true">
+                  <span class="rounded-sm bg-success"></span>
+                  <span class="rounded-sm bg-success"></span>
+                  <span class="rounded-sm bg-success"></span>
+                  <span class="rounded-sm bg-success"></span>
+                  <span class="rounded-sm bg-success"></span>
+                  <span class="rounded-sm bg-success"></span>
+                  <span class="rounded-sm bg-success"></span>
+                  <span class="rounded-sm bg-error"></span>
+                  <span class="rounded-sm bg-error"></span>
+                  <span class="rounded-sm bg-success"></span>
+                  <span class="rounded-sm bg-success"></span>
+                  <span class="rounded-sm bg-success"></span>
+                  <span class="rounded-sm bg-success"></span>
+                  <span class="rounded-sm bg-success"></span>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-gutter-xs font-mono text-mono-sm">
+                <div class="bg-surface-container border border-outline rounded-lg px-gutter-md py-2 flex items-center justify-between gap-2">
+                  <span class="text-error">✖ 03:14 · DOWN — 502 Bad Gateway</span>
+                  <span data-i18n="featUptimeAlert1" class="text-on-surface-muted shrink-0">alert sent once</span>
+                </div>
+                <div class="bg-surface-container border border-outline rounded-lg px-gutter-md py-2 flex items-center justify-between gap-2">
+                  <span class="text-success">✔ 03:22 · RECOVERED — 200 OK (8m)</span>
+                  <span data-i18n="featUptimeAlert2" class="text-on-surface-muted shrink-0">recovery sent</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 order-1 lg:order-2 flex flex-col gap-gutter-md">
+            <p data-i18n="cardUptimeEyebrow" class="font-mono text-mono-sm text-primary">Uptime Monitor</p>
+            <h2 data-i18n="cardUptimeTitle" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface text-balance">
+              Quiet until something actually breaks.
+            </h2>
+            <p data-i18n="cardUptimeDesc" class="font-body text-body-md text-on-surface-muted text-pretty">
+              Checks your sites on your own schedule and timezone. Alerts once when down, once when recovered, and a calm daily reminder while an outage persists—no alert fatigue.
+            </p>
+          </div>
+        </div>
+
+        <!-- Feature Bento Grid (5 Cards: 3+3 / 2+2+2) -->
+        <div class="grid grid-cols-1 md:grid-cols-6 gap-gutter-lg items-stretch">
+          <!-- Bento 1 (3 cols): AES-256-GCM Privacy (mobile-clean layout) -->
+          <article class="reveal md:col-span-3 bg-surface-container border border-outline rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-md transition-colors duration-state-change hover:border-outline-variant" style="--reveal-delay: 0ms">
+            <div class="flex flex-col gap-gutter-xs">
+              <p class="font-mono text-mono-sm text-primary">AES-256-GCM</p>
+              <h3 data-i18n="cardPrivacyTitle" class="font-title text-title-lg text-on-surface">Encrypted at rest, auto-purged</h3>
+              <p data-i18n="cardPrivacyDesc" class="font-body text-body-md text-on-surface-muted">
+                Buffered group messages and finance records are encrypted application-side and automatically purged after retention.
+              </p>
+            </div>
+            <div class="bg-surface-container-low border border-outline rounded-md p-gutter-md flex flex-col gap-2 font-mono text-mono-sm">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-on-surface-muted truncate min-w-0">chat_buffer.message_text</span>
+                <button id="aes-toggle-btn" type="button" aria-pressed="false" class="shrink-0 px-2.5 py-1 rounded bg-surface-container border border-outline-variant text-on-surface hover:border-primary active:scale-95 transition-all duration-state-change whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                  Decrypt
+                </button>
+              </div>
+              <code id="aes-payload" class="text-primary break-all">a9f2c10e:7b4d91a3:90ef4c82d1...</code>
+              <span data-i18n="cardPrivacyTag" class="text-success whitespace-nowrap">AEAD · 24h auto-purge</span>
+            </div>
+          </article>
+
+          <!-- Bento 2 (3 cols): Research & Paper Lookup (/research) -->
+          <article class="reveal md:col-span-3 bg-surface-container border border-outline rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-md transition-colors duration-state-change hover:border-outline-variant" style="--reveal-delay: 70ms">
+            <div class="flex flex-col gap-gutter-xs">
+              <p class="font-mono text-mono-sm text-primary">/research &lt;topic&gt;</p>
+              <h3 data-i18n="cardResearchTitle" class="font-title text-title-lg text-on-surface">Quick research &amp; paper digests</h3>
+              <p data-i18n="cardResearchDesc" class="font-body text-body-md text-on-surface-muted">
+                Search academic papers and technical topics straight from chat, returning concise takeaways with direct source links.
+              </p>
+            </div>
+            <div class="bg-surface-container-low border border-outline rounded-md p-gutter-md flex flex-col gap-1.5 font-mono text-mono-sm">
+              <div class="flex items-center justify-between gap-2 text-on-surface-muted">
+                <span class="truncate">/research llama quantization</span>
+                <span class="text-primary shrink-0">arXiv</span>
+              </div>
+              <p data-i18n="cardResearchSample" class="font-body text-body-sm text-on-surface">
+                3 papers summarized · key metrics &amp; PDF links attached.
+              </p>
+            </div>
+          </article>
+
+          <!-- Bento 3 (2 cols): Media & PDF Toolkit -->
+          <article class="reveal md:col-span-2 bg-surface-container border border-outline rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-md transition-colors duration-state-change hover:border-outline-variant" style="--reveal-delay: 0ms">
+            <div class="flex flex-col gap-gutter-xs">
+              <p data-i18n="cardMediaEyebrow" class="font-mono text-mono-sm text-secondary">Media &amp; PDFs</p>
+              <h3 data-i18n="cardMediaTitle" class="font-title text-title-lg text-on-surface">Stickers, PDFs &amp; downloaders</h3>
+              <p data-i18n="cardMediaDesc" class="font-body text-body-md text-on-surface-muted">
+                Turn images into stickers, merge, rotate, or compress PDFs, and download social media clips directly in chat.
+              </p>
+            </div>
+            <div class="bg-surface-container-low border border-outline rounded-md p-gutter-sm flex items-center justify-between gap-gutter-sm font-mono text-mono-sm">
+              <span class="text-on-surface">/sticker</span>
+              <span class="text-primary">/pdf merge</span>
+              <span class="text-on-surface-muted">/dl</span>
+            </div>
+          </article>
+
+          <!-- Bento 4 (2 cols): Weather, Prayer & Earthquake Alerts -->
+          <article class="reveal md:col-span-2 bg-surface-container border border-outline rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-md transition-colors duration-state-change hover:border-outline-variant" style="--reveal-delay: 70ms">
+            <div class="flex flex-col gap-gutter-xs">
+              <p data-i18n="cardAlertsEyebrow" class="font-mono text-mono-sm text-secondary">Daily Alerts</p>
+              <h3 data-i18n="cardAlertsTitle" class="font-title text-title-lg text-on-surface">Weather, prayer &amp; BMKG</h3>
+              <p data-i18n="cardAlertsDesc" class="font-body text-body-md text-on-surface-muted">
+                Check local forecasts, daily prayer times, and real-time Indonesian earthquake updates without leaving your chat app.
+              </p>
+            </div>
+            <div class="bg-surface-container-low border border-outline rounded-md p-gutter-sm flex items-center justify-between gap-gutter-sm font-mono text-mono-sm">
+              <span class="text-on-surface">27°C · Sunny</span>
+              <span class="text-primary">Maghrib 17:58</span>
+            </div>
+          </article>
+
+          <!-- Bento 5 (2 cols): Bilingual -->
+          <article class="reveal md:col-span-2 bg-surface-container border border-outline rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-md transition-colors duration-state-change hover:border-outline-variant" style="--reveal-delay: 140ms">
+            <div class="flex flex-col gap-gutter-xs">
+              <p class="font-mono text-mono-sm text-secondary">EN ↔ ID</p>
+              <h3 data-i18n="cardBiTitle" class="font-title text-title-lg text-on-surface">Bilingual by design</h3>
+              <p data-i18n-html="cardBiDesc" class="font-body text-body-md text-on-surface-muted">
+                Switch between English and Bahasa Indonesia anytime with <code class="font-mono text-mono-sm text-on-surface">/lang</code>. Every command has 1-to-1 aliases.
+              </p>
+            </div>
+            <div class="bg-surface-container-low border border-outline rounded-md p-gutter-sm flex flex-col gap-1 font-mono text-mono-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-on-surface">/balance</span>
+                <span class="text-primary">↔ /saldo</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-on-surface">/summarize</span>
+                <span class="text-primary">↔ /ringkas</span>
+              </div>
+            </div>
+          </article>
+        </div>
+
+      </section>
+      <!-- 3a. AI Providers & Models Section -->
+      <section id="models" class="border-t border-outline bg-surface py-section-sm lg:py-section-lg">
+        <div class="max-w-6xl mx-auto px-page-margin md:px-gutter-xl flex flex-col gap-gutter-xl">
+          <div class="reveal flex flex-col gap-gutter-sm max-w-2xl">
+            <p data-i18n="modelsEyebrow" class="font-mono text-mono-sm text-primary">AI Providers &amp; Models</p>
+            <h2 data-i18n="modelsHeading" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface text-balance">
+              Switch open-weight models per user. Automatic failover built in.
+            </h2>
+            <p data-i18n-html="modelsDesc" class="font-body text-body-md text-on-surface-muted text-pretty">
+              Bring a key for <strong>Adaption Labs</strong>, <strong>OpenRouter</strong>, or both. Every user picks their own model anytime with <code class="font-mono text-mono-sm text-primary">/switch</code>, and if one provider returns an error, the bot retries automatically on the other.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-stretch">
+            <!-- Provider 1: Adaption Labs -->
+            <article class="reveal bg-surface-container border border-outline-variant rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-md" style="--reveal-delay: 0ms">
+              <div class="flex flex-col gap-gutter-md">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-outline pb-gutter-md">
+                  <a href="https://adaptionlabs.ai" target="_blank" rel="noopener noreferrer" aria-label="Adaption Labs" class="inline-flex items-center hover:opacity-85 transition-opacity focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded">
+                    <img src="/images/adaption-light.png" alt="Adaption Labs" class="logo-for-light h-6 w-auto">
+                    <img src="/images/adaption-dark.png" alt="Adaption Labs" class="logo-for-dark h-6 w-auto">
+                  </a>
+                  <span class="font-mono text-mono-sm text-primary px-2.5 py-0.5 rounded bg-surface-container-low border border-outline">ADAPTION_API_KEY</span>
+                </div>
+
+                <p data-i18n="modelsAdaptionDesc" class="font-body text-body-sm text-on-surface-muted">
+                  Fast open-weight inference tuned for reasoning, tool calling, and Southeast Asian languages (SEA-LION for Bahasa Indonesia).
+                </p>
+
+                <div class="flex flex-col gap-1.5" role="group" aria-label="Adaption models">
+                  <button type="button" data-model-alias="deepseek" data-model-name="DeepSeek 4.1 Flash" data-model-provider="Adaption" data-model-fallback="OpenRouter" class="model-row model-row-active w-full flex items-center justify-between gap-2 px-3 py-2 rounded-md bg-surface-container-high border border-primary text-left transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                    <span class="font-body text-body-sm text-on-surface font-medium">DeepSeek 4.1 Flash</span>
+                    <span class="flex items-center gap-2 shrink-0">
+                      <code class="font-mono text-mono-sm text-primary">/switch deepseek</code>
+                    </span>
+                  </button>
+
+                  <button type="button" data-model-alias="glm" data-model-name="GLM 5.3 Flash (Vision)" data-model-provider="Adaption" data-model-fallback="OpenRouter" class="model-row w-full flex items-center justify-between gap-2 px-3 py-2 rounded-md bg-surface-container-low border border-outline hover:border-outline-variant text-left transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                    <span class="font-body text-body-sm text-on-surface">GLM 5.3 Flash <span class="font-mono text-mono-sm text-on-surface-muted">· vision</span></span>
+                    <code class="font-mono text-mono-sm text-on-surface-muted shrink-0">/switch glm</code>
+                  </button>
+
+                  <button type="button" data-model-alias="sealion" data-model-name="SEA-LION 4.8 120B (ID / SEA)" data-model-provider="Adaption" data-model-fallback="OpenRouter" class="model-row w-full flex items-center justify-between gap-2 px-3 py-2 rounded-md bg-surface-container-low border border-outline hover:border-outline-variant text-left transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                    <span class="font-body text-body-sm text-on-surface">SEA-LION 4.8 120B <span class="font-mono text-mono-sm text-on-surface-muted">· ID</span></span>
+                    <code class="font-mono text-mono-sm text-on-surface-muted shrink-0">/switch sealion</code>
+                  </button>
+
+                  <button type="button" data-model-alias="sealion-plus" data-model-name="SEA-LION 5 397B Plus (Vision)" data-model-provider="Adaption" data-model-fallback="OpenRouter" class="model-row w-full flex items-center justify-between gap-2 px-3 py-2 rounded-md bg-surface-container-low border border-outline hover:border-outline-variant text-left transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                    <span class="font-body text-body-sm text-on-surface">SEA-LION 5 397B Plus <span class="font-mono text-mono-sm text-on-surface-muted">· vision</span></span>
+                    <code class="font-mono text-mono-sm text-on-surface-muted shrink-0">/switch sealion-plus</code>
+                  </button>
+                </div>
+              </div>
+            </article>
+
+            <!-- Provider 2: OpenRouter -->
+            <article class="reveal bg-surface-container border border-outline-variant rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-md" style="--reveal-delay: 80ms">
+              <div class="flex flex-col gap-gutter-md">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-outline pb-gutter-md">
+                  <a href="https://openrouter.ai" target="_blank" rel="noopener noreferrer" aria-label="OpenRouter" class="inline-flex items-center hover:opacity-85 transition-opacity focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded">
+                    <img src="/images/openrouter-light.png" alt="OpenRouter" class="logo-for-light h-6 w-auto">
+                    <img src="/images/openrouter-dark.png" alt="OpenRouter" class="logo-for-dark h-6 w-auto">
+                  </a>
+                  <span class="font-mono text-mono-sm text-secondary px-2.5 py-0.5 rounded bg-surface-container-low border border-outline">OPENROUTER_API_KEY</span>
+                </div>
+
+                <p data-i18n="modelsOrDesc" class="font-body text-body-sm text-on-surface-muted">
+                  Unified gateway to OpenAI GPT-OSS, Google Gemma 4 (powers Morning Sloth Briefing), NVIDIA Nemotron, and free-tier models.
+                </p>
+
+                <div class="flex flex-col gap-1.5" role="group" aria-label="OpenRouter models">
+                  <button type="button" data-model-alias="gpt-oss" data-model-name="OpenAI GPT-OSS 120B" data-model-provider="OpenRouter" data-model-fallback="Adaption" class="model-row w-full flex items-center justify-between gap-2 px-3 py-2 rounded-md bg-surface-container-low border border-outline hover:border-outline-variant text-left transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                    <span class="font-body text-body-sm text-on-surface">OpenAI GPT-OSS 120B <span class="font-mono text-mono-sm text-on-surface-muted">· default</span></span>
+                    <code class="font-mono text-mono-sm text-on-surface-muted shrink-0">/switch gpt-oss</code>
+                  </button>
+
+                  <button type="button" data-model-alias="gemma4" data-model-name="Google Gemma 4 26B (Vision)" data-model-provider="OpenRouter" data-model-fallback="Adaption" class="model-row w-full flex items-center justify-between gap-2 px-3 py-2 rounded-md bg-surface-container-low border border-outline hover:border-outline-variant text-left transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                    <span class="font-body text-body-sm text-on-surface">Google Gemma 4 26B <span class="font-mono text-mono-sm text-on-surface-muted">· vision</span></span>
+                    <code class="font-mono text-mono-sm text-on-surface-muted shrink-0">/switch gemma4</code>
+                  </button>
+
+                  <button type="button" data-model-alias="nvidia-nano" data-model-name="NVIDIA Nemotron 3 Nano Omni" data-model-provider="OpenRouter" data-model-fallback="Adaption" class="model-row w-full flex items-center justify-between gap-2 px-3 py-2 rounded-md bg-surface-container-low border border-outline hover:border-outline-variant text-left transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                    <span class="font-body text-body-sm text-on-surface">NVIDIA Nemotron 3 Nano <span class="font-mono text-mono-sm text-success">· free</span></span>
+                    <code class="font-mono text-mono-sm text-on-surface-muted shrink-0">/switch nvidia-nano</code>
+                  </button>
+
+                  <button type="button" data-model-alias="nvidia-nemotron" data-model-name="NVIDIA Nemotron 3.5 Super VL" data-model-provider="OpenRouter" data-model-fallback="Adaption" class="model-row w-full flex items-center justify-between gap-2 px-3 py-2 rounded-md bg-surface-container-low border border-outline hover:border-outline-variant text-left transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                    <span class="font-body text-body-sm text-on-surface">NVIDIA Nemotron 3.5 Super <span class="font-mono text-mono-sm text-success">· free</span></span>
+                    <code class="font-mono text-mono-sm text-on-surface-muted shrink-0">/switch nvidia-nemotron</code>
+                  </button>
+
+                  <button type="button" data-model-alias="mammoth" data-model-name="Baseten Mammoth 1" data-model-provider="OpenRouter" data-model-fallback="Adaption" class="model-row w-full flex items-center justify-between gap-2 px-3 py-2 rounded-md bg-surface-container-low border border-outline hover:border-outline-variant text-left transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                    <span class="font-body text-body-sm text-on-surface">Baseten Mammoth 1 <span class="font-mono text-mono-sm text-success">· free</span></span>
+                    <code class="font-mono text-mono-sm text-on-surface-muted shrink-0">/switch mammoth</code>
+                  </button>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- Interactive /switch preview bar -->
+          <div class="reveal terminal-surface rounded-lg border border-outline-variant px-gutter-md py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 font-mono text-mono-sm" style="--reveal-delay: 120ms">
+            <div class="cmd-scroll flex items-center gap-2 overflow-x-auto whitespace-nowrap shrink-0">
+              <span class="text-primary select-none">&gt;</span>
+              <code id="model-switch-cmd" class="text-on-surface">/switch deepseek</code>
+            </div>
+            <p id="model-switch-result" class="cmd-scroll text-success whitespace-nowrap overflow-x-auto pb-0.5 min-w-0">✔ Active: DeepSeek 4.1 Flash (Adaption) · Failover → OpenRouter</p>
+          </div>
+        </div>
+      </section>
+      <!-- 3b. Integrations Showcase Section -->
+      <section id="integrations" class="border-t border-outline bg-surface-container-low py-section-sm lg:py-section-lg">
+        <div class="max-w-6xl mx-auto px-page-margin md:px-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+
+          <div class="reveal lg:col-span-7 flex flex-col gap-gutter-lg">
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <p data-i18n="intEyebrow" class="font-mono text-mono-sm text-primary">App Integrations</p>
+                <span class="text-outline-variant" aria-hidden="true">·</span>
+                <a href="https://swytchcode.com/apis" target="_blank" rel="noopener noreferrer" aria-label="Powered by SwytchCode" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-surface-container border border-outline hover:border-primary transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                  <span data-i18n="intPoweredBy" class="font-mono text-mono-sm text-on-surface-muted">Powered by</span>
+                  <img src="/images/swytchcode-light.png" alt="SwytchCode" class="logo-for-light h-4 w-auto">
+                  <img src="/images/swytchcode-dark.png" alt="SwytchCode" class="logo-for-dark h-4 w-auto">
+                </a>
+              </div>
+              <h2 data-i18n="intHeading" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface text-balance">
+                Connect your own apps with /connect. No shared passwords.
+              </h2>
+              <p data-i18n-html="intDesc" class="font-body text-body-md text-on-surface-muted text-pretty">
+                Each person links their own accounts using a one-time sign-in link, then asks in plain words—like <em>&ldquo;what&#39;s on my calendar tomorrow?&rdquo;</em> or <em>&ldquo;create an issue: login button broken&rdquo;</em>. The bot never sees passwords or app tokens.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <div class="bg-surface-container border border-outline rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between border-b border-outline pb-gutter-xs">
+                  <span class="font-label text-label-lg text-on-surface uppercase">Google</span>
+                  <span data-i18n="intCount8" class="font-mono text-mono-sm text-primary">8 apps</span>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <span class="app-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface border border-outline font-body text-body-md text-on-surface">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0"><path d="M2 6.5A2.5 2.5 0 014.5 4h15A2.5 2.5 0 0122 6.5v11a2.5 2.5 0 01-2.5 2.5h-15A2.5 2.5 0 012 17.5v-11z" fill="#FFFFFF" stroke="#D5DFEE"></path><path d="M2 6.5l10 7 10-7" stroke="#EA4335" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path><path d="M3 18.5V7l4.5 3.5V19H4.5A1.5 1.5 0 013 18.5z" fill="#4285F4"></path><path d="M21 18.5V7l-4.5 3.5V19h3a1.5 1.5 0 001.5-1.5z" fill="#34A853"></path></svg>
+                    Gmail
+                  </span>
+                  <span class="app-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface border border-outline font-body text-body-md text-on-surface">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0"><rect x="3" y="4" width="18" height="17" rx="2.5" fill="#4285F4"></rect><rect x="6" y="8" width="12" height="10" rx="1" fill="#FFFFFF"></rect><path d="M8 2v4M16 2v4" stroke="#1967D2" stroke-width="2" stroke-linecap="round"></path><text x="12" y="15.5" text-anchor="middle" font-size="7" font-weight="700" fill="#1967D2" font-family="sans-serif">31</text></svg>
+                    Calendar
+                  </span>
+                  <span class="app-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface border border-outline font-body text-body-md text-on-surface">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0"><path d="M8.5 3h7l6.5 11.2-3.5 6H5.5l-3.5-6L8.5 3z" fill="#FBBC05"></path><path d="M8.5 3L2 14.2l3.5 6 6.5-11.2L8.5 3z" fill="#0F9D58"></path><path d="M2 14.2h20l-3.5 6H5.5l-3.5-6z" fill="#4285F4"></path></svg>
+                    Drive
+                  </span>
+                  <span class="app-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface border border-outline font-body text-body-md text-on-surface">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0"><path d="M6 2h8l5 5v13a2 2 0 01-2 2H6a2 2 0 01-2-2V4a2 2 0 012-2z" fill="#0F9D58"></path><path d="M14 2v5h5" fill="#87CEAC"></path><rect x="7" y="10" width="10" height="7" rx="0.8" stroke="#FFFFFF" stroke-width="1.3"></rect><path d="M7 13.5h10M11 10v7" stroke="#FFFFFF" stroke-width="1.2"></path></svg>
+                    Sheets
+                  </span>
+                  <span class="app-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface border border-outline font-body text-body-md text-on-surface">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0"><rect x="3" y="6" width="12" height="12" rx="2" fill="#00897B"></rect><path d="M15 10l5-3.2v10.4L15 14v-4z" fill="#00AC47"></path><path d="M3 10h6V6H5a2 2 0 00-2 2v2z" fill="#2684FC"></path></svg>
+                    Meet
+                  </span>
+                  <span class="app-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface border border-outline font-body text-body-md text-on-surface">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0"><rect x="17" y="3" width="4" height="18" rx="2" fill="#F9AB00"></rect><rect x="10" y="9" width="4" height="12" rx="2" fill="#E37400"></rect><circle cx="5" cy="19" r="2.2" fill="#E37400"></circle></svg>
+                    Analytics
+                  </span>
+                  <span class="app-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface border border-outline font-body text-body-md text-on-surface">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0"><circle cx="10.5" cy="10.5" r="7" stroke="#4285F4" stroke-width="2.2"></circle><path d="M15.8 15.8L21 21" stroke="#4285F4" stroke-width="2.4" stroke-linecap="round"></path><rect x="7.5" y="10" width="1.8" height="3.5" fill="#4285F4"></rect><rect x="10" y="8" width="1.8" height="5.5" fill="#4285F4"></rect><rect x="12.5" y="9.5" width="1.8" height="4" fill="#4285F4"></rect></svg>
+                    BigQuery
+                  </span>
+                  <span class="app-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface border border-outline font-body text-body-md text-on-surface">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0"><rect x="2" y="5" width="20" height="14" rx="4" fill="#FF0000"></rect><path d="M10 9l6 3-6 3V9z" fill="#FFFFFF"></path></svg>
+                    YouTube
+                  </span>
+                </div>
+              </div>
+
+              <div class="bg-surface-container border border-outline rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between border-b border-outline pb-gutter-xs">
+                  <span class="font-label text-label-lg text-on-surface uppercase">Work</span>
+                  <span data-i18n="intCount8" class="font-mono text-mono-sm text-primary">8 apps</span>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <span class="app-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface border border-outline font-body text-body-md text-on-surface">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0"><rect x="4" y="3" width="16" height="18" rx="2" fill="#FFFFFF" stroke="#0B1528" stroke-width="1.8"></rect><path d="M8.5 16.5V7.5l6.5 9V7.5" stroke="#0B1528" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                    Notion
+                  </span>
+                  <span class="app-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface border border-outline font-body text-body-md text-on-surface">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0"><path d="M5.04 15.19a2.52 2.52 0 11-2.52-2.52h2.52v2.52zm1.27 0a2.52 2.52 0 115.04 0v6.31a2.52 2.52 0 11-5.04 0v-6.31z" fill="#E01E5A"></path><path d="M8.83 5.04a2.52 2.52 0 112.52-2.52v2.52H8.83zm0 1.27a2.52 2.52 0 110 5.04H2.52a2.52 2.52 0 110-5.04h6.31z" fill="#36C5F0"></path><path d="M18.96 8.83a2.52 2.52 0 112.52 2.52h-2.52V8.83zm-1.27 0a2.52 2.52 0 11-5.04 0V2.52a2.52 2.52 0 115.04 0v6.31z" fill="#2EB67D"></path><path d="M15.17 18.96a2.52 2.52 0 11-2.52 2.52v-2.52h2.52zm0-1.27a2.52 2.52 0 110-5.04h6.31a2.52 2.52 0 110 5.04h-6.31z" fill="#ECB22E"></path></svg>
+                    Slack
+                  </span>
+                  <span class="app-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface border border-outline font-body text-body-md text-on-surface">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0"><path d="M11.5 3L4 10.5l3.5 3.5L15 6.5 11.5 3z" fill="#2684FF"></path><path d="M12.5 21L20 13.5 16.5 10 9 17.5l3.5 3.5z" fill="#0052CC"></path></svg>
+                    Jira
+                  </span>
+                  <span class="app-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface border border-outline font-body text-body-md text-on-surface">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0"><path d="M12 3C6.5 3 2.5 7.5 2.5 13c0 4.5 4.2 8 9.5 8s9.5-3.5 9.5-8C21.5 7.5 17.5 3 12 3z" fill="#1D2D35" stroke="currentColor" stroke-opacity="0.25"></path><path d="M6.5 14c1.5-2.5 3.5-4 5.5-4s4 1.5 5.5 4c-1.5 2-3.5 3-5.5 3s-4-1-5.5-3z" fill="#FFE000"></path></svg>
+                    Basecamp
+                  </span>
+                  <span class="app-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface border border-outline font-body text-body-md text-on-surface">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0"><rect x="2" y="4" width="20" height="16" rx="4" fill="#111827" stroke="currentColor" stroke-opacity="0.3"></rect><text x="12" y="14.5" text-anchor="middle" font-size="7.5" font-weight="700" fill="#FFFFFF" font-family="sans-serif">Cal</text></svg>
+                    Cal.com
+                  </span>
+                  <span class="app-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface border border-outline font-body text-body-md text-on-surface">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0"><rect x="2" y="4" width="20" height="16" rx="5" fill="#2D8CFF"></rect><rect x="5.5" y="8.5" width="8.5" height="7" rx="1.5" fill="#FFFFFF"></rect><path d="M14.5 10.5l4-2.5v8l-4-2.5v-3z" fill="#FFFFFF"></path></svg>
+                    Zoom
+                  </span>
+                  <span class="app-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface border border-outline font-body text-body-md text-on-surface">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0"><circle cx="13" cy="12" r="4" stroke="#FF7A59" stroke-width="2.2"></circle><circle cx="13" cy="4.5" r="2" fill="#FF7A59"></circle><circle cx="6" cy="16" r="2" fill="#FF7A59"></circle><circle cx="19.5" cy="16.5" r="2" fill="#FF7A59"></circle><path d="M13 6.5V8M9.5 14L7.5 15M16 14l2 1.5" stroke="#FF7A59" stroke-width="1.8" stroke-linecap="round"></path></svg>
+                    HubSpot
+                  </span>
+                  <span class="app-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface border border-outline font-body text-body-md text-on-surface">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0"><path d="M9.5 6.5a4.5 4.5 0 014.3 3.2A3.8 3.8 0 0117.5 8a3.8 3.8 0 013.7 4.6A3.2 3.2 0 0119 18.5H6.5a4 4 0 01-.8-7.9A4.5 4.5 0 019.5 6.5z" fill="#00A1E0"></path></svg>
+                    Salesforce
+                  </span>
+                </div>
+              </div>
+
+              <div class="bg-surface-container border border-outline rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between border-b border-outline pb-gutter-xs">
+                  <span class="font-label text-label-lg text-on-surface uppercase">Developers</span>
+                  <span data-i18n="intCount4" class="font-mono text-mono-sm text-primary">4 apps</span>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <span class="app-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface border border-outline font-body text-body-md text-on-surface">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="shrink-0"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path></svg>
+                    GitHub
+                  </span>
+                  <span class="app-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface border border-outline font-body text-body-md text-on-surface">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0"><path class="svg-sentry" d="M13.5 3.5l6.8 11.8a1.5 1.5 0 01-1.3 2.2H16v-2h2.2L12.5 5.6 10.2 9.6A7.5 7.5 0 0114 16v1.5h-2V16a5.5 5.5 0 00-3.3-5l-1.3 2.2A3.5 3.5 0 019.5 16v1.5h-2V16a1.5 1.5 0 00-1.1-1.4L5 17.5H3.5a1.5 1.5 0 01-1.3-2.2L10.5 3.5a1.7 1.7 0 013 0z"></path></svg>
+                    Sentry
+                  </span>
+                  <span class="app-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface border border-outline font-body text-body-md text-on-surface">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0"><path d="M7 4h6.5a5 5 0 010 10H9.5v6H7V4zm2.5 2.5v5h4a2.5 2.5 0 000-5h-4z" fill="#06AC38"></path></svg>
+                    PagerDuty
+                  </span>
+                  <span class="app-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface border border-outline font-body text-body-md text-on-surface">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0"><path d="M12 2L22 12 12 22 2 12 12 2z" fill="#00C7B7"></path><path d="M8 12h8M12 8v8" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"></path></svg>
+                    Netlify
+                  </span>
+                </div>
+              </div>
+
+              <div class="bg-surface-container border border-outline rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between border-b border-outline pb-gutter-xs">
+                  <span class="font-label text-label-lg text-on-surface uppercase">Social</span>
+                  <span data-i18n="intCount5" class="font-mono text-mono-sm text-primary">5 apps</span>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <span class="app-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface border border-outline font-body text-body-md text-on-surface">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0"><rect x="2" y="2" width="20" height="20" rx="3.5" fill="#0A66C2"></rect><path d="M7.5 10v7M7.5 7v.5M11.5 17v-4.2a2.2 2.2 0 014.4 0V17" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                    LinkedIn
+                  </span>
+                  <span class="app-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface border border-outline font-body text-body-md text-on-surface">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="shrink-0"><path d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.65l-5.21-6.82-5.97 6.82H1.68l7.73-8.84L1.25 2.25h6.83l4.71 6.23 5.45-6.23zm-1.16 17.52h1.83L7.08 4.13H5.12l11.96 15.64z"></path></svg>
+                    X
+                  </span>
+                  <span class="app-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface border border-outline font-body text-body-md text-on-surface">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5" stroke="#E4405F" stroke-width="2.2"></rect><circle cx="12" cy="12" r="4" stroke="#E4405F" stroke-width="2"></circle><circle cx="17.2" cy="6.8" r="1.2" fill="#E4405F"></circle></svg>
+                    Instagram
+                  </span>
+                  <span class="app-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface border border-outline font-body text-body-md text-on-surface">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="shrink-0"><path d="M12.2 21c-5 0-8.2-3.4-8.2-9s3.3-9 8.4-9c4.5 0 7.6 2.8 7.6 6.8 0 3.1-1.9 5.2-4.6 5.2-1.4 0-2.4-.7-2.6-1.8-.8 1.1-2 1.8-3.4 1.8-2.2 0-3.8-1.7-3.8-4.1 0-2.6 1.8-4.5 4.2-4.5 1.3 0 2.4.6 3 1.5v-1.2h2.2v5.4c0 .8.4 1.3 1.1 1.3 1.4 0 2.3-1.4 2.3-3.6 0-3-2.3-5.1-5.8-5.1-3.9 0-6.5 2.7-6.5 7.2 0 4.5 2.6 7.2 6.4 7.2 1.8 0 3.4-.5 4.6-1.3l1 1.7c-1.5 1-3.5 1.5-5.9 1.5zm-1.7-6.8c1.4 0 2.4-1.1 2.4-2.6 0-1.5-1-2.6-2.4-2.6-1.4 0-2.4 1.1-2.4 2.6 0 1.5 1 2.6 2.4 2.6z"></path></svg>
+                    Threads
+                  </span>
+                  <span class="app-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface border border-outline font-body text-body-md text-on-surface">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0"><circle cx="12" cy="12" r="10" fill="#FF4500"></circle><ellipse cx="12" cy="13.5" rx="5.5" ry="4" fill="#FFFFFF"></ellipse><circle cx="10" cy="13" r="1" fill="#FF4500"></circle><circle cx="14" cy="13" r="1" fill="#FF4500"></circle><path d="M12 9.5l1.2-3.2 2.5.6" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="16.2" cy="7" r="1.1" fill="#FFFFFF"></circle></svg>
+                    Reddit
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <p data-i18n="intMoreLine" class="font-body text-body-md text-on-surface-muted text-balance">
+              …and 47 apps in all that you connect with one sign-in
+            </p>
+          </div>
+
+          <!-- Right: Authentic Telegram Chat with Interactive Inline Keyboard -->
+          <div class="reveal lg:col-span-5 flex flex-col gap-gutter-sm" style="--reveal-delay: 100ms">
+            <div class="bg-surface-container border border-outline-variant rounded-xl overflow-hidden flex flex-col">
+              <div class="px-gutter-md py-gutter-sm bg-surface border-b border-outline flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm min-w-0">
+                  <img src="/images/logo.png" alt="Fuenzer Bot" class="w-8 h-8 rounded-full object-cover border border-outline-variant shrink-0">
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-title text-title-md text-on-surface">Fuenzer Bot</span>
+                    <span class="font-mono text-mono-sm text-primary">bot · Swytchcode</span>
+                  </div>
+                </div>
+                <span class="font-mono text-mono-sm text-on-surface-muted shrink-0">Telegram · Inline</span>
+              </div>
+
+              <div class="p-gutter-md flex flex-col gap-gutter-sm bg-surface-container-low">
+                <div class="self-end max-w-[88%] rounded-xl rounded-br-sm bg-primary/15 border border-primary/30 px-gutter-md py-gutter-sm flex flex-col gap-1">
+                  <p data-i18n="intDemoUser1" class="font-body text-body-sm text-on-surface">what's on my calendar tomorrow?</p>
+                  <span class="font-mono text-mono-sm text-primary self-end">14:20 ✓✓</span>
+                </div>
+
+                <div class="self-start w-full max-w-[92%] rounded-xl rounded-bl-sm bg-surface border border-outline px-gutter-md py-gutter-sm flex flex-col gap-1.5">
+                  <span data-i18n="intDemoReadTag" class="font-mono text-mono-sm text-success">Read · Google Calendar (ran at once)</span>
+                  <div class="font-body text-body-sm text-on-surface flex flex-col gap-0.5">
+                    <span data-i18n-html="intDemoCal1">• <strong>09:30</strong> — Design sync (Google Meet)</span>
+                    <span data-i18n-html="intDemoCal2">• <strong>14:00</strong> — Release review with @dita</span>
+                  </div>
+                  <span class="font-mono text-mono-sm text-on-surface-muted self-end">14:20</span>
+                </div>
+
+                <div class="self-end max-w-[88%] rounded-xl rounded-br-sm bg-primary/15 border border-primary/30 px-gutter-md py-gutter-sm flex flex-col gap-1">
+                  <p data-i18n="intDemoUser2" class="font-body text-body-sm text-on-surface">create an issue: login button broken on mobile</p>
+                  <span class="font-mono text-mono-sm text-primary self-end">14:22 ✓✓</span>
+                </div>
+
+                <div class="self-start w-full max-w-[92%] flex flex-col gap-1.5">
+                  <div class="rounded-xl rounded-bl-sm bg-surface border border-outline px-gutter-md py-gutter-sm flex flex-col gap-1.5">
+                    <span data-i18n="intDemoWriteTag" class="font-mono text-mono-sm text-on-surface-muted">Write · GitHub (waits for OK)</span>
+                    <p data-i18n="intDemoWriteTitle" class="font-title text-title-md text-on-surface">Create an issue in GitHub?</p>
+                    <div class="font-mono text-mono-sm text-on-surface-muted flex flex-col gap-0.5">
+                      <span>repo: <span class="text-secondary">Yogs4R/fuenzer-bot</span></span>
+                      <span>title: <span class="text-on-surface">Login button broken on mobile</span></span>
+                    </div>
+                    <div class="flex items-center justify-between pt-1 border-t border-outline/60">
+                      <span id="demo-approve-reply" class="font-mono text-mono-sm text-success">✅ Done. Issue #12 created</span>
+                      <span class="font-mono text-mono-sm text-on-surface-muted">14:22</span>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <button id="demo-approve-btn" data-i18n="intDemoApprove" type="button" aria-pressed="true" class="px-3 py-2 rounded-lg bg-primary/20 border border-primary text-primary font-label text-label-lg text-center transition-colors duration-state-change hover:bg-primary/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                      ✅ Run
+                    </button>
+                    <button id="demo-cancel-btn" data-i18n="intDemoCancel" type="button" aria-pressed="false" class="px-3 py-2 rounded-lg bg-surface-container-high border border-outline text-on-surface font-label text-label-lg text-center transition-colors duration-state-change hover:border-outline-variant focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                      ❌ Cancel
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="px-gutter-md py-gutter-sm bg-surface border-t border-outline flex items-center gap-gutter-sm">
+                <div class="flex-1 px-gutter-md py-1.5 rounded-full bg-surface-container-low border border-outline font-body text-body-sm text-on-surface-muted">
+                  Message...
+                </div>
+                <span class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0" aria-hidden="true">
+                  <span class="material-symbols-outlined text-body-md">send</span>
+                </span>
+              </div>
+            </div>
+
+            <p data-i18n-html="intDemoHint" class="font-body text-body-sm text-on-surface-muted px-1">
+              Tap inline buttons on Telegram, Discord, and Slack—or simply reply <code class="font-mono text-mono-sm text-on-surface">yes</code> on WhatsApp.
+            </p>
+          </div>
+
+        </div>
+      </section>
+      <!-- 4. How It Works (3 Steps) -->
+      <section id="how-it-works" class="max-w-6xl mx-auto px-page-margin md:px-gutter-xl py-section-sm lg:py-section-lg">
+        <div class="flex flex-col gap-gutter-xl">
+          <div class="reveal flex flex-col gap-gutter-sm max-w-2xl">
+            <h2 data-i18n="hiwHeading" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">
+              Up and running in three steps.
+            </h2>
+            <p data-i18n="hiwDesc" class="font-body text-body-md text-on-surface-muted">
+              No manual config files to hand-edit. The onboard wizard walks you through platforms, API keys, and background service setup.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+            <div class="reveal bg-surface-container border border-outline rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-md" style="--reveal-delay: 0ms">
+              <div class="flex flex-col gap-gutter-sm">
+                <span data-i18n="step1Eyebrow" class="font-mono text-mono-sm text-primary">Step 1 · Install</span>
+                <h3 data-i18n="step1Title" class="font-title text-title-lg text-on-surface">Install the CLI or pull Docker</h3>
+                <p data-i18n-html="step1Desc" class="font-body text-body-md text-on-surface-muted">
+                  Run via <code class="font-mono text-mono-sm text-on-surface">npx fuenzer-bot</code>, install globally with npm, use <code class="font-mono text-mono-sm text-on-surface">install.sh</code>, or pull the Docker image.
+                </p>
+              </div>
+              <div class="terminal-surface bg-surface border border-outline-variant rounded-md px-gutter-sm py-2 flex items-center justify-between gap-gutter-sm">
+                <code class="font-mono text-mono-sm text-on-surface truncate"><span class="text-primary select-none">$ </span>npx fuenzer-bot</code>
+                <button type="button" data-copy-cmd="npx fuenzer-bot" aria-label="Copy install command" class="step-copy-btn shrink-0 p-1.5 rounded text-on-surface-muted hover:text-primary hover:bg-surface-container transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                  <span class="material-symbols-outlined text-[18px] leading-none" aria-hidden="true">content_copy</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="reveal bg-surface-container border border-outline rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-md" style="--reveal-delay: 80ms">
+              <div class="flex flex-col gap-gutter-sm">
+                <span data-i18n="step2Eyebrow" class="font-mono text-mono-sm text-primary">Step 2 · Onboard wizard</span>
+                <h3 data-i18n="step2Title" class="font-title text-title-lg text-on-surface">Pick platforms and paste keys</h3>
+                <p data-i18n="step2Desc" class="font-body text-body-md text-on-surface-muted">
+                  Choose which chat apps to enable, paste your LLM and Supabase keys, and scan the WhatsApp QR or enter a pairing code.
+                </p>
+              </div>
+              <div class="terminal-surface bg-surface border border-outline-variant rounded-md px-gutter-sm py-2 flex items-center justify-between gap-gutter-sm">
+                <code class="font-mono text-mono-sm text-on-surface truncate"><span class="text-primary select-none">$ </span>fuenzer-bot onboard</code>
+                <button type="button" data-copy-cmd="fuenzer-bot onboard" aria-label="Copy onboard command" class="step-copy-btn shrink-0 p-1.5 rounded text-on-surface-muted hover:text-primary hover:bg-surface-container transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                  <span class="material-symbols-outlined text-[18px] leading-none" aria-hidden="true">content_copy</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="reveal bg-surface-container border border-outline rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-md" style="--reveal-delay: 160ms">
+              <div class="flex flex-col gap-gutter-sm">
+                <span data-i18n="step3Eyebrow" class="font-mono text-mono-sm text-primary">Step 3 · Background service</span>
+                <h3 data-i18n="step3Title" class="font-title text-title-lg text-on-surface">Runs quietly in the background</h3>
+                <p data-i18n="step3Desc" class="font-body text-body-md text-on-surface-muted">
+                  Keep it alive across reboots using PM2, systemd, or Docker Compose—and inspect health anytime from the terminal.
+                </p>
+              </div>
+              <div class="terminal-surface bg-surface border border-outline-variant rounded-md px-gutter-sm py-2 flex items-center justify-between gap-gutter-sm">
+                <code class="font-mono text-mono-sm text-on-surface truncate"><span class="text-primary select-none">$ </span>fuenzer-bot status</code>
+                <button type="button" data-copy-cmd="fuenzer-bot status" aria-label="Copy status command" class="step-copy-btn shrink-0 p-1.5 rounded text-on-surface-muted hover:text-primary hover:bg-surface-container transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                  <span class="material-symbols-outlined text-[18px] leading-none" aria-hidden="true">content_copy</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <!-- 5. Terminal Demo Block (Interactive CLI + Wizard Output) -->
+      <section id="cli" class="border-t border-outline bg-surface-container-low py-section-sm lg:py-section-lg">
+        <div class="max-w-6xl mx-auto px-page-margin md:px-gutter-xl flex flex-col gap-gutter-lg">
+          <div class="reveal flex flex-col gap-gutter-sm max-w-2xl">
+            <h2 data-i18n="cliHeading" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">
+              Built to operate from the terminal.
+            </h2>
+            <p data-i18n-html="cliDesc" class="font-body text-body-md text-on-surface-muted">
+              Manage services, run database migrations, link WhatsApp sessions, and diagnose broken tokens with <code class="font-mono text-mono-sm text-primary">fuenzer-bot doctor</code>.
+            </p>
+          </div>
+
+          <div class="reveal terminal-surface bg-surface-container border border-outline-variant rounded-lg overflow-hidden" style="--reveal-delay: 80ms">
+            <!-- Clickable Subcommands Bar -->
+            <div class="terminal-header px-gutter-md py-2.5 bg-surface border-b border-outline flex flex-wrap items-center justify-between gap-2">
+              <div role="tablist" aria-label="CLI commands" class="flex flex-wrap items-center gap-1.5 font-mono text-mono-sm">
+                <span class="text-primary font-semibold pr-1 select-none">fuenzer-bot</span>
+                <button type="button" role="tab" aria-selected="false" data-cli-cmd="onboard" class="cli-tab px-2.5 py-1 rounded border border-transparent text-on-surface-muted hover:text-on-surface transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">onboard</button>
+                <button type="button" role="tab" aria-selected="true" data-cli-cmd="doctor" class="cli-tab cli-tab-active px-2.5 py-1 rounded border transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">doctor</button>
+                <button type="button" role="tab" aria-selected="false" data-cli-cmd="status" class="cli-tab px-2.5 py-1 rounded border border-transparent text-on-surface-muted hover:text-on-surface transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">status</button>
+                <button type="button" role="tab" aria-selected="false" data-cli-cmd="logs" class="cli-tab px-2.5 py-1 rounded border border-transparent text-on-surface-muted hover:text-on-surface transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">logs -f</button>
+                <button type="button" role="tab" aria-selected="false" data-cli-cmd="restart" class="cli-tab px-2.5 py-1 rounded border border-transparent text-on-surface-muted hover:text-on-surface transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">restart</button>
+                <button type="button" role="tab" aria-selected="false" data-cli-cmd="update" class="cli-tab px-2.5 py-1 rounded border border-transparent text-on-surface-muted hover:text-on-surface transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">update</button>
+                <button type="button" role="tab" aria-selected="false" data-cli-cmd="wa-login" class="cli-tab px-2.5 py-1 rounded border border-transparent text-on-surface-muted hover:text-on-surface transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">wa login</button>
+                <button type="button" role="tab" aria-selected="false" data-cli-cmd="db-migrate" class="cli-tab px-2.5 py-1 rounded border border-transparent text-on-surface-muted hover:text-on-surface transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">db migrate</button>
+                <button type="button" role="tab" aria-selected="false" data-cli-cmd="integrations" class="cli-tab px-2.5 py-1 rounded border border-transparent text-on-surface-muted hover:text-on-surface transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">integrations add "Google Calendar"</button>
+              </div>
+              <button id="copy-cli-btn" type="button" aria-label="Copy CLI command" class="terminal-copy-btn shrink-0 inline-flex items-center justify-center w-8 h-8 rounded border border-outline transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                <span id="copy-cli-icon" class="material-symbols-outlined text-[16px]" aria-hidden="true">content_copy</span>
+              </button>
+            </div>
+
+            <!-- Interactive CLI Output -->
+            <div id="cli-output" role="tabpanel" aria-live="polite" class="p-gutter-lg font-mono text-mono-sm flex flex-col gap-gutter-xs overflow-x-auto min-h-[250px]">
+              <p class="text-on-surface mb-1">$ fuenzer-bot doctor</p>
+              <p class="text-success">✔ Node.js: v22.14.0 (meets &gt;= 22.12.0)</p>
+              <p class="text-success">✔ Config &amp; keys: loaded (~/.fuenzer-bot/.env, mode 600)</p>
+              <p class="text-success">✔ Encryption: AES-256-GCM key verified</p>
+              <p class="text-success">✔ Supabase: connection &amp; schema up to date</p>
+              <p class="text-success">✔ Telegram: @fuenzer_helper_bot ready</p>
+              <p class="text-success">✔ WhatsApp: Baileys session paired</p>
+              <p class="text-error">✖ Discord: bot token invalid or missing Message Content Intent</p>
+              <p class="text-warning pl-4">→ Fix: enable MESSAGE CONTENT INTENT in Discord Developer Portal, then run `fuenzer-bot onboard --section discord`</p>
+            </div>
+          </div>
+        </div>
+      </section>
+      <!-- 6. Self-hosted & Open Source -->
+      <section class="max-w-6xl mx-auto px-page-margin md:px-gutter-xl py-section-sm lg:py-section-lg">
+        <div class="reveal bg-surface-container border border-outline rounded-xl p-gutter-lg md:p-gutter-xl grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-gutter-lg">
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-mono text-mono-sm text-primary">~/.fuenzer-bot</span>
+            <h3 data-i18n="oss1Title" class="font-title text-title-md text-on-surface">Keys stay on your server</h3>
+            <p data-i18n="oss1Desc" class="font-body text-body-sm text-on-surface-muted">API keys and local session state live on your own machine, never on a third-party SaaS.</p>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-mono text-mono-sm text-primary">MIT License</span>
+            <h3 data-i18n="oss2Title" class="font-title text-title-md text-on-surface">Fully open source</h3>
+            <p data-i18n="oss2Desc" class="font-body text-body-sm text-on-surface-muted">Inspect every line, fork modules, or self-host for your team with no license lock-in.</p>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-mono text-mono-sm text-primary">Supabase</span>
+            <h3 data-i18n="oss3Title" class="font-title text-title-md text-on-surface">Your own database</h3>
+            <p data-i18n="oss3Desc" class="font-body text-body-sm text-on-surface-muted">Stores encrypted buffers, reminders, and finance logs. The onboard wizard creates the tables for you.</p>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-mono text-mono-sm text-primary">Node.js 22 / Docker</span>
+            <h3 data-i18n="oss4Title" class="font-title text-title-md text-on-surface">Run anywhere</h3>
+            <p data-i18n-html="oss4Desc" class="font-body text-body-sm text-on-surface-muted">Deploy natively on Node.js 22 or use the prebuilt <code class="font-mono text-mono-sm text-on-surface">ghcr.io/yogs4r/fuenzer-bot</code> image.</p>
+          </div>
+        </div>
+      </section>
+      <!-- 7. FAQ Section -->
+      <section id="faq" class="reveal max-w-3xl mx-auto px-page-margin md:px-gutter-xl pb-section-lg flex flex-col gap-gutter-lg">
+        <h2 data-i18n="faqHeading" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">
+          Frequently asked questions
+        </h2>
+
+        <div class="divide-y divide-outline border-y border-outline">
+          <div class="faq-item py-gutter-md" data-open="true">
+            <button type="button" aria-expanded="true" aria-controls="faq-a-1" class="faq-trigger w-full flex items-center justify-between gap-gutter-md text-left cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded">
+              <span data-i18n="faq1Q" class="font-title text-title-md text-on-surface">Do I need all four platforms?</span>
+              <span class="faq-chevron material-symbols-outlined text-on-surface-muted shrink-0" aria-hidden="true">expand_more</span>
+            </button>
+            <div id="faq-a-1" class="faq-panel">
+              <div class="faq-panel-inner">
+                <p data-i18n="faq1A" class="pt-gutter-sm font-body text-body-md text-on-surface-muted">
+                  No. Pick any combination during the onboard wizard—just WhatsApp, only Telegram, or all four at once.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item py-gutter-md" data-open="false">
+            <button type="button" aria-expanded="false" aria-controls="faq-a-2" class="faq-trigger w-full flex items-center justify-between gap-gutter-md text-left cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded">
+              <span data-i18n="faq2Q" class="font-title text-title-md text-on-surface">Is it free?</span>
+              <span class="faq-chevron material-symbols-outlined text-on-surface-muted shrink-0" aria-hidden="true">expand_more</span>
+            </button>
+            <div id="faq-a-2" class="faq-panel">
+              <div class="faq-panel-inner">
+                <p data-i18n="faq2A" class="pt-gutter-sm font-body text-body-md text-on-surface-muted">
+                  Yes. Fuenzer Bot is open source under the MIT license. You bring your own API keys for whichever LLM, voice, or browser services you choose to enable.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item py-gutter-md" data-open="false">
+            <button type="button" aria-expanded="false" aria-controls="faq-a-3" class="faq-trigger w-full flex items-center justify-between gap-gutter-md text-left cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded">
+              <span data-i18n="faq3Q" class="font-title text-title-md text-on-surface">Where is my data?</span>
+              <span class="faq-chevron material-symbols-outlined text-on-surface-muted shrink-0" aria-hidden="true">expand_more</span>
+            </button>
+            <div id="faq-a-3" class="faq-panel">
+              <div class="faq-panel-inner">
+                <p data-i18n-html="faq3A" class="pt-gutter-sm font-body text-body-md text-on-surface-muted">
+                  On your own server (<code class="font-mono text-mono-sm text-on-surface">~/.fuenzer-bot</code>) and your own Supabase project, with group messages and finance data encrypted with AES-256-GCM.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item py-gutter-md" data-open="false">
+            <button type="button" aria-expanded="false" aria-controls="faq-a-4" class="faq-trigger w-full flex items-center justify-between gap-gutter-md text-left cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded">
+              <span data-i18n="faq4Q" class="font-title text-title-md text-on-surface">How does the Morning Sloth Briefing work?</span>
+              <span class="faq-chevron material-symbols-outlined text-on-surface-muted shrink-0" aria-hidden="true">expand_more</span>
+            </button>
+            <div id="faq-a-4" class="faq-panel">
+              <div class="faq-panel-inner">
+                <p data-i18n-html="faq4A" class="pt-gutter-sm font-body text-body-md text-on-surface-muted">
+                  Fuenzer Bot passively buffers group messages into your encrypted Supabase <code class="font-mono text-mono-sm text-on-surface">chat_buffer</code> table, summarizes them on schedule (default 08:00) using Google Gemma, and sends a soothing ElevenLabs voice note alongside the text digest to your DM. Summarized records are automatically purged after retention.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item py-gutter-md" data-open="false">
+            <button type="button" aria-expanded="false" aria-controls="faq-a-5" class="faq-trigger w-full flex items-center justify-between gap-gutter-md text-left cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded">
+              <span data-i18n="faq5Q" class="font-title text-title-md text-on-surface">What happens if an API key is missing or a connection drops?</span>
+              <span class="faq-chevron material-symbols-outlined text-on-surface-muted shrink-0" aria-hidden="true">expand_more</span>
+            </button>
+            <div id="faq-a-5" class="faq-panel">
+              <div class="faq-panel-inner">
+                <p data-i18n="faq5A" class="pt-gutter-sm font-body text-body-md text-on-surface-muted">
+                  Optional modules like ElevenLabs, Browserbase, or Supabase disable gracefully with clear notices instead of crashing the Node.js process. On WhatsApp, Baileys automatically reconnects with exponential backoff.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item py-gutter-md" data-open="false">
+            <button type="button" aria-expanded="false" aria-controls="faq-a-6" class="faq-trigger w-full flex items-center justify-between gap-gutter-md text-left cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded">
+              <span data-i18n="faq6Q" class="font-title text-title-md text-on-surface">Can I switch AI models or use Bahasa Indonesia?</span>
+              <span class="faq-chevron material-symbols-outlined text-on-surface-muted shrink-0" aria-hidden="true">expand_more</span>
+            </button>
+            <div id="faq-a-6" class="faq-panel">
+              <div class="faq-panel-inner">
+                <p data-i18n-html="faq6A" class="pt-gutter-sm font-body text-body-md text-on-surface-muted">
+                  Yes. Switch between English and Bahasa Indonesia anytime with <code class="font-mono text-mono-sm text-on-surface">/lang</code> using 1-to-1 bilingual command aliases, and swap your active AI model per user with <code class="font-mono text-mono-sm text-on-surface">/switch</code>.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item py-gutter-md" data-open="false">
+            <button type="button" aria-expanded="false" aria-controls="faq-a-7" class="faq-trigger w-full flex items-center justify-between gap-gutter-md text-left cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded">
+              <span data-i18n="faq7Q" class="font-title text-title-md text-on-surface">How do I run it in the background or update it?</span>
+              <span class="faq-chevron material-symbols-outlined text-on-surface-muted shrink-0" aria-hidden="true">expand_more</span>
+            </button>
+            <div id="faq-a-7" class="faq-panel">
+              <div class="faq-panel-inner">
+                <p data-i18n-html="faq7A" class="pt-gutter-sm font-body text-body-md text-on-surface-muted">
+                  Run <code class="font-mono text-mono-sm text-on-surface">fuenzer-bot service install</code> to register it under PM2 or systemd (or use Docker Compose). To update later, run <code class="font-mono text-mono-sm text-on-surface">fuenzer-bot update</code> and it pulls the latest release and restarts cleanly.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item py-gutter-md" data-open="false">
+            <button type="button" aria-expanded="false" aria-controls="faq-a-8" class="faq-trigger w-full flex items-center justify-between gap-gutter-md text-left cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded">
+              <span data-i18n="faq8Q" class="font-title text-title-md text-on-surface">How do app integrations work without sharing passwords?</span>
+              <span class="faq-chevron material-symbols-outlined text-on-surface-muted shrink-0" aria-hidden="true">expand_more</span>
+            </button>
+            <div id="faq-a-8" class="faq-panel">
+              <div class="faq-panel-inner">
+                <p data-i18n-html="faq8A" class="pt-gutter-sm font-body text-body-md text-on-surface-muted">
+                  Each user runs <code class="font-mono text-mono-sm text-on-surface">/connect</code> to receive a one-time Swytchcode OAuth sign-in link for their own account. The bot never sees passwords or raw tokens, and every write or delete action waits for explicit approval.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <!-- 7b. Bottom CTA Section -->
+      <section class="reveal max-w-6xl mx-auto px-page-margin md:px-gutter-xl pb-section-lg">
+        <div class="cta-glow-border p-[2px] rounded-xl">
+          <div class="bg-surface-container rounded-[18px] p-gutter-lg md:p-gutter-xl grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-gutter-md lg:gap-x-gutter-xl lg:items-center">
+            <!-- Heading & copy (centered on mobile, left on desktop) -->
+            <div class="flex flex-col sm:flex-row items-center lg:items-start text-center lg:text-left gap-gutter-md max-w-xl mx-auto lg:mx-0">
+              <img src="/images/logo.png" alt="Fuenzer Bot logo" class="w-12 h-12 rounded-lg object-cover border border-outline-variant shrink-0">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 data-i18n="ctaHeading" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface text-balance">
+                  Ready to run your own Fuenzer Bot?
+                </h2>
+                <p data-i18n="ctaDesc" class="font-body text-body-md text-on-surface-muted text-pretty">
+                  Spin up one Node.js process on your server in under two minutes with the interactive onboard wizard.
+                </p>
+              </div>
+            </div>
+
+            <!-- Action buttons (single row on mobile, right column on desktop) -->
+            <div class="flex items-center justify-center lg:justify-end gap-2.5 sm:gap-gutter-md flex-nowrap lg:row-span-2 shrink-0">
+              <a href="#how-it-works" class="btn-primary-cta inline-flex items-center justify-center px-4 sm:px-6 py-2.5 sm:py-3 rounded-md bg-primary text-on-primary font-label text-label-lg whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                <span data-i18n="heroGetStarted">Get started</span>
+              </a>
+
+              <a href="https://github.com/Yogs4R/fuenzer-bot" target="_blank" rel="noopener noreferrer" class="btn-github inline-flex items-center justify-center px-4 sm:px-5 py-2.5 sm:py-3 rounded-md font-label text-label-lg whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                <span class="gh-inner inline-flex items-center gap-2">
+                  <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="shrink-0">
+                    <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path>
+                  </svg>
+                  <span data-i18n="heroGithub">View on GitHub</span>
+                </span>
+              </a>
+            </div>
+
+            <!-- Quick-copy command (bottom on mobile, under copy on desktop) -->
+            <div class="flex justify-center lg:justify-start lg:pl-16">
+              <div class="terminal-surface inline-flex items-center gap-gutter-sm bg-surface border border-outline-variant rounded-md px-3 py-1.5">
+                <code class="font-mono text-mono-sm text-on-surface whitespace-nowrap"><span class="text-primary select-none">$ </span>npx fuenzer-bot</code>
+                <button type="button" data-copy-cmd="npx fuenzer-bot" aria-label="Copy npx command" class="step-copy-btn shrink-0 p-1 rounded text-on-surface-muted transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                  <span class="material-symbols-outlined text-[16px] leading-none" aria-hidden="true">content_copy</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-outline bg-surface-container-low">
+      <div class="max-w-6xl mx-auto px-page-margin md:px-gutter-xl py-gutter-xl flex flex-col items-center text-center gap-gutter-md">
+        <nav aria-label="Footer" class="flex flex-wrap items-center justify-center gap-x-gutter-lg gap-y-gutter-sm font-label text-label-lg text-on-surface-muted">
+          <a href="https://github.com/Yogs4R/fuenzer-bot" target="_blank" rel="noopener noreferrer" class="hover:text-on-surface active:text-primary hover:underline underline-offset-4 transition-colors duration-state-change">GitHub</a>
+          <a href="https://www.npmjs.com/package/fuenzer-bot" target="_blank" rel="noopener noreferrer" class="hover:text-on-surface active:text-primary hover:underline underline-offset-4 transition-colors duration-state-change">npm</a>
+          <a href="https://github.com/Yogs4R/fuenzer-bot#readme" target="_blank" rel="noopener noreferrer" data-i18n="footerDocs" class="hover:text-on-surface active:text-primary hover:underline underline-offset-4 transition-colors duration-state-change">Docs</a>
+          <a href="/privacy" data-i18n="footerPrivacy" class="hover:text-on-surface active:text-primary hover:underline underline-offset-4 transition-colors duration-state-change">Privacy policy</a>
+          <a href="/tos" data-i18n="footerTos" class="hover:text-on-surface active:text-primary hover:underline underline-offset-4 transition-colors duration-state-change">Terms of service</a>
+          <button id="footer-cookie-btn" type="button" data-i18n="footerCookie" class="hover:text-on-surface active:text-primary hover:underline underline-offset-4 transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded">Cookies</button>
+          <a href="https://github.com/Yogs4R/fuenzer-bot/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" data-i18n="footerLicense" class="hover:text-on-surface active:text-primary hover:underline underline-offset-4 transition-colors duration-state-change">MIT</a>
+        </nav>
+
+        <div class="flex items-center justify-center gap-gutter-sm">
+          <img src="/images/logo.png" alt="Fuenzer Bot logo" class="w-7 h-7 rounded object-cover border border-outline-variant shrink-0">
+          <span data-i18n="footerMadeBy" class="font-body text-body-sm text-on-surface-muted">Made by Yogs4R</span>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- Full-width Bottom Cookie Consent Bar (non-blocking) -->
+  <aside id="cookie-banner" role="region" aria-label="Cookie preferences" hidden class="cookie-bar fixed bottom-0 inset-x-0 z-50 backdrop-blur-sm">
+    <div class="max-w-6xl mx-auto px-page-margin md:px-gutter-xl py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-gutter-md">
+      <p data-i18n-html="cookieText" class="font-body text-body-sm text-on-surface-muted">
+        We use optional Google Analytics cookies to see which docs and install tabs help most. <a href="/privacy" class="text-primary underline underline-offset-4 hover:opacity-80">Privacy policy</a>.
+      </p>
+      <div class="flex items-center gap-gutter-sm shrink-0">
+        <button id="cookie-decline-btn" data-i18n="cookieDecline" type="button" class="px-3.5 py-1.5 rounded-md bg-surface-container-high border border-outline-variant font-label text-label-lg text-on-surface hover:border-primary active:scale-95 transition-all duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+          Decline
+        </button>
+        <button id="cookie-accept-btn" data-i18n="cookieAccept" type="button" class="px-3.5 py-1.5 rounded-md bg-primary text-on-primary font-label text-label-lg hover:opacity-90 active:scale-95 transition-all duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+          Accept
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

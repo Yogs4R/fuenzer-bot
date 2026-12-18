@@ -1,0 +1,323 @@
+      <!-- 3. Features Section (4 Zigzag Rows + 5 Bento Cards) -->
+      <section id="features" class="border-t border-outline max-w-6xl mx-auto px-page-margin md:px-gutter-xl py-section-sm lg:py-section-lg flex flex-col gap-section-sm lg:gap-section-lg">
+
+        <!-- Feature Row 1 (Zigzag): Morning Sloth Briefing + Voice Note Artefact -->
+        <div class="reveal grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+          <div class="lg:col-span-5 flex flex-col gap-gutter-md">
+            <p data-i18n="featBriefEyebrow" class="font-mono text-mono-sm text-primary">Morning Sloth Briefing</p>
+            <h2 data-i18n="featBriefHeading" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface text-balance">
+              Skip the 300 unread messages. Get the calm version at 08:00.
+            </h2>
+            <p data-i18n="featBriefDesc" class="font-body text-body-md text-on-surface-muted text-pretty">
+              Fuenzer Bot quietly buffers busy group chats, summarizes what actually mattered using Google Gemma, and sends a soothing ElevenLabs voice note alongside the text digest.
+            </p>
+          </div>
+
+          <div class="lg:col-span-7 bg-surface-container border border-outline-variant rounded-xl overflow-hidden flex flex-col">
+            <div class="px-gutter-md py-gutter-sm bg-surface-container-high border-b border-outline flex items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-sm">
+                <img src="/images/logo.png" alt="Fuenzer Bot avatar" class="w-8 h-8 rounded-full object-cover">
+                <div class="flex flex-col">
+                  <span class="font-title text-title-md text-on-surface leading-tight">Fuenzer Bot</span>
+                  <span class="font-mono text-mono-sm text-primary leading-tight">bot · 08:00 WIB</span>
+                </div>
+              </div>
+              <span class="font-mono text-mono-sm text-on-surface-muted">Telegram · Gemma 4</span>
+            </div>
+
+            <div class="p-gutter-md md:p-gutter-lg bg-surface-container-low flex flex-col gap-gutter-sm">
+              <div class="self-start w-full max-w-lg bg-surface-container border border-outline rounded-lg rounded-tl-sm px-gutter-md py-gutter-md flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between gap-gutter-sm border-b border-outline pb-gutter-xs">
+                  <span class="font-mono text-mono-sm text-primary">MORNING BRIEFING · DEV GROUP</span>
+                  <span class="font-mono text-mono-sm text-on-surface-muted">08:00</span>
+                </div>
+                <div class="flex flex-col gap-gutter-xs font-body text-body-sm text-on-surface">
+                  <p data-i18n-html="briefTldr"><strong class="text-primary">1. Sloth TL;DR:</strong> Deploy window moved to Friday 21:00. Raka fixed the webhook timeout; Dita is waiting on staging env vars.</p>
+                  <p data-i18n-html="briefActions" class="text-on-surface-muted"><strong class="text-on-surface">2. Action Items:</strong> @you review PR #48 before noon · @dita rotate Staging API key.</p>
+                  <p data-i18n-html="briefStats" class="text-on-surface-muted"><strong class="text-on-surface">3. Chatter Stats:</strong> 142 messages buffered · 91% noise filtered.</p>
+                </div>
+              </div>
+
+              <div class="self-start w-full max-w-sm bg-surface-container border border-outline rounded-lg rounded-tl-sm p-gutter-md flex items-center gap-gutter-md">
+                <button id="voice-play-btn" type="button" aria-label="Toggle voice waveform visual preview" aria-pressed="false" class="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 hover:opacity-90 active:scale-95 transition-all duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                  <span id="voice-play-icon" class="material-symbols-outlined text-title-md" aria-hidden="true">play_arrow</span>
+                </button>
+                <div class="flex-1 flex flex-col gap-gutter-xs min-w-0">
+                  <div id="voice-bars" class="voice-bars flex items-center gap-1 h-4" aria-hidden="true">
+                    <span class="w-1 h-2 bg-primary rounded-full" style="--bar-delay: 0ms"></span>
+                    <span class="w-1 h-4 bg-primary rounded-full" style="--bar-delay: 70ms"></span>
+                    <span class="w-1 h-3 bg-primary rounded-full" style="--bar-delay: 140ms"></span>
+                    <span class="w-1 h-4 bg-primary rounded-full" style="--bar-delay: 210ms"></span>
+                    <span class="w-1 h-2 bg-secondary rounded-full" style="--bar-delay: 280ms"></span>
+                    <span class="w-1 h-3 bg-secondary rounded-full" style="--bar-delay: 350ms"></span>
+                    <span class="w-1 h-4 bg-outline-variant rounded-full" style="--bar-delay: 420ms"></span>
+                    <span class="w-1 h-2 bg-outline-variant rounded-full" style="--bar-delay: 490ms"></span>
+                    <span class="w-1 h-3 bg-outline-variant rounded-full" style="--bar-delay: 560ms"></span>
+                    <span class="w-1 h-2 bg-outline-variant rounded-full" style="--bar-delay: 630ms"></span>
+                    <span class="w-1 h-4 bg-outline-variant rounded-full" style="--bar-delay: 700ms"></span>
+                    <span class="w-1 h-2 bg-outline-variant rounded-full" style="--bar-delay: 770ms"></span>
+                  </div>
+                  <div class="flex items-center justify-between gap-gutter-sm font-mono text-mono-sm text-on-surface-muted">
+                    <span><span id="voice-timer" class="tabular-nums">0:42</span> · Rachel (ElevenLabs)</span>
+                    <span>08:00</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Feature Row 2 (Zigzag): Natural-Language Actions + Chat Exchange Artefact -->
+        <div class="reveal grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+          <div class="lg:col-span-7 order-2 lg:order-1 bg-surface-container border border-outline-variant rounded-xl overflow-hidden flex flex-col">
+            <div class="px-gutter-md py-gutter-sm bg-surface-container-high border-b border-outline flex items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-sm">
+                <img src="/images/logo.png" alt="Fuenzer Bot avatar" class="w-8 h-8 rounded-full object-cover">
+                <div class="flex flex-col">
+                  <span class="font-title text-title-md text-on-surface leading-tight">Fuenzer Bot</span>
+                  <span class="font-mono text-mono-sm text-primary leading-tight">online</span>
+                </div>
+              </div>
+              <span class="font-mono text-mono-sm text-on-surface-muted">WhatsApp · Telegram</span>
+            </div>
+
+            <div class="p-gutter-md md:p-gutter-lg bg-surface-container-low flex flex-col gap-gutter-md">
+              <div class="self-end max-w-sm bg-primary-container text-on-primary-container rounded-lg rounded-tr-sm px-gutter-md py-gutter-sm">
+                <p data-i18n="nlUserMsg" class="font-body text-body-md">log 35k for coffee and remind me at 5</p>
+                <div class="flex items-center justify-end gap-1 mt-1">
+                  <span class="font-mono text-mono-sm text-secondary">10:14</span>
+                  <span class="material-symbols-outlined text-body-sm text-primary" aria-hidden="true">done_all</span>
+                </div>
+              </div>
+
+              <div class="self-start max-w-md bg-surface-container border border-outline rounded-lg rounded-tl-sm px-gutter-md py-gutter-sm flex flex-col gap-gutter-sm">
+                <p data-i18n="nlBotIntro" class="font-body text-body-md text-on-surface">Logged both for you:</p>
+                <ul class="font-body text-body-md text-on-surface flex flex-col gap-0.5 pl-1">
+                  <li data-i18n-html="nlItemExpense">• <strong class="font-semibold">Expense:</strong> Rp 35.000 (coffee)</li>
+                  <li data-i18n-html="nlItemRemind">• <strong class="font-semibold">Reminder:</strong> 17:00 today</li>
+                </ul>
+                <p data-i18n="nlBotOutro" class="font-body text-body-sm text-on-surface-muted">
+                  All set. Let me know if you want to log anything else.
+                </p>
+                <div class="border-t border-outline pt-gutter-xs flex items-end justify-between gap-gutter-md">
+                  <span class="font-mono text-mono-sm text-on-surface-muted">Model: DeepSeek V3 · /switch to change</span>
+                  <span class="font-mono text-mono-sm text-on-surface-muted shrink-0">10:14</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="px-gutter-md py-gutter-sm bg-surface-container border-t border-outline flex items-center gap-gutter-sm">
+              <div data-i18n="nlComposerPlaceholder" class="flex-1 px-gutter-md py-1.5 rounded-full bg-surface-container-low border border-outline font-body text-body-sm text-on-surface-muted">
+                Message Fuenzer Bot...
+              </div>
+              <span class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0" aria-hidden="true">
+                <span class="material-symbols-outlined text-body-md">mic</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 order-1 lg:order-2 flex flex-col gap-gutter-md">
+            <p data-i18n="featNlEyebrow" class="font-mono text-mono-sm text-primary">Natural-Language Actions</p>
+            <h2 data-i18n="featNlHeading" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface text-balance">
+              Talk normally. It handles the commands underneath.
+            </h2>
+            <p data-i18n-html="featNlDesc" class="font-body text-body-md text-on-surface-muted text-pretty">
+              Log expenses, set reminders, check weather, prayer times, or look up papers without memorizing syntax. Powered by open-weight models through Adaption (DeepSeek, SEA-LION for Bahasa Indonesia) or OpenRouter—switch models anytime with <code class="font-mono text-mono-sm text-primary">/switch</code>.
+            </p>
+          </div>
+        </div>
+
+        <!-- Feature Row 3 (Zigzag): Cloud Browser Agent (/browse, via Browserbase) -->
+        <div class="reveal grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+          <div class="lg:col-span-5 flex flex-col gap-gutter-md">
+            <p class="font-mono text-mono-sm text-primary">/browse &lt;url&gt;</p>
+            <h2 data-i18n="featBrowseHeading" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface text-balance">
+              Open any page in a cloud browser, right from chat.
+            </h2>
+            <p data-i18n="featBrowseDesc" class="font-body text-body-md text-on-surface-muted text-pretty">
+              Powered by Browserbase CDP. Visit JS-heavy pages, capture a crisp 1280×720 viewport screenshot, and extract a clean readable summary—without installing Chromium or eating RAM on your server.
+            </p>
+          </div>
+
+          <div class="lg:col-span-7 bg-surface-container border border-outline-variant rounded-xl overflow-hidden flex flex-col">
+            <div class="px-gutter-md py-gutter-sm bg-surface-container-high border-b border-outline flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5" aria-hidden="true">
+                <span class="w-2.5 h-2.5 rounded-full bg-outline-variant"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-outline-variant"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-outline-variant"></span>
+              </div>
+              <span class="font-mono text-mono-sm text-on-surface-muted truncate">https://github.com/Yogs4R/fuenzer-bot</span>
+              <span class="font-mono text-mono-sm text-primary shrink-0">CDP · 1280×720</span>
+            </div>
+
+            <div class="p-gutter-md md:p-gutter-lg bg-surface-container-low flex flex-col gap-gutter-sm">
+              <div class="self-end max-w-md bg-primary-container text-on-primary-container rounded-lg rounded-tr-sm px-gutter-md py-2 font-mono text-mono-sm">
+                /browse https://github.com/Yogs4R/fuenzer-bot
+              </div>
+
+              <div class="self-start w-full bg-surface-container border border-outline rounded-lg rounded-tl-sm p-gutter-md flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between gap-2 border-b border-outline pb-gutter-xs font-mono text-mono-sm">
+                  <span data-i18n="featBrowseArtifactTag" class="text-primary">Viewport JPEG attached · 1.8s</span>
+                  <span class="text-success">200 OK</span>
+                </div>
+                <p data-i18n="featBrowseSummary" class="font-body text-body-sm text-on-surface">
+                  <strong>Page summary:</strong> Fuenzer Bot v1.5.0 — self-hosted Node.js personal assistant for WhatsApp, Telegram, Discord, and Slack with interactive CLI onboarding, encrypted chat buffers, and 47 Swytchcode integrations.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Feature Row 4 (Zigzag): Server Uptime Monitor -->
+        <div class="reveal grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+          <div class="lg:col-span-7 order-2 lg:order-1 bg-surface-container border border-outline-variant rounded-xl overflow-hidden flex flex-col">
+            <div class="px-gutter-md py-gutter-sm bg-surface-container-high border-b border-outline flex items-center justify-between gap-2">
+              <span class="font-mono text-mono-sm text-on-surface">bot.fuenzer.web.id</span>
+              <span class="font-mono text-mono-sm text-success">● 200 OK · 99.9%</span>
+            </div>
+
+            <div class="p-gutter-md md:p-gutter-lg bg-surface-container-low flex flex-col gap-gutter-md">
+              <div class="bg-surface-container border border-outline rounded-lg p-gutter-md flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between font-mono text-mono-sm text-on-surface-muted">
+                  <span data-i18n="featUptimeWindow">Last 14 checks · Asia/Jakarta</span>
+                  <span data-i18n="cardUptimeFoot" class="text-on-surface">1 down alert · 1 recovery</span>
+                </div>
+                <div class="grid grid-cols-14 gap-1 h-3" style="grid-template-columns: repeat(14, minmax(0, 1fr));" aria-hidden="true">
+                  <span class="rounded-sm bg-success"></span>
+                  <span class="rounded-sm bg-success"></span>
+                  <span class="rounded-sm bg-success"></span>
+                  <span class="rounded-sm bg-success"></span>
+                  <span class="rounded-sm bg-success"></span>
+                  <span class="rounded-sm bg-success"></span>
+                  <span class="rounded-sm bg-success"></span>
+                  <span class="rounded-sm bg-error"></span>
+                  <span class="rounded-sm bg-error"></span>
+                  <span class="rounded-sm bg-success"></span>
+                  <span class="rounded-sm bg-success"></span>
+                  <span class="rounded-sm bg-success"></span>
+                  <span class="rounded-sm bg-success"></span>
+                  <span class="rounded-sm bg-success"></span>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-gutter-xs font-mono text-mono-sm">
+                <div class="bg-surface-container border border-outline rounded-lg px-gutter-md py-2 flex items-center justify-between gap-2">
+                  <span class="text-error">✖ 03:14 · DOWN — 502 Bad Gateway</span>
+                  <span data-i18n="featUptimeAlert1" class="text-on-surface-muted shrink-0">alert sent once</span>
+                </div>
+                <div class="bg-surface-container border border-outline rounded-lg px-gutter-md py-2 flex items-center justify-between gap-2">
+                  <span class="text-success">✔ 03:22 · RECOVERED — 200 OK (8m)</span>
+                  <span data-i18n="featUptimeAlert2" class="text-on-surface-muted shrink-0">recovery sent</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 order-1 lg:order-2 flex flex-col gap-gutter-md">
+            <p data-i18n="cardUptimeEyebrow" class="font-mono text-mono-sm text-primary">Uptime Monitor</p>
+            <h2 data-i18n="cardUptimeTitle" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface text-balance">
+              Quiet until something actually breaks.
+            </h2>
+            <p data-i18n="cardUptimeDesc" class="font-body text-body-md text-on-surface-muted text-pretty">
+              Checks your sites on your own schedule and timezone. Alerts once when down, once when recovered, and a calm daily reminder while an outage persists—no alert fatigue.
+            </p>
+          </div>
+        </div>
+
+        <!-- Feature Bento Grid (5 Cards: 3+3 / 2+2+2) -->
+        <div class="grid grid-cols-1 md:grid-cols-6 gap-gutter-lg items-stretch">
+          <!-- Bento 1 (3 cols): AES-256-GCM Privacy (mobile-clean layout) -->
+          <article class="reveal md:col-span-3 bg-surface-container border border-outline rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-md transition-colors duration-state-change hover:border-outline-variant" style="--reveal-delay: 0ms">
+            <div class="flex flex-col gap-gutter-xs">
+              <p class="font-mono text-mono-sm text-primary">AES-256-GCM</p>
+              <h3 data-i18n="cardPrivacyTitle" class="font-title text-title-lg text-on-surface">Encrypted at rest, auto-purged</h3>
+              <p data-i18n="cardPrivacyDesc" class="font-body text-body-md text-on-surface-muted">
+                Buffered group messages and finance records are encrypted application-side and automatically purged after retention.
+              </p>
+            </div>
+            <div class="bg-surface-container-low border border-outline rounded-md p-gutter-md flex flex-col gap-2 font-mono text-mono-sm">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-on-surface-muted truncate min-w-0">chat_buffer.message_text</span>
+                <button id="aes-toggle-btn" type="button" aria-pressed="false" class="shrink-0 px-2.5 py-1 rounded bg-surface-container border border-outline-variant text-on-surface hover:border-primary active:scale-95 transition-all duration-state-change whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                  Decrypt
+                </button>
+              </div>
+              <code id="aes-payload" class="text-primary break-all">a9f2c10e:7b4d91a3:90ef4c82d1...</code>
+              <span data-i18n="cardPrivacyTag" class="text-success whitespace-nowrap">AEAD · 24h auto-purge</span>
+            </div>
+          </article>
+
+          <!-- Bento 2 (3 cols): Research & Paper Lookup (/research) -->
+          <article class="reveal md:col-span-3 bg-surface-container border border-outline rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-md transition-colors duration-state-change hover:border-outline-variant" style="--reveal-delay: 70ms">
+            <div class="flex flex-col gap-gutter-xs">
+              <p class="font-mono text-mono-sm text-primary">/research &lt;topic&gt;</p>
+              <h3 data-i18n="cardResearchTitle" class="font-title text-title-lg text-on-surface">Quick research &amp; paper digests</h3>
+              <p data-i18n="cardResearchDesc" class="font-body text-body-md text-on-surface-muted">
+                Search academic papers and technical topics straight from chat, returning concise takeaways with direct source links.
+              </p>
+            </div>
+            <div class="bg-surface-container-low border border-outline rounded-md p-gutter-md flex flex-col gap-1.5 font-mono text-mono-sm">
+              <div class="flex items-center justify-between gap-2 text-on-surface-muted">
+                <span class="truncate">/research llama quantization</span>
+                <span class="text-primary shrink-0">arXiv</span>
+              </div>
+              <p data-i18n="cardResearchSample" class="font-body text-body-sm text-on-surface">
+                3 papers summarized · key metrics &amp; PDF links attached.
+              </p>
+            </div>
+          </article>
+
+          <!-- Bento 3 (2 cols): Media & PDF Toolkit -->
+          <article class="reveal md:col-span-2 bg-surface-container border border-outline rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-md transition-colors duration-state-change hover:border-outline-variant" style="--reveal-delay: 0ms">
+            <div class="flex flex-col gap-gutter-xs">
+              <p data-i18n="cardMediaEyebrow" class="font-mono text-mono-sm text-secondary">Media &amp; PDFs</p>
+              <h3 data-i18n="cardMediaTitle" class="font-title text-title-lg text-on-surface">Stickers, PDFs &amp; downloaders</h3>
+              <p data-i18n="cardMediaDesc" class="font-body text-body-md text-on-surface-muted">
+                Turn images into stickers, merge, rotate, or compress PDFs, and download social media clips directly in chat.
+              </p>
+            </div>
+            <div class="bg-surface-container-low border border-outline rounded-md p-gutter-sm flex items-center justify-between gap-gutter-sm font-mono text-mono-sm">
+              <span class="text-on-surface">/sticker</span>
+              <span class="text-primary">/pdf merge</span>
+              <span class="text-on-surface-muted">/dl</span>
+            </div>
+          </article>
+
+          <!-- Bento 4 (2 cols): Weather, Prayer & Earthquake Alerts -->
+          <article class="reveal md:col-span-2 bg-surface-container border border-outline rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-md transition-colors duration-state-change hover:border-outline-variant" style="--reveal-delay: 70ms">
+            <div class="flex flex-col gap-gutter-xs">
+              <p data-i18n="cardAlertsEyebrow" class="font-mono text-mono-sm text-secondary">Daily Alerts</p>
+              <h3 data-i18n="cardAlertsTitle" class="font-title text-title-lg text-on-surface">Weather, prayer &amp; BMKG</h3>
+              <p data-i18n="cardAlertsDesc" class="font-body text-body-md text-on-surface-muted">
+                Check local forecasts, daily prayer times, and real-time Indonesian earthquake updates without leaving your chat app.
+              </p>
+            </div>
+            <div class="bg-surface-container-low border border-outline rounded-md p-gutter-sm flex items-center justify-between gap-gutter-sm font-mono text-mono-sm">
+              <span class="text-on-surface">27°C · Sunny</span>
+              <span class="text-primary">Maghrib 17:58</span>
+            </div>
+          </article>
+
+          <!-- Bento 5 (2 cols): Bilingual -->
+          <article class="reveal md:col-span-2 bg-surface-container border border-outline rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-md transition-colors duration-state-change hover:border-outline-variant" style="--reveal-delay: 140ms">
+            <div class="flex flex-col gap-gutter-xs">
+              <p class="font-mono text-mono-sm text-secondary">EN ↔ ID</p>
+              <h3 data-i18n="cardBiTitle" class="font-title text-title-lg text-on-surface">Bilingual by design</h3>
+              <p data-i18n-html="cardBiDesc" class="font-body text-body-md text-on-surface-muted">
+                Switch between English and Bahasa Indonesia anytime with <code class="font-mono text-mono-sm text-on-surface">/lang</code>. Every command has 1-to-1 aliases.
+              </p>
+            </div>
+            <div class="bg-surface-container-low border border-outline rounded-md p-gutter-sm flex flex-col gap-1 font-mono text-mono-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-on-surface">/balance</span>
+                <span class="text-primary">↔ /saldo</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-on-surface">/summarize</span>
+                <span class="text-primary">↔ /ringkas</span>
+              </div>
+            </div>
+          </article>
+        </div>
+
+      </section>

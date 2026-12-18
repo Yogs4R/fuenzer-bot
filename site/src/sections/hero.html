@@ -1,0 +1,93 @@
+      <!-- 1. Hero Section -->
+      <section class="hero-bg min-h-[calc(100svh-57px)] lg:min-h-0 flex flex-col justify-center">
+        <div class="max-w-4xl w-full mx-auto px-page-margin md:px-gutter-xl py-section-sm lg:pt-section-lg lg:pb-section-lg">
+          <div class="flex flex-col items-center text-center gap-gutter-lg">
+
+            <div class="reveal flex flex-col items-center gap-gutter-md">
+              <h1 data-i18n="heroTitle" class="font-display text-display-lg-mobile lg:text-display-lg text-on-surface text-balance max-w-3xl">
+                Your personal bot for every chat. Self-hosted, in one command.
+              </h1>
+              <p data-i18n="heroSubtitle" class="font-body text-body-lg text-on-surface-muted text-pretty max-w-2xl">
+                A calm, slow-and-steady assistant that lives in WhatsApp, Telegram, Discord, and Slack—running from one Node.js process on your own server.
+              </p>
+            </div>
+
+            <!-- Interactive 4-Tab Install Terminal (npx, npm, curl, Docker) -->
+            <div class="reveal terminal-surface w-full max-w-2xl text-left bg-surface-container border border-outline-variant rounded-lg overflow-hidden" style="--reveal-delay: 80ms">
+              <div role="tablist" aria-label="Install methods" class="terminal-header flex items-center gap-gutter-xs px-gutter-md pt-gutter-sm border-b border-outline bg-surface-container-low overflow-x-auto">
+                <button role="tab" id="tab-npx" aria-selected="true" aria-controls="panel-npx" tabindex="0" data-install-tab="npx" class="install-tab px-3 py-2 font-mono text-mono-sm text-primary border-b-2 border-primary transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary shrink-0">
+                  <span>npx</span>
+                </button>
+                <button role="tab" id="tab-npm" aria-selected="false" aria-controls="panel-npm" tabindex="-1" data-install-tab="npm" class="install-tab px-3 py-2 font-mono text-mono-sm text-on-surface-muted border-b-2 border-transparent hover:text-on-surface transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary shrink-0">
+                  <span>npm</span>
+                </button>
+                <button role="tab" id="tab-curl" aria-selected="false" aria-controls="panel-curl" tabindex="-1" data-install-tab="curl" class="install-tab px-3 py-2 font-mono text-mono-sm text-on-surface-muted border-b-2 border-transparent hover:text-on-surface transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary shrink-0">
+                  <span>curl</span>
+                </button>
+                <button role="tab" id="tab-docker" aria-selected="false" aria-controls="panel-docker" tabindex="-1" data-install-tab="docker" class="install-tab px-3 py-2 font-mono text-mono-sm text-on-surface-muted border-b-2 border-transparent hover:text-on-surface transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary shrink-0">
+                  <span>Docker</span>
+                </button>
+              </div>
+
+              <div class="flex items-center justify-between gap-gutter-md p-gutter-md">
+                <div class="flex-1 min-w-0">
+                  <div role="tabpanel" id="panel-npx" aria-labelledby="tab-npx" tabindex="0" class="install-panel">
+                    <div class="cmd-scroll flex items-center gap-gutter-sm overflow-x-auto pb-0.5">
+                      <span class="font-mono text-mono-md text-primary select-none shrink-0">$</span>
+                      <code class="font-mono text-mono-md text-on-surface whitespace-nowrap">npx fuenzer-bot</code>
+                    </div>
+                  </div>
+
+                  <div role="tabpanel" id="panel-npm" aria-labelledby="tab-npm" tabindex="0" hidden class="install-panel">
+                    <div class="cmd-scroll flex items-center gap-gutter-sm overflow-x-auto pb-0.5">
+                      <span class="font-mono text-mono-md text-primary select-none shrink-0">$</span>
+                      <code class="font-mono text-mono-md text-on-surface whitespace-nowrap">npm i -g fuenzer-bot &amp;&amp; fuenzer-bot onboard</code>
+                    </div>
+                  </div>
+
+                  <div role="tabpanel" id="panel-curl" aria-labelledby="tab-curl" tabindex="0" hidden class="install-panel">
+                    <div class="cmd-scroll flex items-center gap-gutter-sm overflow-x-auto pb-0.5">
+                      <span class="font-mono text-mono-md text-primary select-none shrink-0">$</span>
+                      <code class="font-mono text-mono-md text-on-surface whitespace-nowrap">curl -fsSL https://bot.fuenzer.web.id/install.sh | bash</code>
+                    </div>
+                  </div>
+
+                  <div role="tabpanel" id="panel-docker" aria-labelledby="tab-docker" tabindex="0" hidden class="install-panel flex flex-col gap-gutter-xs">
+                    <div class="cmd-scroll flex items-center gap-gutter-sm overflow-x-auto pb-0.5">
+                      <span class="font-mono text-mono-md text-primary select-none shrink-0">$</span>
+                      <code class="font-mono text-mono-md text-on-surface whitespace-nowrap">docker compose pull &amp;&amp; docker compose run --rm fuenzerbot onboard</code>
+                    </div>
+                    <p class="font-mono text-mono-sm text-on-surface-muted pl-5 whitespace-nowrap overflow-x-auto">image: ghcr.io/yogs4r/fuenzer-bot</p>
+                  </div>
+                </div>
+
+                <button id="copy-install-btn" type="button" aria-label="Copy install command" class="terminal-copy-btn shrink-0 inline-flex items-center justify-center w-9 h-9 rounded bg-surface-container-high text-on-surface-muted border border-outline transition-colors duration-state-change ease-state-change hover:text-on-surface hover:border-outline-variant focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                  <span id="copy-install-icon" class="material-symbols-outlined text-title-md" aria-hidden="true">content_copy</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Hero CTAs -->
+            <div class="reveal flex flex-col items-center gap-gutter-sm" style="--reveal-delay: 150ms">
+              <div class="flex items-center justify-center gap-2.5 sm:gap-gutter-md flex-nowrap">
+                <a href="#how-it-works" class="btn-primary-cta inline-flex items-center justify-center px-4 sm:px-6 py-2.5 sm:py-3 rounded-md bg-primary text-on-primary font-label text-label-lg whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                  <span data-i18n="heroGetStarted">Get started</span>
+                </a>
+
+                <a href="https://github.com/Yogs4R/fuenzer-bot" target="_blank" rel="noopener noreferrer" class="btn-github inline-flex items-center justify-center px-4 sm:px-5 py-2.5 sm:py-3 rounded-md font-label text-label-lg whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                  <span class="gh-inner inline-flex items-center gap-2">
+                    <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="shrink-0">
+                      <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path>
+                    </svg>
+                    <span data-i18n="heroGithub">View on GitHub</span>
+                  </span>
+                </a>
+              </div>
+              <p data-i18n-html="heroNpmLink" class="font-mono text-mono-sm text-on-surface-muted">
+                Also on <a href="https://www.npmjs.com/package/fuenzer-bot" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline underline-offset-4">npm</a>.
+              </p>
+            </div>
+
+          </div>
+        </div>
+      </section>

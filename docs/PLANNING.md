@@ -460,11 +460,11 @@ The single checklist for going live. The agent **posts the exact commands and wa
 
 ### 11.10 Landing page (Phase 13, after Phases 9 to 12)
 
-`site/` in this repo: a static page for `bot.fuenzer.web.id` with the Quick start, features and links to the docs, deployed on **Cloudflare Pages**. The maintainer sets the custom domain and DNS after the first Pages deploy.
-- Design comes from a **Google Stitch** mockup (prompt in §11.15). The agent builds `site/` from the exported mockup and keeps its look, but the content (commands, features, platforms) must match this repo.
-- The build copies `install.sh` from the repo root to `site/install.sh` (served as `text/plain`), so the served script always matches `main`. Until DNS is live, docs use the raw GitHub URL.
-- Assets: the logo (dark navy background, blue to cyan gradient robot head) goes in `site/` and `assets/images/`.
-- `site/**` goes into the CI `paths-ignore`, so a site-only change does not deploy the bot.
+`site/` in this repo: a static landing page for `bot.fuenzer.web.id` deployed on **Cloudflare Pages** (build command: `npm run build:site`, output directory: `site`). The maintainer sets the custom domain and DNS after the first Pages deploy.
+- Design & structure come from the approved Google Stitch mockup: **Light Mode by default** with a persistent Light/Dark theme toggle, full bilingual **EN / ID** toggle (`site/app.js`), real platform chat screenshots, and interactive install/approval previews.
+- Includes dedicated `/privacy` (`site/privacy.html`) and `/tos` (`site/tos.html`) pages, SEO/GEO metadata (OpenGraph, Twitter Card, `SoftwareApplication` + `FAQPage` JSON-LD, `site/robots.txt`, `site/sitemap.xml`, `site/llms.txt`), and a non-blocking full-width bottom cookie bar that loads Google Analytics (`G-NLJ88V6MV0`) only after explicit Accept.
+- `npm run build:site` (`scripts/build-site.js`) compiles modular section partials (`site/src/index.html`, `site/src/sections/*.html`, `site/src/partials/*.html`) into `site/*.html`, copies `install.sh` to `site/install.sh` (served as `text/plain; charset=utf-8` via `site/_headers`), and copies real brand assets from `assets/images/` (`logo.png`, `banner.png`, `screenshot-*.png`) into `site/images/`.
+- `site/**` is in CI `paths-ignore`, so a site-only change does not deploy the bot.
 
 ### 11.11 Tests (no network, no tokens)
 
@@ -531,97 +531,6 @@ The single checklist for going live. The agent **posts the exact commands and wa
   - **WhatsApp:** no spare number. Do **not** link the live bot number to the test VPS (two companions would both answer). Either skip WhatsApp on the test VPS (wizard with Telegram only, which also proves F5), or link the maintainer's personal number briefly and unlink it afterwards in WhatsApp → Linked devices. The live WhatsApp path is covered by §11.9 (session files are copied, never re-linked) plus its rollback.
   - What runs without any VPS: the unit tests, `--help`, `doctor --quick`, `install.sh` in a container, PM2 service in a container (systemd needs a real VM).
 - **Live server facts (2026-12-14):** non-root user, Node v22.23.5, PM2 7.1.1, app at `~/fuenzer-bot` (has `auth/`), `.env` has `WA_SESSION_DIR=./auth/whatsapp` (relative). After migration it resolves against `~/.fuenzer-bot`, i.e. `~/.fuenzer-bot/auth/whatsapp`, which is exactly where §11.9 copies the session, so `.env` needs no edit. Also: Ubuntu 24.04.5 (systemd available), Node/npm/PM2 from `/usr/bin` (global npm prefix `/usr` → `npm i -g` needs sudo), `pm2 startup` already enabled (`pm2-<user>` unit: `service install --pm2` must skip `pm2 startup` when it is enabled), ffmpeg 6.1.1 present, no `credentials/` folder, and the checkout has a modified `package-lock.json` (today's deploy runs `npm install`; `update --hard` resets it and `npm ci` keeps it clean).
-
-### 11.15 Google Stitch prompt (TEMPORARY: delete this section once the mockup is done)
-
-Paste the block below into Google Stitch together with the logo image. It fixes the content and the brand colours, and leaves layout, illustrations and motion to Stitch.
-
-```text
-Design a responsive landing page (desktop and mobile) for "Fuenzer Bot", an open-source, self-hosted
-personal assistant bot that lives in your chats: WhatsApp, Telegram, Discord and Slack, all from one
-Node.js process on your own server. Site: bot.fuenzer.web.id. Audience: developers who want their own
-instance, plus the people who chat with it.
-
-Brand (from the attached logo): a friendly rounded robot head with small side "ears", two glowing
-round eyes and a smile, on a very dark navy background (#020B1F). Gradient from azure blue (#1E90FF)
-to bright cyan/aqua (#2EE6E6), with a soft cyan glow on the eyes. Mood: calm, friendly, a little
-playful ("slow and steady", a lazy butler that does the chores for you), but technically credible.
-Dark theme first. Invent the layout, mascot poses, illustrations and section styling around this
-theme, but make it look designed by a person with taste, not generated.
-
-Avoid the generic "AI landing page" look:
-- No purple/pink gradients, no aurora or blurred colour blobs, no glassmorphism cards everywhere,
-  no neon glow on every element. Use the logo gradient sparingly (logo, one key accent, a few
-  highlights); most of the page is navy, off-white text and one muted secondary tone.
-- No grid of identical icon-title-sentence cards with emoji or generic line icons. Vary the
-  feature sections: show real artefacts instead (a chat bubble with an actual morning briefing,
-  a real command and its reply, a doctor output, a voice-note player).
-- No fake social proof: no invented testimonials, user counts, star ratings, company logos or
-  stats. No stock 3D renders, floating spheres or abstract "AI brain" art.
-- No buzzword copy ("unlock", "supercharge", "seamless", "revolutionize", "next-gen",
-  "AI-powered" in every line). Short, concrete, slightly witty sentences.
-- No centered-everything layout with the same spacing for every section. Use a clear type
-  hierarchy, asymmetric layouts where it helps, generous whitespace, and at most two typefaces
-  (one sans-serif for text, one monospace for commands).
-- The mascot can appear in a few small, purposeful moments (hero, empty state, 404), drawn in the
-  same flat style as the logo, not as a 3D character.
-
-Content to include (wording can be polished, facts must stay):
-1. Hero: name, logo, tagline idea "Your personal bot for every chat. Self-hosted, in one command.",
-   a terminal-style card with tabs for four install options:
-     curl -fsSL https://bot.fuenzer.web.id/install.sh | bash
-     npx fuenzer-bot
-     npm i -g fuenzer-bot && fuenzer-bot onboard
-     Docker: docker compose pull && docker compose run --rm fuenzerbot onboard
-             (image ghcr.io/yogs4r/fuenzer-bot)
-   with a copy button; buttons "Get started" (docs) and "GitHub" (github.com/Yogs4R/fuenzer-bot),
-   plus a small text link to the npm package (npmjs.com/package/fuenzer-bot).
-2. Platforms: WhatsApp, Telegram, Discord, Slack. One bot, one brain, the same commands everywhere,
-   with a native "/" command menu on Telegram, Discord and Slack.
-3. Features (cards):
-   - Morning Sloth Briefing: buffers busy group chats and sends a short daily summary (Google Gemma)
-     plus a voice note (ElevenLabs).
-   - AI assistant with natural-language actions: "log 35k for coffee and remind me at 5"
-     (finance, reminders, weather, prayer times, research). Runs on open-weight models through
-     Adaption (DeepSeek, SEA-LION for Bahasa Indonesia) or OpenRouter; switch with /switch.
-   - App integrations (via Swytchcode): each person connects their own apps with /connect and a
-     one-time sign-in link, then asks in plain words ("create an issue: login button broken",
-     "what's on my calendar tomorrow?"). Reads run at once; anything that creates, changes or
-     deletes waits for the person's OK (buttons, or "yes" on WhatsApp). The bot never sees
-     passwords or app tokens.
-   - Privacy: group messages and finance data encrypted at rest with AES-256-GCM, auto-purged.
-   - Cloud browser agent (/browse, via Browserbase): screenshot and summarize any page.
-   - Media tools: stickers, converters, PDF merge, downloaders.
-   - Finance tracker, reminders, weather and earthquake alerts.
-   - Server uptime monitor: checks your sites on your own schedule and time zone, alerts once
-     when a site goes down, once when it recovers, and a daily reminder while it stays down.
-   - Bilingual: English and Bahasa Indonesia, with command aliases (/balance = /saldo).
-3b. Integrations showcase (its own section, not a card): a calm wall of app names, grouped, as
-   plain text chips or simple monochrome marks (this is a list of what you can connect, not
-   social proof; no "trusted by"):
-     Google: Gmail, Calendar, Drive, Sheets, Meet, Analytics, BigQuery, YouTube
-     Work: Notion, Slack, Jira, Basecamp, Cal.com, Zoom, HubSpot, Salesforce
-     Developers: GitHub, Sentry, PagerDuty, Netlify
-     Social: LinkedIn, X, Instagram, Threads, Reddit
-   with the line "…and 47 apps in all that you connect with one sign-in". Next to it, one
-   real artefact: a chat bubble where the bot asks "Create an issue in GitHub? Yogs4R/fuenzer-bot ·
-   Login button broken on mobile" with two buttons "✅ Run" and "❌ Cancel", then a reply
-   "✅ Done. Issue #12 created".
-4. "How it works" in 3 steps: Install -> Onboard wizard (choose platforms, paste keys, scan the
-   WhatsApp QR or enter a pairing code) -> Runs in the background (PM2, systemd or Docker).
-5. A terminal demo block showing the CLI:
-   fuenzer-bot onboard | doctor | status | logs -f | restart | update | wa login | db migrate
-   | integrations add "Google Calendar"
-   and a sample "doctor" output with green check marks and one red cross with a fix hint.
-6. Self-hosted and open source: your keys stay on your server (~/.fuenzer-bot), MIT license,
-   Supabase for data (the wizard creates the tables), Node.js 22 or the Docker image.
-7. FAQ (short): Do I need all four platforms? (No, pick any.) Is it free? (Open source; you bring
-   your own API keys.) Where is my data? (Your server and your Supabase project.)
-8. Footer: GitHub, npm, docs, license, "Made by Yogs4R".
-
-Constraints: static page (will be built as plain HTML/CSS, hosted on Cloudflare Pages), fast, no
-login, accessible contrast on the dark background, monospace font for commands, readable on a phone.
-```
 
 ---
 
@@ -849,7 +758,7 @@ Left to do (maintainer or a later session):
 
 Short on purpose, so the maintainer or any agent can continue without the earlier sessions.
 
-1. **Landing page** (Phase 13, §11.10): G1 the maintainer makes the Google Stitch mockup (prompt in §11.15); G2 an agent builds `site/` from it (`install.sh` copied at build; `site/**` already skips CI deploys); G3 Cloudflare Pages, the maintainer sets DNS for `bot.fuenzer.web.id`, then the docs switch from the raw GitHub install URL.
+1. **Landing page** (Phase 13, §11.10): G1 (Google Stitch mockup) and G2 (`site/` + `scripts/build-site.js` with Light default + Dark toggle, full EN/ID, `/privacy` & `/tos`, SEO/GEO, and consent-gated GA4 `G-NLJ88V6MV0`) are implemented on `feat/landing-page`; G3 remains: Cloudflare Pages deploy (build command `npm run build:site`, output dir `site`), custom domain DNS for `bot.fuenzer.web.id`, then switching docs from the raw GitHub install URL.
 2. **Holiday Hacks** (§13, deadline 2027-01-01): v1.4.0 is released (npm, ghcr, GitHub Release); what is left is the write-up (the maintainer's own).
 3. **Maintenance**, no schedule: update dependencies now and then (Baileys most often, when WhatsApp changes), one release per batch of changes (`docs/RELEASING.md`), and `fuenzer-bot doctor` first when something breaks on the server.
 
