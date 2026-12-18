@@ -1,0 +1,45 @@
+      <!-- 7b. Bottom CTA Section -->
+      <section class="reveal max-w-6xl mx-auto px-page-margin md:px-gutter-xl pb-section-lg">
+        <div class="cta-glow-border p-[2px] rounded-xl">
+          <div class="bg-surface-container rounded-[18px] p-gutter-lg md:p-gutter-xl grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-gutter-md lg:gap-x-gutter-xl lg:items-center">
+            <!-- Heading & copy (centered on mobile, left on desktop) -->
+            <div class="flex flex-col sm:flex-row items-center lg:items-start text-center lg:text-left gap-gutter-md max-w-xl mx-auto lg:mx-0">
+              <img src="/images/logo.png" alt="Fuenzer Bot logo" class="w-12 h-12 rounded-lg object-cover border border-outline-variant shrink-0">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 data-i18n="ctaHeading" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface text-balance">
+                  Ready to run your own Fuenzer Bot?
+                </h2>
+                <p data-i18n="ctaDesc" class="font-body text-body-md text-on-surface-muted text-pretty">
+                  Spin up one Node.js process on your server in under two minutes with the interactive onboard wizard.
+                </p>
+              </div>
+            </div>
+
+            <!-- Action buttons (single row on mobile, right column on desktop) -->
+            <div class="flex items-center justify-center lg:justify-end gap-2.5 sm:gap-gutter-md flex-nowrap lg:row-span-2 shrink-0">
+              <a href="#how-it-works" class="btn-primary-cta inline-flex items-center justify-center px-4 sm:px-6 py-2.5 sm:py-3 rounded-md bg-primary text-on-primary font-label text-label-lg whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                <span data-i18n="heroGetStarted">Get started</span>
+              </a>
+
+              <a href="https://github.com/Yogs4R/fuenzer-bot" target="_blank" rel="noopener noreferrer" class="btn-github inline-flex items-center justify-center px-4 sm:px-5 py-2.5 sm:py-3 rounded-md font-label text-label-lg whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                <span class="gh-inner inline-flex items-center gap-2">
+                  <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="shrink-0">
+                    <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path>
+                  </svg>
+                  <span data-i18n="heroGithub">View on GitHub</span>
+                </span>
+              </a>
+            </div>
+
+            <!-- Quick-copy command (bottom on mobile, under copy on desktop) -->
+            <div class="flex justify-center lg:justify-start lg:pl-16">
+              <div class="terminal-surface inline-flex items-center gap-gutter-sm bg-surface border border-outline-variant rounded-md px-3 py-1.5">
+                <code class="font-mono text-mono-sm text-on-surface whitespace-nowrap"><span class="text-primary select-none">$ </span>npx fuenzer-bot</code>
+                <button type="button" data-copy-cmd="npx fuenzer-bot" aria-label="Copy npx command" class="step-copy-btn shrink-0 p-1 rounded text-on-surface-muted transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                  <span class="material-symbols-outlined text-[16px] leading-none" aria-hidden="true">content_copy</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>

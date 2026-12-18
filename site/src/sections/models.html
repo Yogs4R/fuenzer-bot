@@ -1,0 +1,110 @@
+      <!-- 3a. AI Providers & Models Section -->
+      <section id="models" class="border-t border-outline bg-surface py-section-sm lg:py-section-lg">
+        <div class="max-w-6xl mx-auto px-page-margin md:px-gutter-xl flex flex-col gap-gutter-xl">
+          <div class="reveal flex flex-col gap-gutter-sm max-w-2xl">
+            <p data-i18n="modelsEyebrow" class="font-mono text-mono-sm text-primary">AI Providers &amp; Models</p>
+            <h2 data-i18n="modelsHeading" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface text-balance">
+              Switch open-weight models per user. Automatic failover built in.
+            </h2>
+            <p data-i18n-html="modelsDesc" class="font-body text-body-md text-on-surface-muted text-pretty">
+              Bring a key for <strong>Adaption Labs</strong>, <strong>OpenRouter</strong>, or both. Every user picks their own model anytime with <code class="font-mono text-mono-sm text-primary">/switch</code>, and if one provider returns an error, the bot retries automatically on the other.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-stretch">
+            <!-- Provider 1: Adaption Labs -->
+            <article class="reveal bg-surface-container border border-outline-variant rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-md" style="--reveal-delay: 0ms">
+              <div class="flex flex-col gap-gutter-md">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-outline pb-gutter-md">
+                  <a href="https://adaptionlabs.ai" target="_blank" rel="noopener noreferrer" aria-label="Adaption Labs" class="inline-flex items-center hover:opacity-85 transition-opacity focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded">
+                    <img src="/images/adaption-light.png" alt="Adaption Labs" class="logo-for-light h-6 w-auto">
+                    <img src="/images/adaption-dark.png" alt="Adaption Labs" class="logo-for-dark h-6 w-auto">
+                  </a>
+                  <span class="font-mono text-mono-sm text-primary px-2.5 py-0.5 rounded bg-surface-container-low border border-outline">ADAPTION_API_KEY</span>
+                </div>
+
+                <p data-i18n="modelsAdaptionDesc" class="font-body text-body-sm text-on-surface-muted">
+                  Fast open-weight inference tuned for reasoning, tool calling, and Southeast Asian languages (SEA-LION for Bahasa Indonesia).
+                </p>
+
+                <div class="flex flex-col gap-1.5" role="group" aria-label="Adaption models">
+                  <button type="button" data-model-alias="deepseek" data-model-name="DeepSeek 4.1 Flash" data-model-provider="Adaption" data-model-fallback="OpenRouter" class="model-row model-row-active w-full flex items-center justify-between gap-2 px-3 py-2 rounded-md bg-surface-container-high border border-primary text-left transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                    <span class="font-body text-body-sm text-on-surface font-medium">DeepSeek 4.1 Flash</span>
+                    <span class="flex items-center gap-2 shrink-0">
+                      <code class="font-mono text-mono-sm text-primary">/switch deepseek</code>
+                    </span>
+                  </button>
+
+                  <button type="button" data-model-alias="glm" data-model-name="GLM 5.3 Flash (Vision)" data-model-provider="Adaption" data-model-fallback="OpenRouter" class="model-row w-full flex items-center justify-between gap-2 px-3 py-2 rounded-md bg-surface-container-low border border-outline hover:border-outline-variant text-left transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                    <span class="font-body text-body-sm text-on-surface">GLM 5.3 Flash <span class="font-mono text-mono-sm text-on-surface-muted">· vision</span></span>
+                    <code class="font-mono text-mono-sm text-on-surface-muted shrink-0">/switch glm</code>
+                  </button>
+
+                  <button type="button" data-model-alias="sealion" data-model-name="SEA-LION 4.8 120B (ID / SEA)" data-model-provider="Adaption" data-model-fallback="OpenRouter" class="model-row w-full flex items-center justify-between gap-2 px-3 py-2 rounded-md bg-surface-container-low border border-outline hover:border-outline-variant text-left transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                    <span class="font-body text-body-sm text-on-surface">SEA-LION 4.8 120B <span class="font-mono text-mono-sm text-on-surface-muted">· ID</span></span>
+                    <code class="font-mono text-mono-sm text-on-surface-muted shrink-0">/switch sealion</code>
+                  </button>
+
+                  <button type="button" data-model-alias="sealion-plus" data-model-name="SEA-LION 5 397B Plus (Vision)" data-model-provider="Adaption" data-model-fallback="OpenRouter" class="model-row w-full flex items-center justify-between gap-2 px-3 py-2 rounded-md bg-surface-container-low border border-outline hover:border-outline-variant text-left transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                    <span class="font-body text-body-sm text-on-surface">SEA-LION 5 397B Plus <span class="font-mono text-mono-sm text-on-surface-muted">· vision</span></span>
+                    <code class="font-mono text-mono-sm text-on-surface-muted shrink-0">/switch sealion-plus</code>
+                  </button>
+                </div>
+              </div>
+            </article>
+
+            <!-- Provider 2: OpenRouter -->
+            <article class="reveal bg-surface-container border border-outline-variant rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-md" style="--reveal-delay: 80ms">
+              <div class="flex flex-col gap-gutter-md">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-outline pb-gutter-md">
+                  <a href="https://openrouter.ai" target="_blank" rel="noopener noreferrer" aria-label="OpenRouter" class="inline-flex items-center hover:opacity-85 transition-opacity focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded">
+                    <img src="/images/openrouter-light.png" alt="OpenRouter" class="logo-for-light h-6 w-auto">
+                    <img src="/images/openrouter-dark.png" alt="OpenRouter" class="logo-for-dark h-6 w-auto">
+                  </a>
+                  <span class="font-mono text-mono-sm text-secondary px-2.5 py-0.5 rounded bg-surface-container-low border border-outline">OPENROUTER_API_KEY</span>
+                </div>
+
+                <p data-i18n="modelsOrDesc" class="font-body text-body-sm text-on-surface-muted">
+                  Unified gateway to OpenAI GPT-OSS, Google Gemma 4 (powers Morning Sloth Briefing), NVIDIA Nemotron, and free-tier models.
+                </p>
+
+                <div class="flex flex-col gap-1.5" role="group" aria-label="OpenRouter models">
+                  <button type="button" data-model-alias="gpt-oss" data-model-name="OpenAI GPT-OSS 120B" data-model-provider="OpenRouter" data-model-fallback="Adaption" class="model-row w-full flex items-center justify-between gap-2 px-3 py-2 rounded-md bg-surface-container-low border border-outline hover:border-outline-variant text-left transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                    <span class="font-body text-body-sm text-on-surface">OpenAI GPT-OSS 120B <span class="font-mono text-mono-sm text-on-surface-muted">· default</span></span>
+                    <code class="font-mono text-mono-sm text-on-surface-muted shrink-0">/switch gpt-oss</code>
+                  </button>
+
+                  <button type="button" data-model-alias="gemma4" data-model-name="Google Gemma 4 26B (Vision)" data-model-provider="OpenRouter" data-model-fallback="Adaption" class="model-row w-full flex items-center justify-between gap-2 px-3 py-2 rounded-md bg-surface-container-low border border-outline hover:border-outline-variant text-left transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                    <span class="font-body text-body-sm text-on-surface">Google Gemma 4 26B <span class="font-mono text-mono-sm text-on-surface-muted">· vision</span></span>
+                    <code class="font-mono text-mono-sm text-on-surface-muted shrink-0">/switch gemma4</code>
+                  </button>
+
+                  <button type="button" data-model-alias="nvidia-nano" data-model-name="NVIDIA Nemotron 3 Nano Omni" data-model-provider="OpenRouter" data-model-fallback="Adaption" class="model-row w-full flex items-center justify-between gap-2 px-3 py-2 rounded-md bg-surface-container-low border border-outline hover:border-outline-variant text-left transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                    <span class="font-body text-body-sm text-on-surface">NVIDIA Nemotron 3 Nano <span class="font-mono text-mono-sm text-success">· free</span></span>
+                    <code class="font-mono text-mono-sm text-on-surface-muted shrink-0">/switch nvidia-nano</code>
+                  </button>
+
+                  <button type="button" data-model-alias="nvidia-nemotron" data-model-name="NVIDIA Nemotron 3.5 Super VL" data-model-provider="OpenRouter" data-model-fallback="Adaption" class="model-row w-full flex items-center justify-between gap-2 px-3 py-2 rounded-md bg-surface-container-low border border-outline hover:border-outline-variant text-left transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                    <span class="font-body text-body-sm text-on-surface">NVIDIA Nemotron 3.5 Super <span class="font-mono text-mono-sm text-success">· free</span></span>
+                    <code class="font-mono text-mono-sm text-on-surface-muted shrink-0">/switch nvidia-nemotron</code>
+                  </button>
+
+                  <button type="button" data-model-alias="mammoth" data-model-name="Baseten Mammoth 1" data-model-provider="OpenRouter" data-model-fallback="Adaption" class="model-row w-full flex items-center justify-between gap-2 px-3 py-2 rounded-md bg-surface-container-low border border-outline hover:border-outline-variant text-left transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                    <span class="font-body text-body-sm text-on-surface">Baseten Mammoth 1 <span class="font-mono text-mono-sm text-success">· free</span></span>
+                    <code class="font-mono text-mono-sm text-on-surface-muted shrink-0">/switch mammoth</code>
+                  </button>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- Interactive /switch preview bar -->
+          <div class="reveal terminal-surface rounded-lg border border-outline-variant px-gutter-md py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 font-mono text-mono-sm" style="--reveal-delay: 120ms">
+            <div class="cmd-scroll flex items-center gap-2 overflow-x-auto whitespace-nowrap shrink-0">
+              <span class="text-primary select-none">&gt;</span>
+              <code id="model-switch-cmd" class="text-on-surface">/switch deepseek</code>
+            </div>
+            <p id="model-switch-result" class="cmd-scroll text-success whitespace-nowrap overflow-x-auto pb-0.5 min-w-0">✔ Active: DeepSeek 4.1 Flash (Adaption) · Failover → OpenRouter</p>
+          </div>
+        </div>
+      </section>

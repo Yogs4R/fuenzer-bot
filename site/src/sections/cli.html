@@ -1,0 +1,47 @@
+      <!-- 5. Terminal Demo Block (Interactive CLI + Wizard Output) -->
+      <section id="cli" class="border-t border-outline bg-surface-container-low py-section-sm lg:py-section-lg">
+        <div class="max-w-6xl mx-auto px-page-margin md:px-gutter-xl flex flex-col gap-gutter-lg">
+          <div class="reveal flex flex-col gap-gutter-sm max-w-2xl">
+            <h2 data-i18n="cliHeading" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">
+              Built to operate from the terminal.
+            </h2>
+            <p data-i18n-html="cliDesc" class="font-body text-body-md text-on-surface-muted">
+              Manage services, run database migrations, link WhatsApp sessions, and diagnose broken tokens with <code class="font-mono text-mono-sm text-primary">fuenzer-bot doctor</code>.
+            </p>
+          </div>
+
+          <div class="reveal terminal-surface bg-surface-container border border-outline-variant rounded-lg overflow-hidden" style="--reveal-delay: 80ms">
+            <!-- Clickable Subcommands Bar -->
+            <div class="terminal-header px-gutter-md py-2.5 bg-surface border-b border-outline flex flex-wrap items-center justify-between gap-2">
+              <div role="tablist" aria-label="CLI commands" class="flex flex-wrap items-center gap-1.5 font-mono text-mono-sm">
+                <span class="text-primary font-semibold pr-1 select-none">fuenzer-bot</span>
+                <button type="button" role="tab" aria-selected="false" data-cli-cmd="onboard" class="cli-tab px-2.5 py-1 rounded border border-transparent text-on-surface-muted hover:text-on-surface transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">onboard</button>
+                <button type="button" role="tab" aria-selected="true" data-cli-cmd="doctor" class="cli-tab cli-tab-active px-2.5 py-1 rounded border transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">doctor</button>
+                <button type="button" role="tab" aria-selected="false" data-cli-cmd="status" class="cli-tab px-2.5 py-1 rounded border border-transparent text-on-surface-muted hover:text-on-surface transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">status</button>
+                <button type="button" role="tab" aria-selected="false" data-cli-cmd="logs" class="cli-tab px-2.5 py-1 rounded border border-transparent text-on-surface-muted hover:text-on-surface transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">logs -f</button>
+                <button type="button" role="tab" aria-selected="false" data-cli-cmd="restart" class="cli-tab px-2.5 py-1 rounded border border-transparent text-on-surface-muted hover:text-on-surface transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">restart</button>
+                <button type="button" role="tab" aria-selected="false" data-cli-cmd="update" class="cli-tab px-2.5 py-1 rounded border border-transparent text-on-surface-muted hover:text-on-surface transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">update</button>
+                <button type="button" role="tab" aria-selected="false" data-cli-cmd="wa-login" class="cli-tab px-2.5 py-1 rounded border border-transparent text-on-surface-muted hover:text-on-surface transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">wa login</button>
+                <button type="button" role="tab" aria-selected="false" data-cli-cmd="db-migrate" class="cli-tab px-2.5 py-1 rounded border border-transparent text-on-surface-muted hover:text-on-surface transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">db migrate</button>
+                <button type="button" role="tab" aria-selected="false" data-cli-cmd="integrations" class="cli-tab px-2.5 py-1 rounded border border-transparent text-on-surface-muted hover:text-on-surface transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">integrations add "Google Calendar"</button>
+              </div>
+              <button id="copy-cli-btn" type="button" aria-label="Copy CLI command" class="terminal-copy-btn shrink-0 inline-flex items-center justify-center w-8 h-8 rounded border border-outline transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                <span id="copy-cli-icon" class="material-symbols-outlined text-[16px]" aria-hidden="true">content_copy</span>
+              </button>
+            </div>
+
+            <!-- Interactive CLI Output -->
+            <div id="cli-output" role="tabpanel" aria-live="polite" class="p-gutter-lg font-mono text-mono-sm flex flex-col gap-gutter-xs overflow-x-auto min-h-[250px]">
+              <p class="text-on-surface mb-1">$ fuenzer-bot doctor</p>
+              <p class="text-success">✔ Node.js: v22.14.0 (meets &gt;= 22.12.0)</p>
+              <p class="text-success">✔ Config &amp; keys: loaded (~/.fuenzer-bot/.env, mode 600)</p>
+              <p class="text-success">✔ Encryption: AES-256-GCM key verified</p>
+              <p class="text-success">✔ Supabase: connection &amp; schema up to date</p>
+              <p class="text-success">✔ Telegram: @fuenzer_helper_bot ready</p>
+              <p class="text-success">✔ WhatsApp: Baileys session paired</p>
+              <p class="text-error">✖ Discord: bot token invalid or missing Message Content Intent</p>
+              <p class="text-warning pl-4">→ Fix: enable MESSAGE CONTENT INTENT in Discord Developer Portal, then run `fuenzer-bot onboard --section discord`</p>
+            </div>
+          </div>
+        </div>
+      </section>

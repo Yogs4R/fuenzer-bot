@@ -1,0 +1,120 @@
+      <!-- 7. FAQ Section -->
+      <section id="faq" class="reveal max-w-3xl mx-auto px-page-margin md:px-gutter-xl pb-section-lg flex flex-col gap-gutter-lg">
+        <h2 data-i18n="faqHeading" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">
+          Frequently asked questions
+        </h2>
+
+        <div class="divide-y divide-outline border-y border-outline">
+          <div class="faq-item py-gutter-md" data-open="true">
+            <button type="button" aria-expanded="true" aria-controls="faq-a-1" class="faq-trigger w-full flex items-center justify-between gap-gutter-md text-left cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded">
+              <span data-i18n="faq1Q" class="font-title text-title-md text-on-surface">Do I need all four platforms?</span>
+              <span class="faq-chevron material-symbols-outlined text-on-surface-muted shrink-0" aria-hidden="true">expand_more</span>
+            </button>
+            <div id="faq-a-1" class="faq-panel">
+              <div class="faq-panel-inner">
+                <p data-i18n="faq1A" class="pt-gutter-sm font-body text-body-md text-on-surface-muted">
+                  No. Pick any combination during the onboard wizard—just WhatsApp, only Telegram, or all four at once.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item py-gutter-md" data-open="false">
+            <button type="button" aria-expanded="false" aria-controls="faq-a-2" class="faq-trigger w-full flex items-center justify-between gap-gutter-md text-left cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded">
+              <span data-i18n="faq2Q" class="font-title text-title-md text-on-surface">Is it free?</span>
+              <span class="faq-chevron material-symbols-outlined text-on-surface-muted shrink-0" aria-hidden="true">expand_more</span>
+            </button>
+            <div id="faq-a-2" class="faq-panel">
+              <div class="faq-panel-inner">
+                <p data-i18n="faq2A" class="pt-gutter-sm font-body text-body-md text-on-surface-muted">
+                  Yes. Fuenzer Bot is open source under the MIT license. You bring your own API keys for whichever LLM, voice, or browser services you choose to enable.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item py-gutter-md" data-open="false">
+            <button type="button" aria-expanded="false" aria-controls="faq-a-3" class="faq-trigger w-full flex items-center justify-between gap-gutter-md text-left cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded">
+              <span data-i18n="faq3Q" class="font-title text-title-md text-on-surface">Where is my data?</span>
+              <span class="faq-chevron material-symbols-outlined text-on-surface-muted shrink-0" aria-hidden="true">expand_more</span>
+            </button>
+            <div id="faq-a-3" class="faq-panel">
+              <div class="faq-panel-inner">
+                <p data-i18n-html="faq3A" class="pt-gutter-sm font-body text-body-md text-on-surface-muted">
+                  On your own server (<code class="font-mono text-mono-sm text-on-surface">~/.fuenzer-bot</code>) and your own Supabase project, with group messages and finance data encrypted with AES-256-GCM.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item py-gutter-md" data-open="false">
+            <button type="button" aria-expanded="false" aria-controls="faq-a-4" class="faq-trigger w-full flex items-center justify-between gap-gutter-md text-left cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded">
+              <span data-i18n="faq4Q" class="font-title text-title-md text-on-surface">How does the Morning Sloth Briefing work?</span>
+              <span class="faq-chevron material-symbols-outlined text-on-surface-muted shrink-0" aria-hidden="true">expand_more</span>
+            </button>
+            <div id="faq-a-4" class="faq-panel">
+              <div class="faq-panel-inner">
+                <p data-i18n-html="faq4A" class="pt-gutter-sm font-body text-body-md text-on-surface-muted">
+                  Fuenzer Bot passively buffers group messages into your encrypted Supabase <code class="font-mono text-mono-sm text-on-surface">chat_buffer</code> table, summarizes them on schedule (default 08:00) using Google Gemma, and sends a soothing ElevenLabs voice note alongside the text digest to your DM. Summarized records are automatically purged after retention.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item py-gutter-md" data-open="false">
+            <button type="button" aria-expanded="false" aria-controls="faq-a-5" class="faq-trigger w-full flex items-center justify-between gap-gutter-md text-left cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded">
+              <span data-i18n="faq5Q" class="font-title text-title-md text-on-surface">What happens if an API key is missing or a connection drops?</span>
+              <span class="faq-chevron material-symbols-outlined text-on-surface-muted shrink-0" aria-hidden="true">expand_more</span>
+            </button>
+            <div id="faq-a-5" class="faq-panel">
+              <div class="faq-panel-inner">
+                <p data-i18n="faq5A" class="pt-gutter-sm font-body text-body-md text-on-surface-muted">
+                  Optional modules like ElevenLabs, Browserbase, or Supabase disable gracefully with clear notices instead of crashing the Node.js process. On WhatsApp, Baileys automatically reconnects with exponential backoff.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item py-gutter-md" data-open="false">
+            <button type="button" aria-expanded="false" aria-controls="faq-a-6" class="faq-trigger w-full flex items-center justify-between gap-gutter-md text-left cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded">
+              <span data-i18n="faq6Q" class="font-title text-title-md text-on-surface">Can I switch AI models or use Bahasa Indonesia?</span>
+              <span class="faq-chevron material-symbols-outlined text-on-surface-muted shrink-0" aria-hidden="true">expand_more</span>
+            </button>
+            <div id="faq-a-6" class="faq-panel">
+              <div class="faq-panel-inner">
+                <p data-i18n-html="faq6A" class="pt-gutter-sm font-body text-body-md text-on-surface-muted">
+                  Yes. Switch between English and Bahasa Indonesia anytime with <code class="font-mono text-mono-sm text-on-surface">/lang</code> using 1-to-1 bilingual command aliases, and swap your active AI model per user with <code class="font-mono text-mono-sm text-on-surface">/switch</code>.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item py-gutter-md" data-open="false">
+            <button type="button" aria-expanded="false" aria-controls="faq-a-7" class="faq-trigger w-full flex items-center justify-between gap-gutter-md text-left cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded">
+              <span data-i18n="faq7Q" class="font-title text-title-md text-on-surface">How do I run it in the background or update it?</span>
+              <span class="faq-chevron material-symbols-outlined text-on-surface-muted shrink-0" aria-hidden="true">expand_more</span>
+            </button>
+            <div id="faq-a-7" class="faq-panel">
+              <div class="faq-panel-inner">
+                <p data-i18n-html="faq7A" class="pt-gutter-sm font-body text-body-md text-on-surface-muted">
+                  Run <code class="font-mono text-mono-sm text-on-surface">fuenzer-bot service install</code> to register it under PM2 or systemd (or use Docker Compose). To update later, run <code class="font-mono text-mono-sm text-on-surface">fuenzer-bot update</code> and it pulls the latest release and restarts cleanly.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item py-gutter-md" data-open="false">
+            <button type="button" aria-expanded="false" aria-controls="faq-a-8" class="faq-trigger w-full flex items-center justify-between gap-gutter-md text-left cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded">
+              <span data-i18n="faq8Q" class="font-title text-title-md text-on-surface">How do app integrations work without sharing passwords?</span>
+              <span class="faq-chevron material-symbols-outlined text-on-surface-muted shrink-0" aria-hidden="true">expand_more</span>
+            </button>
+            <div id="faq-a-8" class="faq-panel">
+              <div class="faq-panel-inner">
+                <p data-i18n-html="faq8A" class="pt-gutter-sm font-body text-body-md text-on-surface-muted">
+                  Each user runs <code class="font-mono text-mono-sm text-on-surface">/connect</code> to receive a one-time Swytchcode OAuth sign-in link for their own account. The bot never sees passwords or raw tokens, and every write or delete action waits for explicit approval.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>

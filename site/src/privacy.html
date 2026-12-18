@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth light-theme">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fuenzer Bot | Privacy</title>
+  <meta name="description" content="Privacy policy for Fuenzer Bot self-hosted software and bot.fuenzer.web.id, including AES-256-GCM encryption and optional Google Analytics consent.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://bot.fuenzer.web.id/privacy">
+  <link rel="icon" type="image/png" href="/images/logo.png">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Fuenzer Bot">
+  <meta property="og:title" content="Fuenzer Bot | Privacy">
+  <meta property="og:description" content="How Fuenzer Bot protects your data locally with AES-256-GCM and handles optional analytics cookies on bot.fuenzer.web.id.">
+  <meta property="og:url" content="https://bot.fuenzer.web.id/privacy">
+  <meta property="og:image" content="https://bot.fuenzer.web.id/images/banner.png">
+
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    globalThis.tailwind = globalThis.tailwind || {};
+    globalThis.tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'surface': '#020B1F',
+            'on-surface': '#EDF0FF',
+            'on-surface-muted': '#A1ABC6',
+            'surface-container-low': '#091326',
+            'surface-container': '#111B30',
+            'surface-container-high': '#1B263E',
+            'outline': '#263046',
+            'outline-variant': '#3D475D',
+            'primary': '#2EE6E6',
+            'on-primary': '#020B1F'
+          },
+          borderRadius: { 'sm': '6px', 'DEFAULT': '8px', 'md': '12px', 'lg': '16px', 'xl': '20px', 'full': '9999px' },
+          spacing: { 'gutter-xs': '4px', 'gutter-sm': '8px', 'gutter-md': '16px', 'gutter-lg': '24px', 'gutter-xl': '32px', 'section-sm': '48px', 'section-lg': '80px', 'page-margin': '20px' },
+          fontFamily: {
+            'display': ['"Instrument Sans"', 'sans-serif'],
+            'headline': ['"Instrument Sans"', 'sans-serif'],
+            'title': ['"Instrument Sans"', 'sans-serif'],
+            'body': ['"Instrument Sans"', 'sans-serif'],
+            'label': ['"Instrument Sans"', 'sans-serif'],
+            'mono': ['"Source Code Pro"', 'monospace']
+          },
+          fontSize: {
+            'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+            'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+            'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+            'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+            'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+            'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+            'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+            'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }]
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .site-header { background-color: rgba(2, 11, 31, 0.88); }
+    html.light-theme .site-header { background-color: rgba(246, 248, 252, 0.90) !important; }
+    .cookie-bar {
+      background-color: rgba(17, 27, 48, 0.96);
+      border-top: 1px solid #3D475D;
+      box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.35);
+    }
+    html.light-theme .cookie-bar {
+      background-color: rgba(255, 255, 255, 0.97) !important;
+      border-top: 1px solid #CBD5E1 !important;
+      box-shadow: 0 -6px 24px rgba(11, 21, 40, 0.08);
+    }
+    html.light-theme .bg-surface { background-color: #F6F8FC !important; }
+    html.light-theme .bg-surface-container-low { background-color: #EDF2FA !important; }
+    html.light-theme .bg-surface-container { background-color: #FFFFFF !important; }
+    html.light-theme .bg-surface-container-high { background-color: #E3EAF6 !important; }
+    html.light-theme .hover\:bg-surface-container-high:hover { background-color: #E3EAF6 !important; }
+    html.light-theme .text-on-surface { color: #0B1528 !important; }
+    html.light-theme .hover\:text-on-surface:hover,
+    html.light-theme .active\:text-on-surface:active { color: #0B1528 !important; }
+    html.light-theme .text-on-surface-muted { color: #475569 !important; }
+    html.light-theme .border-outline { border-color: #D5DFEE !important; }
+    html.light-theme .border-outline-variant { border-color: #B9C7DC !important; }
+    html.light-theme .text-primary { color: #0066CC !important; }
+    html.light-theme .border-primary { border-color: #0066CC !important; }
+    html.light-theme .hover\:border-primary:hover { border-color: #0066CC !important; }
+    html.light-theme .bg-primary { background-color: #0066CC !important; }
+    html.light-theme .text-on-primary { color: #FFFFFF !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-screen flex flex-col">
+
+    <header class="site-header sticky top-0 z-40 border-b border-outline backdrop-blur-md">
+      <div class="max-w-6xl mx-auto px-page-margin md:px-gutter-xl py-gutter-md flex items-center justify-between gap-gutter-md">
+        <a href="/" class="flex items-center gap-2 shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded">
+          <img src="/images/logo.png" alt="Fuenzer Bot logo" class="w-8 h-8 sm:w-9 sm:h-9 rounded object-cover shrink-0">
+          <span class="font-title text-[15px] sm:text-title-md text-on-surface whitespace-nowrap">Fuenzer Bot</span>
+        </a>
+
+        <div class="flex items-center gap-gutter-sm">
+          <div role="group" aria-label="Language" class="inline-flex items-center rounded bg-surface-container border border-outline-variant p-0.5">
+            <button type="button" data-lang-btn="en" aria-pressed="true" class="lang-btn px-2 py-1 rounded-sm font-mono text-mono-sm bg-primary text-on-primary transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">EN</button>
+            <button type="button" data-lang-btn="id" aria-pressed="false" class="lang-btn px-2 py-1 rounded-sm font-mono text-mono-sm text-on-surface-muted hover:text-on-surface transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">ID</button>
+          </div>
+
+          <button id="theme-toggle-btn" type="button" aria-label="Switch to dark mode" aria-pressed="true" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface-container text-on-surface-muted border border-outline-variant hover:text-on-surface hover:bg-surface-container-high focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            <span id="theme-toggle-icon" class="material-symbols-outlined text-title-md" aria-hidden="true">dark_mode</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-3xl w-full mx-auto px-page-margin md:px-gutter-xl py-section-sm lg:py-section-lg flex flex-col gap-gutter-xl">
+      <div class="flex flex-col gap-gutter-sm">
+        <a href="/" data-i18n="privBack" class="font-mono text-mono-sm text-primary hover:underline underline-offset-4 w-fit">← Back to home</a>
+        <p data-i18n="privEyebrow" class="font-mono text-mono-sm text-primary">Privacy Policy</p>
+        <h1 data-i18n="privTitle" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">Privacy by design, for the bot and this site.</h1>
+        <p data-i18n="privUpdated" class="font-mono text-mono-sm text-on-surface-muted">Last updated: December 18, 2026</p>
+        <p data-i18n="privLead" class="font-body text-body-lg text-on-surface-muted pt-gutter-xs">
+          Fuenzer Bot is self-hosted software. We do not operate a central bot server and never see your messages, contacts, finances, or API keys.
+        </p>
+      </div>
+
+      <section class="bg-surface-container border border-outline rounded-xl p-gutter-lg flex flex-col gap-gutter-sm">
+        <h2 data-i18n="privS1Title" class="font-title text-title-lg text-on-surface">1. Your Self-Hosted Fuenzer Bot Instance</h2>
+        <p data-i18n-html="privS1Desc" class="font-body text-body-md text-on-surface-muted">
+          When you run <code class="font-mono text-mono-sm text-on-surface">fuenzer-bot</code> on your own machine or container:
+        </p>
+        <ul data-i18n-html="privS1List" class="list-disc pl-5 flex flex-col gap-gutter-xs font-body text-body-md text-on-surface-muted">
+          <li><strong>Secrets stay local:</strong> API keys, platform tokens, and WhatsApp sessions stay inside <code class="font-mono text-mono-sm text-on-surface">~/.fuenzer-bot/</code> (or your legacy app directory) with <code class="font-mono text-mono-sm text-on-surface">.env</code> written in mode <code class="font-mono text-mono-sm text-on-surface">600</code>.</li>
+          <li><strong>Encryption at rest:</strong> Buffered group messages in <code class="font-mono text-mono-sm text-on-surface">chat_buffer</code> and financial records are encrypted application-side using <strong>AES-256-GCM</strong> before being written to your own Supabase project.</li>
+          <li><strong>Ephemeral retention:</strong> Summarized messages are automatically purged after a 24-hour grace period; inactive unsummarized messages expire after 7 days.</li>
+          <li><strong>Third-party providers:</strong> Prompts you send to AI providers (Adaption, OpenRouter, Google Gemma, ElevenLabs, Browserbase) or Swytchcode are governed by those providers' policies.</li>
+        </ul>
+      </section>
+
+      <section class="bg-surface-container border border-outline rounded-xl p-gutter-lg flex flex-col gap-gutter-sm">
+        <h2 data-i18n="privS2Title" class="font-title text-title-lg text-on-surface">2. This Website (bot.fuenzer.web.id) &amp; Analytics</h2>
+        <p data-i18n-html="privS2Desc" class="font-body text-body-md text-on-surface-muted">
+          This static site is hosted on Cloudflare Pages. We keep tracking minimal:
+        </p>
+        <ul data-i18n-html="privS2List" class="list-disc pl-5 flex flex-col gap-gutter-xs font-body text-body-md text-on-surface-muted">
+          <li><strong>Essential local storage:</strong> We store your chosen theme (<code class="font-mono text-mono-sm text-on-surface">fuenzer-theme</code>), language (<code class="font-mono text-mono-sm text-on-surface">fuenzer-lang</code>), and cookie preference (<code class="font-mono text-mono-sm text-on-surface">fuenzer-cookie-consent</code>) in browser <code class="font-mono text-mono-sm text-on-surface">localStorage</code>.</li>
+          <li><strong>Optional Google Analytics 4 (<code class="font-mono text-mono-sm text-on-surface">G-NLJ88V6MV0</code>):</strong> The Google Analytics script is not loaded by default. It only loads if you click <strong>Accept</strong> on the bottom cookie bar. If you click <strong>Decline</strong> or ignore the bar, Google Analytics is never loaded.</li>
+          <li><strong>GitHub API request:</strong> Your browser may call GitHub's public repository endpoint once on page load to display the live star count for <code class="font-mono text-mono-sm text-on-surface">Yogs4R/fuenzer-bot</code>.</li>
+        </ul>
+      </section>
+
+      <section class="bg-surface-container border border-outline rounded-xl p-gutter-lg flex flex-col gap-gutter-sm">
+        <h2 data-i18n="privS3Title" class="font-title text-title-lg text-on-surface">3. Managing Your Cookie Preference</h2>
+        <p data-i18n-html="privS3Desc" class="font-body text-body-md text-on-surface-muted">
+          You can change or withdraw your Google Analytics consent at any time using the button below:
+        </p>
+        <p id="cookie-consent-status" class="font-mono text-mono-sm text-on-surface"></p>
+        <div>
+          <button id="reset-cookie-consent" data-i18n="privResetBtn" type="button" class="px-4 py-2 rounded-md bg-surface-container-high border border-outline-variant font-label text-label-lg text-on-surface hover:border-primary transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            Reset cookie preference
+          </button>
+        </div>
+      </section>
+
+      <section class="bg-surface-container border border-outline rounded-xl p-gutter-lg flex flex-col gap-gutter-sm">
+        <h2 data-i18n="privS4Title" class="font-title text-title-lg text-on-surface">4. Contact &amp; Source Code</h2>
+        <p data-i18n-html="privS4Desc" class="font-body text-body-md text-on-surface-muted">
+          Fuenzer Bot is open source on <a href="https://github.com/Yogs4R/fuenzer-bot" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline underline-offset-4">GitHub</a>. For privacy questions, email <a href="mailto:fuenzerofficial@gmail.com" class="text-primary hover:underline underline-offset-4">fuenzerofficial@gmail.com</a>. To report a security issue, please follow <a href="https://github.com/Yogs4R/fuenzer-bot/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline underline-offset-4">SECURITY.md</a>.
+        </p>
+      </section>
+    </main>
+
+<!-- @include partials/footer.html -->
+
+  </div>
+
+<!-- @include partials/cookie-banner.html -->
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

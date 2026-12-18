@@ -1,0 +1,63 @@
+      <!-- 4. How It Works (3 Steps) -->
+      <section id="how-it-works" class="max-w-6xl mx-auto px-page-margin md:px-gutter-xl py-section-sm lg:py-section-lg">
+        <div class="flex flex-col gap-gutter-xl">
+          <div class="reveal flex flex-col gap-gutter-sm max-w-2xl">
+            <h2 data-i18n="hiwHeading" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">
+              Up and running in three steps.
+            </h2>
+            <p data-i18n="hiwDesc" class="font-body text-body-md text-on-surface-muted">
+              No manual config files to hand-edit. The onboard wizard walks you through platforms, API keys, and background service setup.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+            <div class="reveal bg-surface-container border border-outline rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-md" style="--reveal-delay: 0ms">
+              <div class="flex flex-col gap-gutter-sm">
+                <span data-i18n="step1Eyebrow" class="font-mono text-mono-sm text-primary">Step 1 · Install</span>
+                <h3 data-i18n="step1Title" class="font-title text-title-lg text-on-surface">Install the CLI or pull Docker</h3>
+                <p data-i18n-html="step1Desc" class="font-body text-body-md text-on-surface-muted">
+                  Run via <code class="font-mono text-mono-sm text-on-surface">npx fuenzer-bot</code>, install globally with npm, use <code class="font-mono text-mono-sm text-on-surface">install.sh</code>, or pull the Docker image.
+                </p>
+              </div>
+              <div class="terminal-surface bg-surface border border-outline-variant rounded-md px-gutter-sm py-2 flex items-center justify-between gap-gutter-sm">
+                <code class="font-mono text-mono-sm text-on-surface truncate"><span class="text-primary select-none">$ </span>npx fuenzer-bot</code>
+                <button type="button" data-copy-cmd="npx fuenzer-bot" aria-label="Copy install command" class="step-copy-btn shrink-0 p-1.5 rounded text-on-surface-muted hover:text-primary hover:bg-surface-container transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                  <span class="material-symbols-outlined text-[18px] leading-none" aria-hidden="true">content_copy</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="reveal bg-surface-container border border-outline rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-md" style="--reveal-delay: 80ms">
+              <div class="flex flex-col gap-gutter-sm">
+                <span data-i18n="step2Eyebrow" class="font-mono text-mono-sm text-primary">Step 2 · Onboard wizard</span>
+                <h3 data-i18n="step2Title" class="font-title text-title-lg text-on-surface">Pick platforms and paste keys</h3>
+                <p data-i18n="step2Desc" class="font-body text-body-md text-on-surface-muted">
+                  Choose which chat apps to enable, paste your LLM and Supabase keys, and scan the WhatsApp QR or enter a pairing code.
+                </p>
+              </div>
+              <div class="terminal-surface bg-surface border border-outline-variant rounded-md px-gutter-sm py-2 flex items-center justify-between gap-gutter-sm">
+                <code class="font-mono text-mono-sm text-on-surface truncate"><span class="text-primary select-none">$ </span>fuenzer-bot onboard</code>
+                <button type="button" data-copy-cmd="fuenzer-bot onboard" aria-label="Copy onboard command" class="step-copy-btn shrink-0 p-1.5 rounded text-on-surface-muted hover:text-primary hover:bg-surface-container transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                  <span class="material-symbols-outlined text-[18px] leading-none" aria-hidden="true">content_copy</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="reveal bg-surface-container border border-outline rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-md" style="--reveal-delay: 160ms">
+              <div class="flex flex-col gap-gutter-sm">
+                <span data-i18n="step3Eyebrow" class="font-mono text-mono-sm text-primary">Step 3 · Background service</span>
+                <h3 data-i18n="step3Title" class="font-title text-title-lg text-on-surface">Runs quietly in the background</h3>
+                <p data-i18n="step3Desc" class="font-body text-body-md text-on-surface-muted">
+                  Keep it alive across reboots using PM2, systemd, or Docker Compose—and inspect health anytime from the terminal.
+                </p>
+              </div>
+              <div class="terminal-surface bg-surface border border-outline-variant rounded-md px-gutter-sm py-2 flex items-center justify-between gap-gutter-sm">
+                <code class="font-mono text-mono-sm text-on-surface truncate"><span class="text-primary select-none">$ </span>fuenzer-bot status</code>
+                <button type="button" data-copy-cmd="fuenzer-bot status" aria-label="Copy status command" class="step-copy-btn shrink-0 p-1.5 rounded text-on-surface-muted hover:text-primary hover:bg-surface-container transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                  <span class="material-symbols-outlined text-[18px] leading-none" aria-hidden="true">content_copy</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
