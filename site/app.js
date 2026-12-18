@@ -579,13 +579,13 @@
       bars.classList.add('is-playing');
       btn.setAttribute('aria-pressed', 'true');
       if (icon) icon.textContent = 'pause';
-      timer.textContent = fmt(sec);
+      timer.textContent = 'visual · ' + fmt(sec);
       intervalId = setInterval(function () {
         sec += 1;
         if (sec >= 42) {
           stop();
         } else {
-          timer.textContent = fmt(sec);
+          timer.textContent = 'visual · ' + fmt(sec);
         }
       }, 1000);
     });
@@ -813,12 +813,21 @@
     var triggers = document.querySelectorAll('.preview-trigger');
     if (!dialog || !imgEl || !triggers.length || typeof dialog.showModal !== 'function') return;
 
+    var ALLOWED_PREVIEWS = {
+      '/images/screenshot-wa.png': '/images/screenshot-wa.png',
+      '/images/screenshot-tele.png': '/images/screenshot-tele.png',
+      '/images/screenshot-discord.png': '/images/screenshot-discord.png',
+      '/images/screenshot-slack.png': '/images/screenshot-slack.png'
+    };
+
     triggers.forEach(function (btn) {
       btn.addEventListener('click', function () {
-        var src = btn.getAttribute('data-preview-src') || '';
+        var rawSrc = btn.getAttribute('data-preview-src') || '';
+        var safeSrc = Object.prototype.hasOwnProperty.call(ALLOWED_PREVIEWS, rawSrc) ? ALLOWED_PREVIEWS[rawSrc] : '';
+        if (!safeSrc) return;
         var title = btn.getAttribute('data-preview-title') || 'Preview';
         var innerImg = btn.querySelector('img');
-        imgEl.src = src;
+        imgEl.setAttribute('src', safeSrc);
         imgEl.alt = innerImg ? innerImg.alt : title;
         if (titleEl) titleEl.textContent = title;
         dialog.showModal();
