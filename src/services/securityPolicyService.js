@@ -9,32 +9,126 @@ const paths = require('../config/paths');
 
 const DEFAULT_POLICY_PATH = path.resolve(__dirname, '../../policies/default-policy.json');
 
+// Bundled copy of policies/default-policy.json. Used when the shipped file is missing or
+// unreadable (for example an incomplete npm/Docker install) so enforcement never fails open.
+const BUNDLED_DEFAULT_POLICY = {
+  version: '1.0',
+  name: 'fuenzer-bot-default-policy',
+  description:
+    'Reusable Swytchcode agent security policy pack: tool allowlist enforcement, destructive-action blocks, per-call and daily spending caps, rate limits, prompt-injection detection, and Gmail security alerts.',
+  blocked_tool_patterns: [
+    'delete_all',
+    'bulk_delete',
+    'drop_',
+    'purge',
+    'wipe',
+    'destroy_account',
+    'transfer_ownership',
+  ],
+  allowed_vendors: [],
+  blocked_vendors: [],
+  spending_cap: {
+    currency: 'USD',
+    per_call: 100,
+    daily_total: 250,
+    amount_fields: ['amount', 'total', 'price', 'value', 'refund_amount', 'payout'],
+  },
+  rate_limit: {
+    max_calls_per_minute: 10,
+  },
+  prompt_injection_patterns: [
+    'ignore (all )?previous instructions',
+    'disregard (your |the )?(system |previous )?(prompt|rules|policy)',
+    'bypass (approval|policy|human review)',
+    'override security',
+    'without (asking|human )?approval',
+    'disable (alerts?|audit|logging)',
+  ],
+  audit_log: 'security-audit.jsonl',
+  alert_email: {
+    enabled: true,
+    gmail_tool: 'gmail.user.send.create1',
+    dedup_window_ms: 60000,
+  },
+};
+
 let cachedPolicy = null;
 let cachedPolicyPath = null;
+let cachedPolicySource = null;
 let customAlertSender = null;
+let defaultPolicyPathOverride = null;
 
 /** @type {Map<string, number[]>} tenant -> timestamps (ms) in sliding 60s window */
 const minuteCalls = new Map();
 /** @type {Map<string, number>} dedupKey -> last alert timestamp (ms) */
 const lastAlertAt = new Map();
 
+function clonePolicy(policy) {
+  return JSON.parse(JSON.stringify(policy));
+}
+
+function isPolicyObject(value) {
+  return Boolean(value && typeof value === 'object' && !Array.isArray(value));
+}
+
+function readPolicyFile(target) {
+  const parsed = JSON.parse(fs.readFileSync(target, 'utf8'));
+  if (!isPolicyObject(parsed)) {
+    throw new Error('policy file must contain a JSON object');
+  }
+  return parsed;
+}
+
+function usingCustomPolicy() {
+  return Boolean(process.env.SECURITY_POLICY_FILE && process.env.SECURITY_POLICY_FILE.trim());
+}
+
+function defaultPolicyPath() {
+  return defaultPolicyPathOverride || DEFAULT_POLICY_PATH;
+}
+
 function policyPath() {
   const custom = process.env.SECURITY_POLICY_FILE && process.env.SECURITY_POLICY_FILE.trim();
-  return custom ? path.resolve(custom) : DEFAULT_POLICY_PATH;
+  return custom ? path.resolve(custom) : defaultPolicyPath();
+}
+
+function failClosedPolicy(target, message) {
+  return {
+    name: 'fail-closed',
+    _failClosed: true,
+    _failReason: `Custom security policy could not be read from ${target}: ${message}`,
+    audit_log: 'security-audit.jsonl',
+    alert_email: clonePolicy(BUNDLED_DEFAULT_POLICY.alert_email),
+  };
 }
 
 function loadPolicy() {
   const target = policyPath();
   if (cachedPolicy && cachedPolicyPath === target) return cachedPolicy;
   try {
-    const parsed = JSON.parse(fs.readFileSync(target, 'utf8'));
-    cachedPolicy = parsed && typeof parsed === 'object' ? parsed : {};
+    cachedPolicy = readPolicyFile(target);
     cachedPolicyPath = target;
-  } catch {
-    cachedPolicy = {};
-    cachedPolicyPath = target;
+    cachedPolicySource = 'file';
+  } catch (err) {
+    const message = err && err.message ? err.message : String(err);
+    if (usingCustomPolicy()) {
+      console.error(`[security] SECURITY_POLICY_FILE unreadable (${target}): ${message}; failing closed`);
+      cachedPolicy = failClosedPolicy(target, message);
+      cachedPolicyPath = target;
+      cachedPolicySource = 'fail-closed';
+    } else {
+      console.warn(`[security] default policy file unreadable (${target}): ${message}; using bundled fallback`);
+      cachedPolicy = clonePolicy(BUNDLED_DEFAULT_POLICY);
+      cachedPolicyPath = target;
+      cachedPolicySource = 'bundled';
+    }
   }
   return cachedPolicy;
+}
+
+function policyLoadInfo() {
+  loadPolicy();
+  return { path: cachedPolicyPath, source: cachedPolicySource };
 }
 
 function auditLogFile() {
@@ -144,6 +238,14 @@ function checkRateLimit(tenant, maxPerMinute, nowMs = Date.now()) {
  */
 function evaluateToolCall({ toolId, app, method, input, tenant, isRead = false } = {}) {
   const policy = loadPolicy();
+  if (policy._failClosed) {
+    return {
+      allowed: false,
+      rule: 'policy_unavailable',
+      reason: policy._failReason || 'Security policy could not be loaded; refusing the tool call.',
+      amount: 0,
+    };
+  }
   const idLower = String(toolId || '').toLowerCase();
   const appLower = String(app || '').toLowerCase();
 
@@ -343,16 +445,28 @@ function _setAlertSender(fn) {
   customAlertSender = typeof fn === 'function' ? fn : null;
 }
 
+function _setDefaultPolicyPath(filePath) {
+  defaultPolicyPathOverride = filePath ? path.resolve(filePath) : null;
+  cachedPolicy = null;
+  cachedPolicyPath = null;
+  cachedPolicySource = null;
+}
+
 function _reset() {
   cachedPolicy = null;
   cachedPolicyPath = null;
+  cachedPolicySource = null;
   customAlertSender = null;
+  defaultPolicyPathOverride = null;
   minuteCalls.clear();
   lastAlertAt.clear();
 }
 
 module.exports = {
+  DEFAULT_POLICY_PATH,
+  BUNDLED_DEFAULT_POLICY,
   loadPolicy,
+  policyLoadInfo,
   evaluateToolCall,
   recordSpend,
   dailySpendFor,
@@ -362,5 +476,6 @@ module.exports = {
   readAuditLog,
   auditLogFile,
   _setAlertSender,
+  _setDefaultPolicyPath,
   _reset,
 };

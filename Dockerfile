@@ -21,6 +21,7 @@ COPY package.json package-lock.json ./
 COPY bin ./bin
 COPY src ./src
 COPY database ./database
+COPY policies ./policies
 COPY .env.example ./
 
 # All runtime data (.env, config.json, WhatsApp session, credentials, temp) lives in one volume.

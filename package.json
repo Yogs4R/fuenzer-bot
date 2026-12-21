@@ -28,6 +28,7 @@
     "bin",
     "src",
     "database",
+    "policies",
     "install.sh",
     ".env.example"
   ],
