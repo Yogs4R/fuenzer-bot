@@ -131,7 +131,7 @@ jobs:
             const files = require('./pack.json')[0].files.map((f) => f.path);
             const bad = files.filter((f) => /^(tests|docs|assets|site|scripts|pr-drafts|auth|credentials|temp)\//.test(f) || /(^|\/)\.env$/.test(f));
             if (bad.length) { console.error('Must not be published:', bad); process.exit(1); }
-            for (const need of ['bin/fuenzer-bot.js', 'install.sh', 'database/migration/00000000_base_schema.sql']) {
+            for (const need of ['bin/fuenzer-bot.js', 'install.sh', 'database/migration/00000000_base_schema.sql', 'policies/default-policy.json', 'policies/README.md']) {
               if (!files.includes(need)) { console.error('Missing from the package:', need); process.exit(1); }
             }
             console.log(files.length + ' files OK');
@@ -153,6 +153,8 @@ jobs:
           # The Swytchcode CLI binary (optional dependency) must run on the Alpine image
           docker run --rm --entrypoint sh fuenzer-bot:ci -c 'node_modules/swytchcode-cli-linux-*/bin/swytchcode --version'
           docker run --rm fuenzer-bot:ci integrations list
+          docker run --rm --entrypoint test fuenzer-bot:ci -f /app/policies/default-policy.json
+          docker run --rm --entrypoint node fuenzer-bot:ci -e "const p=require('./src/services/securityPolicyService'); const pol=p.loadPolicy(); if(!Array.isArray(pol.blocked_tool_patterns)||!pol.blocked_tool_patterns.includes('delete_all')) process.exit(1)"
           docker image inspect fuenzer-bot:ci --format 'Image size: {{.Size}} bytes'
 
   deploy:

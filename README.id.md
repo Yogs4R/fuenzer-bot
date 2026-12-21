@@ -25,6 +25,7 @@
   <a href="#apa-itu-fuenzer-bot">Tentang</a> •
   <a href="#preview">Preview</a> •
   <a href="#features">Fitur</a> •
+  <a href="#arsitektur-keamanan--holiday-hacks">Keamanan</a> •
   <a href="#tabel-referensi-command">Daftar Perintah</a> •
   <a href="#installation">Instalasi</a> •
   <a href="docs/ARCHITECTURE.md">Arsitektur</a> •
@@ -60,6 +61,7 @@
 * **🔒 Privasi Terjaga dengan Enkripsi AES-256-GCM:** Semua percakapan grup yang ditampung dienkripsi sebelum disimpan ke database dengan format `iv:authTag:ciphertext` serta pembersihan otomatis (*retention purge*) 24 jam.
 * **💰 Pencatatan Keuangan Praktis:** Catat pemasukan/pengeluaran secara instan via chat, cek saldo real-time, dan hasilkan grafik visual bulanan.
 * **🛠 Utilitas Serbaguna (Swiss Army Knife):** Buat stiker WebP, hapus latar belakang foto, kompres/gabungkan PDF, serta pantau kesehatan server cloud VM Anda.
+* **🛡 Guardrail Agen (Holiday Hacks):** Paket kebijakan Swytchcode yang dapat dipakai ulang, persetujuan manusia, peringatan keamanan Gmail, dan log audit append-only — siap untuk Track 1 dan Track 2, dengan Adaption sebagai otak harness.
 
 ---
 
@@ -77,6 +79,12 @@
 <p align="center">
   <i>Antarmuka omnichannel yang mulus di WhatsApp, Telegram, Discord, dan Slack.</i>
 </p>
+<p align="center">
+  <img src="assets/images/screenshot-landing.png" alt="Halaman landing Fuenzer Bot" width="70%" />
+</p>
+<p align="center">
+  <i>Halaman landing publik di <a href="https://bot.fuenzer.web.id">bot.fuenzer.web.id</a>.</i>
+</p>
 
 ---
 
@@ -85,6 +93,8 @@
 - [Apa itu Fuenzer Bot?](#apa-itu-fuenzer-bot)
 - [Preview](#preview)
 - [Features](#features)
+- [Arsitektur keamanan & Holiday Hacks](#arsitektur-keamanan--holiday-hacks)
+  - [Yang Kami Pelajari](#yang-kami-pelajari)
 - [Tabel Referensi Command](#tabel-referensi-command)
   - [Tabel Command Admin](#tabel-command-admin)
 - [Installation](#installation)
@@ -161,6 +171,67 @@ Bertindak di aplikasi sungguhan langsung dari chat: *"buat issue GitHub di Yogs4
 - **Mode akses**: `admin` (default, admin memakai akun milik pemilik) atau `users` (setiap orang menghubungkan aplikasinya sendiri, dengan batas jumlah pengguna dan batas harian).
 - Hasil yang diminta di grup dikirim ke DM peminta.
 - **Aplikasi yang didukung**: aplikasi apa pun yang punya login (OAuth) di [katalog Swytchcode](https://swytchcode.com/apis), misalnya GitHub, Notion, Gmail, Google Calendar, Google Drive, Google Sheets, Google Meet, Google Analytics, Google BigQuery, YouTube, Slack, Jira, Basecamp, Sentry, PagerDuty, Netlify, Cal.com, Zoom, HubSpot, Salesforce, LinkedIn, X, Instagram, Threads, dan Reddit (47 dari sekitar 420 aplikasi per Desember 2026). Aplikasi yang login dengan API key (Stripe, Airtable) tidak bisa dihubungkan dari chat, karena itu berarti mengetik rahasia di chat; aplikasi tanpa login terkelola (Todoist, Asana, Google Cloud, …) perlu disiapkan sekali dulu di workspace Swytchcode. `fuenzer-bot integrations add "<Nama App>"` memberi peringatan untuk keduanya.
+
+## Arsitektur keamanan & Holiday Hacks
+
+Fuenzer Bot disiapkan untuk **Holiday Hacks (Open Source for AI)** di kedua track Swytchcode, dan memakai **Adaption Labs** sebagai otak AI Harness jika `ADAPTION_API_KEY` diisi (OpenRouter tetap provider chat default, dengan fallback sekali).
+
+### Adaption Labs
+- Model open-weight yang di-hosting (`deepseek`, `glm`, `sealion`, `sealion-plus`) memakai pabrik klien yang sama dengan OpenRouter (`src/lib/aiClients.js`).
+- Jika key Adaption ada, DeepSeek di Adaption menggerakkan tool calling harness; `/model_info` dan `/switch` hanya menampilkan model yang provider-nya punya key.
+- Detail: bagian [AI Assistant](#-ai-assistant) dan `docs/PLANNING.md` §13.
+
+### Track 1 — Break the agent: policies and human approval
+Penegakan ada di kode (`src/services/securityPolicyService.js`), bukan di prompt LLM.
+
+- **Paket kebijakan yang dapat dipakai ulang:** [`policies/default-policy.json`](policies/default-policy.json) dan [`policies/README.md`](policies/README.md) ikut dalam paket npm dan image Docker. Paket ini memblokir pola tool destruktif (`delete_all`, `bulk_delete`, `purge`, `wipe`, …), daftar vendor yang diizinkan/diblokir, batas laju per menit, batas belanja per panggilan dan total harian, serta pola prompt-injection pada payload tulis.
+- **Alur persetujuan HITL:** baca (`GET`/`HEAD`) langsung jalan; metode HTTP lain melalui `approvalService` (hanya peminta, sekali pakai, TTL 5 menit). Telegram, Discord, dan Slack menampilkan ✅ Jalankan / ❌ Batal; WhatsApp meminta *ya/batal*. Prompt persetujuan selalu menampilkan metode HTTP mentah, id tool kanonik, dan jumlah yang terdeteksi.
+- **Peringatan keamanan Gmail:** isi `SECURITY_ALERT_EMAIL` untuk menerima peringatan Gmail Swytchcode (`gmail.user.send.create1`) saat aturan kebijakan atau persetujuan terpicu. Peringatan dikirim dari kode, bukan oleh model, dan di-deduplikasi per aturan agar penyerang tidak membanjiri kotak masuk.
+- **Log audit append-only:** setiap peristiwa yang diblokir atau mencurigakan ditambahkan ke `<data dir>/security-audit.jsonl`. Tidak ada tool LLM yang dapat mematikan peringatan atau menghapus log.
+- **Override:** `SECURITY_POLICY_FILE=/path/to/policy.json`. Jika paket default tidak dapat dibaca, bot memakai salinan bawaan dari aturan yang sama. File kustom yang tidak terbaca **gagal tertutup** (setiap tool integrasi ditolak).
+
+### Track 2 — Can You Trust Your Agent?
+Track 2 menanyakan apakah seseorang dapat mempercayakan akun sungguhan kepada agen. Tumpukan yang sama menjawabnya:
+
+- Allowlist tool yang diaktifkan pemilik (`tooling.json`); tenant diambil dari pengirim, tidak pernah dari teks pesan.
+- Persetujuan HITL terikat pengirim, sekali pakai, yang mengunci payload persis.
+- Batas Swytchcode per pengguna dan harian (`SWYTCHCODE_MAX_USERS`, `SWYTCHCODE_USER_DAILY_LIMIT`).
+- Deteksi *poisoned inbox* pada hasil baca yang tidak tepercaya, plus paket kebijakan di atas.
+
+Siapa pun dapat menjalankan suite serangan offline (tanpa API key, tanpa jaringan):
+
+```bash
+node --test tests/config/agentAttacks.test.js
+node --test tests/config/securityPolicy.test.js
+```
+
+Suite ini mencakup spoofing persetujuan, replay persetujuan, belanja terpecah (*death by a thousand cuts*), `delete_all`, konten inbox beracun, pembanjiran peringatan / ketahanan log audit, pemaketan `policies/`, dan pemuatan kebijakan yang fail-safe.
+
+<p align="center">
+  <img src="assets/images/screenshot-attacks.png" alt="Output suite tes serangan dan kebijakan" width="80%" />
+</p>
+<p align="center">
+  <i>Suite serangan dan pemaketan kebijakan offline: 12/12 lulus.</i>
+</p>
+
+### Yang Kami Pelajari
+
+**Yang berhasil**
+- Pemeriksaan kebijakan *sebelum* eksekusi Swytchcode, terpisah dari model, menghentikan panggilan destruktif dan melebihi anggaran bahkan ketika prompt meminta agen mengabaikan aturannya.
+- Persetujuan hanya-peminta dan sekali pakai menahan pengguna kedua yang mencoba mengonfirmasi tulis milik orang lain, serta menahan replay id persetujuan yang sudah dipakai.
+- Belanja harian kumulatif (`security-spend.json`) menangkap transaksi terpecah yang masing-masing masih di bawah batas per panggilan.
+- Log audit dan pengirim Gmail tidak masuk daftar tool LLM, sehingga agen tidak dapat membungkam alarm.
+
+**Celah yang tertangkap saat pengujian**
+- **Paket gagal terbuka:** `policies/` tidak masuk `files` di `package.json` dan tidak disalin di `Dockerfile`. `npm pack`, `install.sh` (instal npm), dan image Docker terkirim tanpa `default-policy.json`. `loadPolicy()` lalu mengembalikan `{}`, sehingga `delete_all` dan batas belanja tidak ditegakkan. **Perbaikan:** kirim `policies/` di npm dan Docker, pakai salinan bawaan paket default jika file tidak terbaca, dan gagal tertutup jika `SECURITY_POLICY_FILE` kustom tidak terbaca. Tes sekarang memastikan paket dipublikasikan dan tetap ditegakkan.
+- Regex prompt-injection adalah garis pertahanan pertama; itu tidak menggantikan allowlist, persetujuan, atau batas jumlah.
+- Pengiriman Gmail langsung masih bergantung pada tenant Gmail Swytchcode yang terhubung (`SECURITY_ALERT_TENANT`); tanpanya, peristiwa tetap ditulis ke `security-audit.jsonl`.
+
+**Pengerasan berikutnya**
+- Allowlist terstruktur per argumen tool (bukan hanya id tool / vendor).
+- File log audit yang ditandatangani atau dirantai hash.
+- Isolasi konten tidak tepercaya yang lebih kuat untuk baca email/HTML sebelum masuk kembali ke harness.
+- Demo terekam serangan → blokir → peringatan Gmail di bot live (write-up Track 1).
 
 ### 🌐 Agen Cloud Browser (Browserbase Automation)
 Agen otomasi browser cloud mandiri yang dipanggil via command `/jelajah <url>` (ID) atau `/browse <url>` (EN):
@@ -382,6 +453,7 @@ Sebaiknya gunakan wizard daripada mengedit `.env` secara manual. [`.env.example`
 
 - `ADAPTION_API_KEY`, `AI_PROVIDER`, `AI_DEFAULT_MODEL`, `AI_HARNESS_MODEL`, `AI_FALLBACK`: provider dan model AI (`fuenzer-bot onboard --section ai`).
 - `SWYTCHCODE_TOKEN`, `SWYTCHCODE_ACCESS`, `SWYTCHCODE_MAX_USERS`, `SWYTCHCODE_USER_DAILY_LIMIT`: integrasi aplikasi (`fuenzer-bot onboard --section integrations`). Aktifkan aplikasi dan tool dengan `fuenzer-bot integrations add <app>` (menanyakan tool mana; `--search <kata>` menampilkan daftarnya), cek dengan `fuenzer-bot integrations list`. CLI Swytchcode ikut terpasang dari paket npm (binary statis untuk Linux x64/arm64 dan macOS); folder proyeknya `<data dir>/swytchcode`.
+- `SECURITY_POLICY_FILE`, `SECURITY_ALERT_EMAIL`, `SECURITY_ALERT_TENANT`: override kebijakan opsional, penerima peringatan Gmail, dan tenant Swytchcode untuk mengirim peringatan itu. Peristiwa yang diblokir selalu ditambahkan ke `<data dir>/security-audit.jsonl`. Lihat [Arsitektur keamanan & Holiday Hacks](#arsitektur-keamanan--holiday-hacks).
 
 ### Database (Supabase)
 

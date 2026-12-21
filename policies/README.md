@@ -16,8 +16,11 @@ Reusable policy configuration enforced in code (`src/services/securityPolicyServ
 
 Override the default pack with `SECURITY_POLICY_FILE=/path/to/policy.json` and set `SECURITY_ALERT_EMAIL=owner@example.com` in `~/.fuenzer-bot/.env`.
 
+The `policies/` folder is published with the npm package and copied into the Docker image. If the default file cannot be read, `loadPolicy()` uses a bundled copy of the same pack so destructive tools and spending caps stay blocked. An unreadable custom `SECURITY_POLICY_FILE` fails closed: every integration tool call is refused until the file is fixed.
+
 Run the attack test suite against the policy engine:
 
 ```bash
 node --test tests/config/agentAttacks.test.js
+node --test tests/config/securityPolicy.test.js
 ```

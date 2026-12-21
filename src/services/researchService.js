@@ -1,5 +1,12 @@
 const axios = require('axios');
 
+const DEFAULT_RESEARCH_CONTACT_EMAIL = 'fuenzerofficial@gmail.com';
+
+function researchContactEmail() {
+  const fromEnv = String(process.env.RESEARCH_CONTACT_EMAIL || '').trim();
+  return fromEnv || DEFAULT_RESEARCH_CONTACT_EMAIL;
+}
+
 function buildResearchError(apiName, error) {
   const label = String(apiName || 'Research API');
 
@@ -72,7 +79,7 @@ async function searchJournals(query) {
     const response = await axios.get(url, {
       timeout: 15000,
       headers: {
-        'User-Agent': 'FuenzerBot/1.0 (mailto:dedekculesrbx@gmail.com)'
+        'User-Agent': `FuenzerBot/1.0 (mailto:${researchContactEmail()})`
       }
     });
 
@@ -126,7 +133,7 @@ async function searchArticles(query) {
   }
 
   try {
-    const url = `https://api.openalex.org/works?search=${encodeURIComponent(keyword)}&per-page=5&mailto=fuenzerapps@gmail.com`;
+    const url = `https://api.openalex.org/works?search=${encodeURIComponent(keyword)}&per-page=5&mailto=${encodeURIComponent(researchContactEmail())}`;
     const response = await axios.get(url, { timeout: 15000 });
     const items = Array.isArray(response?.data?.results) ? response.data.results : [];
 
@@ -161,5 +168,7 @@ async function searchArticles(query) {
 module.exports = {
   searchBooks,
   searchJournals,
-  searchArticles
+  searchArticles,
+  researchContactEmail,
+  DEFAULT_RESEARCH_CONTACT_EMAIL
 };
