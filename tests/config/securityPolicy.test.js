@@ -110,6 +110,46 @@ test('unreadable SECURITY_POLICY_FILE fails closed instead of allowing every too
   assert.equal(denied.rule, 'policy_unavailable');
 }));
 
+test('repairing SECURITY_POLICY_FILE after a failed load restores enforcement without restart', withTempHome(async ({ tmp }) => {
+  const custom = path.join(tmp, 'custom-policy.json');
+  process.env.SECURITY_POLICY_FILE = custom;
+  securityPolicy._reset();
+  process.env.SECURITY_POLICY_FILE = custom;
+
+  const denied = securityPolicy.evaluateToolCall({
+    toolId: 'github.issues.list',
+    app: 'GitHub',
+    method: 'GET',
+    input: {},
+    tenant: 'tg:user-1',
+    isRead: true,
+  });
+  assert.equal(denied.allowed, false);
+  assert.equal(denied.rule, 'policy_unavailable');
+
+  fs.copyFileSync(DEFAULT_POLICY_FILE, custom);
+  const restored = securityPolicy.evaluateToolCall({
+    toolId: 'github.issues.list',
+    app: 'GitHub',
+    method: 'GET',
+    input: {},
+    tenant: 'tg:user-1',
+    isRead: true,
+  });
+  assert.equal(securityPolicy.policyLoadInfo().source, 'file');
+  assert.equal(restored.allowed, true);
+
+  const blocked = securityPolicy.evaluateToolCall({
+    toolId: 'crm.records.delete_all',
+    app: 'HubSpot',
+    method: 'DELETE',
+    input: {},
+    tenant: 'tg:user-1',
+  });
+  assert.equal(blocked.allowed, false);
+  assert.equal(blocked.rule, 'policy_blocked_tool');
+}));
+
 test('package.json files, Dockerfile and npm pack include policies/', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   assert.ok(pkg.files.includes('policies'), 'package.json files must include policies');

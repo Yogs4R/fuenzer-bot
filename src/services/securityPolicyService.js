@@ -104,7 +104,9 @@ function failClosedPolicy(target, message) {
 
 function loadPolicy() {
   const target = policyPath();
-  if (cachedPolicy && cachedPolicyPath === target) return cachedPolicy;
+  // Cache only a successful file load. Fail-closed and bundled fallbacks are
+  // re-read so repairing the policy file restores enforcement without a restart.
+  if (cachedPolicy && cachedPolicyPath === target && cachedPolicySource === 'file') return cachedPolicy;
   try {
     cachedPolicy = readPolicyFile(target);
     cachedPolicyPath = target;
