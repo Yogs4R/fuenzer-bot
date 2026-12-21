@@ -100,6 +100,9 @@ The following architectural decisions are binding across all modules and future 
 * **`[AD-13] App Integrations Run Only Owner-Enabled Tools, Writes Need Approval:`**
   * *Rule:* `src/services/swytchcodeService.js` runs the Swytchcode CLI with an async spawn (never the SDK's `spawnSync`) in `<data dir>/swytchcode`. The harness sees two generic tools (`integration_search`, `integration_run`); `integration_run` only runs tools in the owner's `tooling.json`. `GET`/`HEAD` tools run directly; any other method goes through `src/services/approvalService.js` (in memory, 5-minute TTL, single use, requester only; buttons through `messengerService` adapters, text on WhatsApp). The tenant comes from the sender (`owner` in admin mode, `<platform>:<id>` in users mode), never from message text. Sign-in links and group results go by DM. Integration results are trimmed and never stored.
   * *Prevents:* The LLM acting in someone's apps without their explicit confirmation, cross-user access, and a blocked event loop.
+* **`[AD-14] Integration Tools Pass a Code-Enforced Security Policy:`**
+  * *Rule:* Before any Swytchcode tool runs, `src/services/securityPolicyService.js` evaluates the call against the active policy pack (`policies/default-policy.json`, override `SECURITY_POLICY_FILE`). The pack blocks destructive tool patterns, vendor allow/block lists, per-minute rate limits, per-call and daily spending caps, and prompt-injection patterns. Blocked or suspicious events append to `<data dir>/security-audit.jsonl` and, when `SECURITY_ALERT_EMAIL` is set, send a Gmail alert through Swytchcode (`gmail.user.send.create1`) from code. If the default pack file cannot be read, the service uses a bundled copy of the same rules; an unreadable custom policy file fails closed and refuses every integration tool.
+  * *Prevents:* Prompt-only guardrails, silent fail-open when the policy pack is missing from an install, and the LLM disabling alerts or rewriting the audit log.
 
 ---
 
@@ -110,6 +113,7 @@ fuenzer-bot/
 ├── bin/fuenzer-bot.js         # CLI entry point (`fuenzer-bot <command>`)
 ├── install.sh                 # curl installer (`--provision` for a fresh VM)
 ├── database/migration/        # Idempotent SQL migrations (`fuenzer-bot db migrate`)
+├── policies/                  # Default Swytchcode security policy pack (npm + Docker)
 ├── src/
 │   ├── index.js               # Application bootstrap, Express webhook server, reconnect loop
 │   ├── cli/                   # CLI commands: onboard wizard, doctor, status, update, db, wa login
@@ -142,8 +146,10 @@ fuenzer-bot/
 │   │   ├── monitorService.js  # OS metrics & HTTP website health ping
 │   │   ├── monitorAlertService.js # MONITOR_CRON/MONITOR_TZ schedule, down/recovered/daily-reminder decisions
 │   │   ├── downloaderService.js # Social media video/audio extractors
-│   │   ├── aiHarnessService.js# (Upcoming) Natural language tool-calling & butler harness
-│   │   └── summarizeService.js# (Upcoming) Gemma prompt builder & ElevenLabs voice synth
+│   │   ├── aiHarnessService.js# Natural language tool-calling & butler harness
+│   │   ├── securityPolicyService.js # Policy pack, audit log, Gmail security alerts
+│   │   ├── approvalService.js # HITL approval for integration writes
+│   │   └── summarizeService.js# Gemma prompt builder & ElevenLabs voice synth
 │   ├── jobs/                  # Background Cron Daemons
 │   │   ├── serverMonitor.js   # Website uptime polling on MONITOR_CRON
 │   │   ├── reminderCron.js    # Supabase reminder trigger polling
@@ -327,6 +333,8 @@ erDiagram
 | **OpenRouter / AI Rate Limit (429)** | User prompt fails | Intercept 429 response, inspect `aiPreferenceService` to notify user or automatically fallback to secondary free model. |
 | **Oversized Media File** | Potential memory leak / OOM during PDF conversion | `converterService.js` enforces strict input limit: `MAX_PDF_INPUT_SIZE = 10MB` and cleans up `/temp` files in `finally` blocks. |
 | **Invalid Release Webhook Call** | Unauthorized external request | Request must match `process.env.AUTO_BROADCAST_RELEASE`. Returns `401 Unauthorized` immediately if secret is invalid. |
+| **Default policy pack missing** | Destructive tools and spending caps would otherwise not load | `policies/` ships in npm and Docker. `loadPolicy()` falls back to a bundled copy of `default-policy.json`. A missing custom `SECURITY_POLICY_FILE` fails closed (`policy_unavailable`). |
+| **Security alert / audit** | Blocked agent actions need a durable record | Append to `<data dir>/security-audit.jsonl`. Optional Gmail alert to `SECURITY_ALERT_EMAIL` via Swytchcode; the LLM has no tool to disable alerts or delete the log. |
 
 ---
 
@@ -346,7 +354,8 @@ Everything on a server goes through one command, `fuenzer-bot` (`bin/fuenzer-bot
 | Update | `update [--hard]` | npm or git install, then restart. |
 
 Invariants:
-* Runtime paths come only from `src/config/paths.js`. Data home `~/.fuenzer-bot` (override `FUENZER_BOT_HOME`) holds `.env`, `config.json`, `auth/whatsapp`, `credentials/`, `temp/` and `bot.pid`. Legacy mode: with no home `.env` but a `.env` in the app folder, the old in-folder layout is used unchanged.
+* Runtime paths come only from `src/config/paths.js`. Data home `~/.fuenzer-bot` (override `FUENZER_BOT_HOME`) holds `.env`, `config.json`, `auth/whatsapp`, `credentials/`, `temp/`, `bot.pid`, `security-audit.jsonl` and `security-spend.json`. Legacy mode: with no home `.env` but a `.env` in the app folder, the old in-folder layout is used unchanged.
+* Security policy: default pack `policies/default-policy.json` (override `SECURITY_POLICY_FILE`); optional `SECURITY_ALERT_EMAIL` / `SECURITY_ALERT_TENANT` for Gmail alerts.
 * One bot per data dir: `bot.pid` holds the PID and host name and is touched every 30 s, so `start` and `wa login` refuse while another instance runs, also across Docker containers.
 * In Docker (`FUENZER_BOT_DOCKER=1`) the image entrypoint is the CLI, data lives in the `/data` volume, and service commands print the `docker compose` equivalent.
 

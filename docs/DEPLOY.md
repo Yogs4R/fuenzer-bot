@@ -8,6 +8,7 @@ How to run your own Fuenzer Bot on a server and keep it running: install, setup 
 - [Run it in the background](#run-it-in-the-background)
 - [Commands](#commands)
 - [Where your data lives](#where-your-data-lives)
+- [Security policy engine](#security-policy-engine)
 - [Database (Supabase)](#database-supabase)
 - [Updating](#updating)
 - [Docker](#docker)
@@ -102,8 +103,31 @@ Everything is in `~/.fuenzer-bot` (set `FUENZER_BOT_HOME` to use another folder)
 | `auth/whatsapp/` | WhatsApp session (treat it like a password) |
 | `credentials/`, `temp/` | Google credentials, temporary media |
 | `bot.pid` | lock of the running bot |
+| `security-audit.jsonl` | append-only log of blocked or suspicious integration actions |
+| `security-spend.json` | per-tenant daily spending totals used by the policy pack |
+| `swytchcode/` | Swytchcode project, enabled tools, and connected tenants |
 
 Back up `.env` and `auth/`. Without `ENCRYPTION_KEY`, the encrypted chat buffer cannot be read; never change the key once data exists.
+
+## Security policy engine
+
+Integration tools are checked in code before Swytchcode runs them (`src/services/securityPolicyService.js`). The default pack is `policies/default-policy.json` (see `policies/README.md`); it ships with the npm package and the Docker image.
+
+Set these in `~/.fuenzer-bot/.env` (or `/data/.env` in Docker):
+
+| Variable | Purpose |
+| :--- | :--- |
+| `SECURITY_POLICY_FILE` | Optional path to a custom policy JSON. Empty = the shipped default pack. |
+| `SECURITY_ALERT_EMAIL` | Optional recipient for Gmail security alerts when a rule blocks an action. |
+| `SECURITY_ALERT_TENANT` | Swytchcode tenant used to send those alerts (must have Gmail connected). Empty = the event tenant, then `owner`. |
+
+Behaviour:
+- Blocked or suspicious events always append to `<data dir>/security-audit.jsonl`.
+- If the default pack file cannot be read, the bot uses a bundled copy of the same rules so `delete_all` and spending caps stay enforced.
+- If `SECURITY_POLICY_FILE` is set but unreadable, every integration tool call is refused until the file is fixed.
+- Reproduce the offline checks with `node --test tests/config/agentAttacks.test.js` and `node --test tests/config/securityPolicy.test.js`.
+
+
 
 **Older installs** (a git clone with `.env` in the app folder and no `~/.fuenzer-bot/.env`) keep working unchanged: the bot then uses `.env`, `auth/` and `temp/` in the app folder. See [Moving an older install](#moving-an-older-install-to-the-new-layout).
 
@@ -213,3 +237,5 @@ fuenzer-bot logs -n 50
 | `db migrate` refuses: "do not look like fuenzer-bot's" | the Supabase project holds another app's table with the same name: use a separate project |
 | Release broadcast fails (401) | `AUTO_BROADCAST_RELEASE` differs between GitHub and the bot's `.env` |
 | More detail in errors | `FUENZER_BOT_DEBUG=1 fuenzer-bot <command>` |
+| Integration tools all refused with `policy_unavailable` | `SECURITY_POLICY_FILE` points at a missing or invalid JSON file; fix or unset it |
+| No Gmail security alerts | set `SECURITY_ALERT_EMAIL`, connect Gmail on the alert tenant, and confirm `security-audit.jsonl` is still written |

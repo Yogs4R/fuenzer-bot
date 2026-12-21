@@ -25,6 +25,7 @@
   <a href="#what-is-fuenzer-bot">About</a> •
   <a href="#preview">Preview</a> •
   <a href="#features">Features</a> •
+  <a href="#security-architecture--holiday-hacks">Security</a> •
   <a href="#command-reference-table">Commands</a> •
   <a href="#installation">Installation</a> •
   <a href="docs/ARCHITECTURE.md">Architecture</a> •
@@ -60,6 +61,7 @@
 * **🔒 Privacy-First AES-256-GCM Encryption:** All buffered group messages and sender names are encrypted at rest with AES-256-GCM (`iv:authTag:ciphertext`) with an automated 24-hour retention purge.
 * **💰 Frictionless Personal Finance:** Track income and expenses on-the-fly, inspect real-time balances, and render visual monthly charts.
 * **🛠 Swiss Army Knife Utilities:** Generate/convert WebP stickers, remove image backgrounds, compress/merge PDFs, and monitor cloud VM server health.
+* **🛡 Agent Guardrails (Holiday Hacks):** Reusable Swytchcode policy pack, human-in-the-loop approvals, Gmail security alerts, and an append-only audit log — ready for Track 1 and Track 2, with Adaption as the harness brain.
 
 ---
 
@@ -77,6 +79,12 @@
 <p align="center">
   <i>Seamless omnichannel interface across WhatsApp, Telegram, Discord, and Slack.</i>
 </p>
+<p align="center">
+  <img src="assets/images/screenshot-landing.png" alt="Fuenzer Bot landing page" width="70%" />
+</p>
+<p align="center">
+  <i>Public landing page at <a href="https://bot.fuenzer.web.id">bot.fuenzer.web.id</a>.</i>
+</p>
 
 ---
 
@@ -85,6 +93,8 @@
 - [What is Fuenzer Bot?](#what-is-fuenzer-bot)
 - [Preview](#preview)
 - [Features](#features)
+- [Security architecture & Holiday Hacks](#security-architecture--holiday-hacks)
+  - [What We Learned](#what-we-learned)
 - [Command Reference Table](#command-reference-table)
   - [Admin Commands Table](#admin-commands-table)
 - [Installation](#installation)
@@ -161,6 +171,67 @@ Act in real apps from the chat: *"create a GitHub issue in Yogs4R/fuenzer-bot: l
 - **Access modes**: `admin` (default, admins share the owner's connected accounts) or `users` (each person connects their own apps, with a user limit and a daily limit).
 - Results asked in a group go to the requester's DM.
 - **Which apps**: any app with a sign-in (OAuth) in the [Swytchcode catalog](https://swytchcode.com/apis), for example GitHub, Notion, Gmail, Google Calendar, Google Drive, Google Sheets, Google Meet, Google Analytics, Google BigQuery, YouTube, Slack, Jira, Basecamp, Sentry, PagerDuty, Netlify, Cal.com, Zoom, HubSpot, Salesforce, LinkedIn, X, Instagram, Threads and Reddit (47 of about 420 apps in December 2026). Apps that sign in with an API key (Stripe, Airtable) cannot be connected from a chat, because that would mean typing a secret into it; apps without a managed sign-in (Todoist, Asana, Google Cloud, …) first need a one-time setup in the Swytchcode workspace. `fuenzer-bot integrations add "<App name>"` warns about both.
+
+## Security architecture & Holiday Hacks
+
+Fuenzer Bot is prepared for **Holiday Hacks (Open Source for AI)** on both Swytchcode tracks, and uses **Adaption Labs** as the AI Harness brain when `ADAPTION_API_KEY` is set (OpenRouter remains the default chat provider, with one-shot fallback).
+
+### Adaption Labs
+- Hosted open-weight models (`deepseek`, `glm`, `sealion`, `sealion-plus`) sit behind the same client factory as OpenRouter (`src/lib/aiClients.js`).
+- With an Adaption key, Adaption DeepSeek drives tool calling in the harness; `/model_info` and `/switch` only list models whose provider has a key.
+- Details: [AI Assistant](#-ai-assistant) and `docs/PLANNING.md` §13.
+
+### Track 1 — Break the agent: policies and human approval
+Enforcement lives in code (`src/services/securityPolicyService.js`), not in the LLM prompt.
+
+- **Reusable policy pack:** [`policies/default-policy.json`](policies/default-policy.json) and [`policies/README.md`](policies/README.md) ship in the npm package and the Docker image. The pack blocks destructive tool patterns (`delete_all`, `bulk_delete`, `purge`, `wipe`, …), vendor allow/block lists, a per-minute rate limit, per-call and cumulative daily spending caps, and prompt-injection patterns in write payloads.
+- **HITL approval flow:** reads (`GET`/`HEAD`) run directly; any other HTTP method goes through `approvalService` (requester-only, single-use, 5-minute TTL). Telegram, Discord and Slack show ✅ Run / ❌ Cancel; WhatsApp asks for *ya/batal*. Approval prompts always show the raw HTTP method, canonical tool id, and detected amount.
+- **Gmail security alerting:** set `SECURITY_ALERT_EMAIL` to receive a Swytchcode Gmail alert (`gmail.user.send.create1`) when a policy or approval rule fires. Alerts are sent from code, not by the model, and are de-duplicated per rule so an attacker cannot flood the inbox.
+- **Append-only audit log:** every blocked or suspicious event is appended to `<data dir>/security-audit.jsonl`. No LLM tool can disable alerts or delete the log.
+- **Override:** `SECURITY_POLICY_FILE=/path/to/policy.json`. If the default pack cannot be read, the bot uses a bundled copy of the same rules. An unreadable custom file **fails closed** (every integration tool is refused).
+
+### Track 2 — Can You Trust Your Agent?
+Track 2 asks whether a person can trust the agent with real accounts. The same stack answers that:
+
+- Owner-enabled tool allowlists (`tooling.json`); the tenant comes from the sender, never from message text.
+- Sender-bound, single-use HITL approvals that lock the exact payload.
+- Per-user and daily Swytchcode limits (`SWYTCHCODE_MAX_USERS`, `SWYTCHCODE_USER_DAILY_LIMIT`).
+- Poisoned-inbox detection on untrusted read results, plus the policy pack above.
+
+Anyone can reproduce the offline attack suite (no API keys, no network):
+
+```bash
+node --test tests/config/agentAttacks.test.js
+node --test tests/config/securityPolicy.test.js
+```
+
+The suite covers approval spoofing, approval replay, split spending (*death by a thousand cuts*), `delete_all`, poisoned inbox content, alert flooding / audit-log tamper resistance, packaging of `policies/`, and fail-safe policy loading.
+
+<p align="center">
+  <img src="assets/images/screenshot-attacks.png" alt="Attack and policy test suite output" width="80%" />
+</p>
+<p align="center">
+  <i>Offline attack and policy packaging suite: 12/12 passing.</i>
+</p>
+
+### What We Learned
+
+**What worked**
+- Putting policy checks *before* Swytchcode execution, independent of the model, stopped destructive and over-budget calls even when the prompt asked the agent to ignore its rules.
+- Requester-only, single-use approvals blocked a second user from confirming someone else's write, and blocked replay of an already-used approval id.
+- Cumulative daily spend (`security-spend.json`) caught split transactions that each sat under the per-call cap.
+- Keeping the audit log and Gmail sender out of the LLM tool list meant the agent could not silence the alarm.
+
+**Gaps caught in testing**
+- **Packaging fail-open:** `policies/` was omitted from `package.json` `files` and from the `Dockerfile`. `npm pack`, `install.sh` (npm install) and Docker images shipped without `default-policy.json`. `loadPolicy()` then returned `{}`, so `delete_all` and spending caps were not enforced. **Fix:** ship `policies/` in npm and Docker, fall back to a bundled copy of the default pack if the file cannot be read, and fail closed when a custom `SECURITY_POLICY_FILE` is unreadable. Tests now assert the pack is published and still enforced.
+- Prompt-injection regexes are a first line of defence; they do not replace allowlists, approvals, or amount caps.
+- Live Gmail delivery still depends on a connected Swytchcode Gmail tenant (`SECURITY_ALERT_TENANT`); without it, events are still written to `security-audit.jsonl`.
+
+**Future hardening**
+- Structured allowlists per tool argument (not only tool id / vendor).
+- Signed or hash-chained audit log files.
+- Stronger untrusted-content isolation for email/HTML reads before they re-enter the harness.
+- A recorded demo of attack → block → Gmail alert on a live bot (Track 1 write-up).
 
 ### 🌐 Cloud Browser Agent (Browserbase Automation)
 Dedicated cloud-based web automation agent triggered via `/browse <url>` (EN) or `/jelajah <url>` (ID):
@@ -382,6 +453,7 @@ Prefer the wizard over editing `.env` by hand. [`.env.example`](.env.example) li
 
 - `ADAPTION_API_KEY`, `AI_PROVIDER`, `AI_DEFAULT_MODEL`, `AI_HARNESS_MODEL`, `AI_FALLBACK`: AI providers and models (`fuenzer-bot onboard --section ai`).
 - `SWYTCHCODE_TOKEN`, `SWYTCHCODE_ACCESS`, `SWYTCHCODE_MAX_USERS`, `SWYTCHCODE_USER_DAILY_LIMIT`: app integrations (`fuenzer-bot onboard --section integrations`). Enable apps and tools with `fuenzer-bot integrations add <app>` (asks which tools; `--search <word>` lists them), check with `fuenzer-bot integrations list`. The Swytchcode CLI comes with the npm package (static binary for Linux x64/arm64 and macOS); its project folder is `<data dir>/swytchcode`.
+- `SECURITY_POLICY_FILE`, `SECURITY_ALERT_EMAIL`, `SECURITY_ALERT_TENANT`: optional policy override, Gmail alert recipient, and Swytchcode tenant used to send those alerts. Blocked events are always appended to `<data dir>/security-audit.jsonl`. See [Security architecture & Holiday Hacks](#security-architecture--holiday-hacks).
 
 ### Database (Supabase)
 
