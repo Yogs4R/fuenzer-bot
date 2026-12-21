@@ -1,6 +1,6 @@
 {
   "name": "fuenzer-bot",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Self-hosted personal bot for WhatsApp, Telegram, Discord and Slack: AI assistant, morning chat briefings, finance, reminders and media tools, managed from one CLI.",
   "license": "MIT",
   "author": "Ridwan Yoga Suryantara (https://github.com/Yogs4R)",
