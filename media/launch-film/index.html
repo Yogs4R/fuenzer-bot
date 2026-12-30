@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-om-signature="off" data-composition-variables='[
+ {"id":"t1","type":"string","label":"Hook, line 1","default":"Your chats never"},
+ {"id":"t1b","type":"string","label":"Hook, line 2","default":"slow down."},
+ {"id":"t2","type":"string","label":"Reveal","default":"So we sent|a sloth."},
+ {"id":"t3","type":"string","label":"Four chats","default":"One assistant.|Four chats."},
+ {"id":"t4","type":"string","label":"Briefing, before","default":"All night, noise."},
+ {"id":"t4b","type":"string","label":"Briefing, after","default":"By 8, one calm note."},
+ {"id":"t5","type":"string","label":"Just talk","default":"Just talk."},
+ {"id":"t6","type":"string","label":"Asks first","default":"It asks first."},
+ {"id":"t6b","type":"string","label":"Asks first, detail","default":"Your apps change only when you say so."},
+ {"id":"t7","type":"string","label":"End line","default":"Slow and steady, in every chat."}
+]'>
+<head>
+<meta charset="utf-8">
+<title>Fuenzer Bot: launch film</title>
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/om.js"></script>
+<style>
+@font-face { font-family: "Instrument Sans"; src: url("assets/fonts/InstrumentSans-wght.woff2") format("woff2"); font-weight: 400 700; }
+@font-face { font-family: "Source Code Pro"; src: url("assets/fonts/SourceCodePro-600.woff2") format("woff2"); font-weight: 600; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #020B1F; }
+#film { position: relative; overflow: hidden; width: 100%; height: 100%; font-family: "Instrument Sans", sans-serif; }
+#film canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.f { position: absolute; opacity: 0; } .m { font: 600 20px "Source Code Pro"; } .b { font-weight: 700; }
+</style>
+</head>
+<body>
+<!-- 16:9 is the source. tools/render.sh writes the 9:16 build by swapping data-width/height; film.js lays each shot out for both. -->
+<div id="film" data-composition-id="film" data-width="1920" data-height="1080">
+  <span class="f">a<b class="b">a</b></span><span class="f m">a</span>
+  <canvas id="c" data-om-id="film-canvas"></canvas>
+</div>
+<script src="logos.js"></script>
+<script>OM.music({ src: 'assets/music/film-cut.mp3', bpm: 125 });</script>
+<script src="film.js"></script>
+</body>
+</html>
