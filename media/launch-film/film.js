@@ -208,6 +208,8 @@ function token(t, i) {
     g.beginPath(); g.arc(0, 106, 26, 0, 7); g.strokeStyle = C.ink; g.lineWidth = 24; g.stroke(); g.strokeStyle = '#D8E8FF'; g.lineWidth = 11; g.stroke();
     rr(-80, -80, 160, 160, 44); g.lineWidth = 12; g.strokeStyle = C.ink; g.stroke(); g.fillStyle = '#fff'; g.fill();
     mark(PL[i], 0, 0, 100);
+    const q = b(6) + i * BEAT * .5, n = sg(t, q, .3, 'back'), d = sg(t, q + BEAT, .25, 'back');
+    if (t > q && t < b(20)) at(76, -72, 0, n * (t > q + BEAT ? .75 + .25 * d : 1), () => { const ok = t > q + BEAT; g.beginPath(); g.arc(0, 0, 40, 0, 7); g.lineWidth = 12; g.strokeStyle = C.ink; g.stroke(); g.fillStyle = ok ? '#2EE6A8' : '#FF5449'; g.fill(); tx(ok ? '✓' : String([3, 12, 7, 9][i]), 0, 17, 46, ok ? '#021F15' : '#fff', { w: 700, a: 'center' }); });
   });
 }
 const ring = (t, i) => ({ x: TOK[i], y: by(TOK[i]) + (122 + 122) * TS });
@@ -245,40 +247,40 @@ function heroBubble(t) {
 const CAM = L([
   [0, [0, 1560, 1, -.045]], [FREEZE, [0, 1560, 1.12, -.02], 'lin'], [FREEZE + 1.8, [430, 825, .57, 0], 'io'], [b(4) - .1, [430, 815, .59, 0], 'lin'],
   [b(4) + 1.4, [0, 440, .96, 0], 'io'], [b(7) - .35, [0, 430, 1.02, 0], 'lin'],
-  [b(7) + 1.05, [XB + 40, 440, .92, 0], 'io'], [b(9) - .1, [XB + 40, 430, .96, 0], 'lin'], [b(9) + .7, [XB + 70, 470, .98, 0], 'io'], [b(11) - .45, [XB + 80, 474, 1.02, 0], 'lin'],
+  [b(7) + 1.05, [XB + 40, 440, .92, 0], 'io'], [b(9) - .1, [XB + 40, 430, .96, 0], 'lin'], [b(9) + .7, [XB + 95, 470, .96, 0], 'io'], [b(11) - .45, [XB + 105, 474, 1, 0], 'lin'],
   [b(11) + .65, [XC, 450, .98, 0], 'io'], [b(14) - .01, [XC, 450, 1.04, 0], 'lin'],
-  [b(14), [XC, 450, 1.04, 0], 'lin'], [b(15) - .001, [XD - 60, 460, .92, 0], 'io'], [b(16), [XD - 60, 460, .95, 0], 'lin'], [b(17), [XD + 330, 500, 1.62, .02], 'io'], [b(17) + .75, [XD + 330, 500, 1.62, .02], 'lin'],
-  [b(18) + .1, [XD - 10, 470, .95, 0], 'io'], [b(19.6), [XD - 10, 470, .98, 0], 'lin'], [b(20), [XD + 20, 480, 1.02, 0], 'io'], [b(20.95), [XD + 20, 480, 1.05, 0], 'lin'],
+  [b(14), [XC, 450, 1.04, 0], 'lin'], [b(15) - .001, [XD - 60, 460, .92, 0], 'io'], [b(16), [XD - 60, 460, .95, 0], 'lin'], [b(17), [XD + 330, 500, 1.62, .02], 'io'], [b(17) + .34, [XD + 330, 500, 1.64, .02], 'lin'], [b(17) + .86, [XD - 610, 690, 2, -.03], 'io'], [b(17.8), [XD - 610, 690, 2.08, -.03], 'lin'],
+  [b(18.2), [XD - 10, 470, .95, 0], 'io'], [b(19.6), [XD - 10, 470, .98, 0], 'lin'], [b(20), [XD + 20, 480, 1.02, 0], 'io'], [b(20.95), [XD + 20, 480, 1.05, 0], 'lin'],
   [b(21.4), [XD / 2, 560, .4, 0], 'io'], [b(22.5), [650, 400, .66, 0], 'io'], [END, [650, 400, .68, 0], 'lin'],
 ], [
   [0, [0, 1940, 1, -.045]], [FREEZE, [0, 1900, 1.06, -.02], 'lin'], [FREEZE + 1.8, [0, 1100, .72, 0], 'io'], [b(4) - .1, [0, 1090, .74, 0], 'lin'],
   [b(4) + 1.4, [0, 480, .92, 0], 'io'], [b(7) - .35, [0, 470, .96, 0], 'lin'],
   [b(7) + 1.05, [XB, 640, .9, 0], 'io'], [b(9) - .1, [XB, 640, .92, 0], 'lin'], [b(9) + .7, [XB, 740, .92, 0], 'io'], [b(11) - .45, [XB, 745, .94, 0], 'lin'],
   [b(11) + .65, [XC, 650, .84, 0], 'io'], [b(14) - .01, [XC, 660, .86, 0], 'lin'],
-  [b(14), [XC, 660, .86, 0], 'lin'], [b(15) - .001, [XD, 690, .86, 0], 'io'], [b(16), [XD, 690, .88, 0], 'lin'], [b(17), [XD, 1080, 1.4, .02], 'io'], [b(17) + .75, [XD, 1080, 1.4, .02], 'lin'],
-  [b(18) + .1, [XD, 645, .86, 0], 'io'], [b(19.6), [XD, 650, .88, 0], 'lin'], [b(20), [XD, 860, 1, 0], 'io'], [b(20.95), [XD, 860, 1.03, 0], 'lin'],
-  [b(21.5), [XD / 2, 640, .3, 0], 'io'], [b(22.5), [0, 830, .84, 0], 'io'], [END, [0, 830, .86, 0], 'lin'],
+  [b(14), [XC, 660, .86, 0], 'lin'], [b(15) - .001, [XD, 690, .86, 0], 'io'], [b(16), [XD, 690, .88, 0], 'lin'], [b(17), [XD, 1080, 1.4, .02], 'io'], [b(17) + .34, [XD, 1080, 1.42, .02], 'lin'], [b(17) + .86, [XD - 230, 560, 2.05, -.03], 'io'], [b(17.8), [XD - 230, 560, 2.13, -.03], 'lin'],
+  [b(18.2), [XD, 645, .86, 0], 'io'], [b(19.6), [XD, 650, .88, 0], 'lin'], [b(20), [XD, 860, 1, 0], 'io'], [b(20.95), [XD, 860, 1.03, 0], 'lin'],
+  [b(21.5), [XD / 2, 640, .3, 0], 'io'], [b(22.5), [0, 770, .84, 0], 'io'], [END, [0, 770, .86, 0], 'lin'],
 ]);
 
 /* ---------- sloth poses ---------- */
 const VERT = -Math.PI / 2;
 function slothA(t) {              // reveal, then the four chats, then the end
   const end = t > b(20);
-  const p = end ? 1 : sg(t, b(4) + .15, 1.9, 'io'), sway = Math.sin(t * 1.5) * 7;
+  const p = end ? 1 : sg(t, b(4) + .15, 1.9, 'io'), sway = Math.sin(t * 1.5) * mix(7, 26, p);
   const reach = key(t, [[1.3, 260], [3.55, -46, 'sine'], [FREEZE, -46, 'lin']]);   // slow arm, fast rain
   const jerk = t > FREEZE ? Math.exp(-(t - FREEZE) * 3.6) * Math.sin((t - FREEZE) * 13) * 46 : 0;
-  const cx = mix(0, L(60, 40), p) + sway * .5, cy = mix(430, L(510, 470), p) + Math.sin(t * 1.5) * 5;
+  const cx = mix(0, L(60, 40), p) + sway * .5, cy = mix(430, L(510, 470), p) + Math.sin(t * 3 + .6) * mix(5, 11, p);
   const go = (i, from) => { const k = end ? 1 : sg(t, grab[i] - .62, .62, 'io'), r = ring(t, i); const lift = Math.sin(k * Math.PI) * 60; return { x: mix(from.x, r.x, k), y: mix(from.y, r.y, k) + lift, rot: mix(from.rot, L([-2.2, -1.7, -1.4, -.9], [-2.1, -1.7, -1.4, -1])[i], k), curl: 1 }; };
   const a0 = { x: HX + sway * .3, y: HOOKY + (t < FREEZE ? -reach : 46) + jerk - 20, rot: Math.PI / 2 };
   a0.y = t < FREEZE ? HOOKY - 26 - reach - 46 : HOOKY - 26 + jerk;
   const a1 = { x: -150 + sway, y: 1120 + sway, rot: Math.PI / 2 + .1 };
   const l0 = { x: 70, y: by(70) + 6, rot: -Math.PI / 2 }, l1 = { x: -70, y: by(-70) + 6, rot: -Math.PI / 2 };
   const turn = end ? 1 : sg(t, b(2.75), 1.15, 'io');
-  const sleepy = end ? sg(t, b(24.4), 1.4, 'sine') : 0;
+  const sleepy = end ? sg(t, b(25), 1.2, 'sine') : 0;
   const s = {
-    x: cx, y: cy, ang: mix(VERT, .04 * Math.sin(t * 1.5), p),
+    x: cx, y: cy, ang: mix(VERT, .075 * Math.sin(t * 1.5 + .5), p),
     hx: cx + mix(0, L(-330, -270), p), hy: cy + mix(330, L(30, 60), p) + Math.sin(t * 1.5 + 1) * 5, hr: mix(Math.PI, 0, turn) + Math.sin(t * 1.1) * .03 - (end ? sleepy * .12 : .05 * p), hs: L(1, .95),
-    lid: Math.max(sleepy, lidAt(t, .34, b(3.45), b(5.9), b(6.4), b(22.9), b(23.9))), look: [key(t, [[b(3), 0], [b(4), 0], [b(4.4), -.6], [b(5.6), .7], [b(5.9), 0]]), key(t, [[b(3), 0], [b(4.2), -.7], [b(5.6), -.7], [b(5.9), .1]])],
+    lid: Math.max(sleepy, lidAt(t, .34, b(3.45), b(5.9), b(6.4), b(22.9), b(23.7))), look: [end ? key(t, [[b(23.9), 0], [b(24.05), -.2]]) : t > b(6) ? key(t, [[b(6), -1], [b(6.9), 1]]) : key(t, [[b(3), 0], [b(4), 0], [b(4.4), -.6], [b(5.6), .7], [b(5.9), 0]]), end ? key(t, [[b(23.8), 0], [b(24), .9], [b(24.6), .9], [b(24.8), 0]]) : t > b(6) ? -.8 : key(t, [[b(3), 0], [b(4.2), -.7], [b(5.6), -.7], [b(5.9), .1]])],
     smile: 1.1, breath: Math.sin(t * 1.5),
     arms: [go(0, a0), go(1, a1)], legs: [go(3, l0), go(2, l1)],
     bends: [mix(40, L(60, 60), p), mix(-60, -40, p), mix(30, L(-50, -50), p), mix(-30, 40, p)], headFirst: false,
@@ -298,7 +300,7 @@ function slothB(t) {              // the night's noise lands on its belly
   };
 }
 const pileY = (t) => sg(t, b(7.6), 2.2, 'sine') * (1 - sg(t, b(9), .35, 'spring'));
-const CB = L({ x: XB + 110, y: 250, w: 850 }, { x: XB - 520, y: 860, w: 1040 });
+const CB = L({ x: XB + 95, y: 225, w: 930 }, { x: XB - 520, y: 860, w: 1040 });
 const cardB = (t) => { const k = sg(t, b(9), .85, 'spring'); return [CB.x + L(-48, 250), CB.y + L(96, -44) + (1 - k) * -160]; };
 
 /* ---------- 3 · morning: many into one ---------- */
@@ -318,7 +320,7 @@ function clock(t) {
 }
 const WAVE = Array.from({ length: L(46, 46) }, (_, i) => .22 + .78 * Math.abs(Math.sin(i * .9) * Math.cos(i * .37 + 1)) * (.55 + rnd() * .45));
 function briefing(t) {
-  const k = sg(t, b(9), .85, 'spring'); if (t < b(9)) return; const s = SK.telegram, z = L(37, 41), w = CB.w, h = L(520, 600);
+  const k = sg(t, b(9), .85, 'spring'); if (t < b(9)) return; const s = SK.telegram, z = L(42, 43), w = CB.w, h = L(572, 610);
   const sw = Math.exp(-(t - b(9)) * 1.8) * Math.sin((t - b(9)) * 5) * .06 + Math.sin(t * 1.1) * .006;
   at(CB.x + L(70, 250), CB.y + (1 - k) * -160, sw, mix(.2, 1, cl(k, 0, 1.2)), () => {
     g.translate(-L(70, 250), 0);
@@ -400,11 +402,11 @@ function burst(t) {
   const k = PL[i], s = SK[k], z = L(82, 72), push = 1 + .05 * E.out(u);
   g.fillStyle = s.bg; g.fillRect(0, 0, W, H);
   g.save(); g.translate(W / 2, H / 2); g.scale(push, push); g.translate(-W / 2, -H / 2);
-  const drop = mix(-90, 0, sg(u, 0, .5, 'spring')), ty = L(365, 560) + drop;
+  const drop = mix(-90, 0, sg(u, 0, .5, 'spring')), ty = L(300, 480) + drop;
   limb([W / 2 + L(150, 90), -160], { x: W / 2, y: ty - 158, rot: 1.62 }, -40, 78, false);
   at(W / 2, ty, Math.sin(u * 9) * .05 * (1 - u), 1, () => { shadow('rgba(0,0,0,.25)', 40, 14); rr(-110, -110, 220, 220, 60); g.fillStyle = '#fff'; g.fill(); noShadow(); mark(k, 0, 0, 138); });
   const lines = L(['$15 for lunch is logged. Oven, 30m. 🦥'], ['$15 for lunch is logged.', 'Oven, 30m. 🦥']), wmax = Math.max(...lines.map((l) => tw(l, z, 600)));
-  const flat = k === 'discord' || k === 'slack', x0 = W / 2 - wmax / 2 - (flat ? L(80, 0) : 0), y0 = L(620, 960);
+  const flat = k === 'discord' || k === 'slack', x0 = W / 2 - wmax / 2 - (flat ? L(80, 0) : 0), y0 = L(500, 840);
   if (flat) {
     const ax = L(x0 - 20, x0), ay = L(y0 - 8, y0 - 150), tx0 = L(ax + 160, x0); avatar(ax, ay, 124, k === 'discord');
     const ny = L(y0 + 34, y0 - 74), nx = L(tx0, ax + 154), nw = tx('Fuenzer Bot', nx, ny, 44, s.fg, { w: 700 });
@@ -414,11 +416,16 @@ function burst(t) {
     const h = lines.length * z * 1.35 + 76; g.fillStyle = s.in; rr(x0 - 54, y0 - 20, wmax + 108, h, [10, 44, 44, 44]); g.fill();
     lines.forEach((l, j) => tx(l, x0, y0 + 26 + z * .95 + j * z * 1.35, z, s.fg));
   }
-  g.restore(); return true;
+  g.restore();
+  const say = V.t5b.split(' '), zz = L(158, 172), ls = -zz * .04, sp = zz * .24, vis = say.slice(0, i + 1), col = k === 'slack' ? '#1D1C1D' : '#fff';
+  const rows = L([say], [say.slice(0, 2), say.slice(2)]); let n = 0;
+  rows.forEach((ws, ri) => { const full = ws.reduce((q, w) => q + tw(w, zz, 700, SANS, ls), 0) + sp * (ws.length - 1); let x = W / 2 - full / 2;
+    ws.forEach((w) => { const ww = tw(w, zz, 700, SANS, ls); if (n < vis.length) at(x + ww / 2, L(975, 1480) + ri * zz * 1.02, 0, n === i ? mix(1.25, 1, sg(u, 0, .4, 'out5')) : 1, () => tx(w, 0, 0, zz, col, { w: 700, a: 'center', ls })); x += ww + sp; n++; }); });
+  return true;
 }
 
 /* ---------- 5 · it asks first ---------- */
-const STOP = b(17), ASK = b(17.6), PRESS = b(19.75), RUN = b(20);
+const STOP = b(17), ASK = b(17.85), PRESS = b(19.75), RUN = b(20);
 const PLATE = L({ x: XD + 640, y: 500, w: 520, h: 430 }, { x: XD, y: 1340, w: 860, h: 430 });
 const slackHead = (x, y, z, who, bot) => { if (bot) avatar(x, y, z * 1.7, false); else { rr(x, y, z * 1.7, z * 1.7, z * .34); g.fillStyle = '#C9D6EA'; g.fill(); } const nx = x + z * 2.15, w = tx(who, nx, y + z * 1.12, z, '#1D1C1D', { w: 700 }); if (bot) { rr(nx + w + 16, y + z * .32, z * 2, z * 1.02, 8); g.fillStyle = '#E4E4E4'; g.fill(); tx('APP', nx + w + 16 + z, y + z * 1.07, z * .68, '#555', { w: 600, a: 'center' }); } };
 function askMsg(t) {
@@ -447,7 +454,7 @@ const AC = L({ x: XD - 330, y: 96, w: 860, z: 41 }, { x: XD - 545, y: 860, w: 10
 function approval(t) {
   if (t < ASK || t > RUN + .4) return; const k = sg(t, ASK, .75, 'spring'), out = sg(t, PRESS + .16, .4, 'in'), { x, y, w, z } = AC, lh = z * 1.42, h = z * 13.2;
   const sw = Math.exp(-(t - ASK) * 2) * Math.sin((t - ASK) * 7) * .05;
-  at(x + L(90, 700), y - (1 - k) * 1100 - out * 1500, sw + out * .25, 1, () => {
+  at(x + L(90, 700), y - (1 - k) * 1100 - out * L(1500, 2600), sw + out * .25, 1, () => {
     g.translate(-L(90, 700), 0); shadow('rgba(2,11,31,.55)', 80, 34); g.fillStyle = '#fff'; rr(0, 0, w, h, 34); g.fill(); noShadow();
     const px = 48; let yy = 40; slackHead(px, yy, z * .9, 'Fuenzer Bot', true); yy += z * 3.0;
     tx('🛡️ Confirm this action', px, yy, z * 1.18, '#1D1C1D', { w: 700 }); yy += lh * 1.12;
@@ -465,19 +472,19 @@ function approval(t) {
 function slothD(t) {
   const bob = t > b(16) && t < ASK ? 0 : Math.sin(t * 1.5) * 6, tremble = t > STOP && t < STOP + .9 ? Math.sin(t * 46) * 2.2 * (1 - (t - STOP) / .9) : 0;
   const near = L([contact[0] - 74, contact[1]], [contact[0], contact[1] - 74]), rest = L([XD - 440, 560], [XD + 330, 660]), hold = L([AC.x - 44, AC.y + 96], [AC.x + 700, AC.y - 46]);
-  const h = key(t, [[b(15.7), rest], [STOP, near, 'sine'], [ASK - .02, near], [ASK + .55, hold, 'io'], [PRESS + .1, hold], [RUN, contact, 'in'], [RUN + .25, contact], [RUN + 1.0, L([near[0] - 60, near[1] + 30], [near[0], near[1] - 60]), 'io']]);
-  const stare = sg(t, STOP + .16, .45, 'io') * (1 - sg(t, PRESS + .05, .2)), lid = Math.max(lidAt(t, mix(.34, .12, stare), STOP + .85, b(18.5), b(19.3)), 0);
+  const h = key(t, [[b(15.35), rest], [STOP, near, 'sine'], [ASK - .02, near], [ASK + .55, hold, 'io'], [PRESS + .1, hold], [RUN, contact, 'in'], [RUN + .25, contact], [RUN + 1.0, L([near[0] - 60, near[1] + 30], [near[0], near[1] - 60]), 'io']]);
+  const stare = sg(t, STOP + .62, .3, 'io') * (1 - sg(t, PRESS + .05, .2)), lid = Math.max(lidAt(t, mix(.34, -.12, stare), STOP + 1.28, b(18.5), b(19.3)), 0);
   const look = [mix(L(.95, .1), 0, stare), mix(L(-.1, .95), 0, stare)], happy = sg(t, RUN, .3);
   if (TALL) { const cx = XD + 20, cy = 470 + bob; return { x: cx, y: cy, ang: 0, hx: cx - 290, hy: cy + 30 + stare * 10, hr: mix(-.12, .08, stare) - happy * .1, hs: .95 + stare * .04, lid, look, smile: 1 + happy * .5, breath: Math.sin(t * 1.5), headFirst: false, arms: [{ x: h[0] + tremble, y: h[1], rot: 1.5, curl: mix(1, .5, stare) }, { x: XD - 230, y: by(XD - 230) + 8, rot: -1.5 }], legs: [{ x: XD + 270, y: by(XD + 270) + 8, rot: -1.3 }, { x: XD + 160, y: by(XD + 160) + 8, rot: -1.5 }], bends: [60, 40, -40, -30] }; }
   const cx = XD - 730, cy = 400 + bob;
-  return { x: cx, y: cy, ang: VERT, hx: cx + 6, hy: cy + 320, hr: mix(-.1, .06, stare) - happy * .1, hs: 1 + stare * .04, lid, look, smile: 1 + happy * .5, breath: Math.sin(t * 1.5), headFirst: true,
+  return { x: cx, y: cy, ang: VERT, hx: cx + 6, hy: cy + 320, hr: mix(-.1, .1, stare) - happy * .1, hs: 1 + stare * .04, lid, look, smile: 1 + happy * .5, breath: Math.sin(t * 1.5), headFirst: true,
     arms: [{ x: h[0] + tremble, y: h[1], rot: Math.atan2(h[1] - 600, h[0] - cx - 300), curl: .8 }, { x: cx - 120, y: 800 + bob, rot: 1.7 }], legs: [{ x: cx + 64, y: by(cx + 64) + 6, rot: -1.57 }, { x: cx - 64, y: by(cx - 64) + 6, rot: -1.57 }], bends: [30, 40, 25, -25] };
 }
 
 /* ---------- sky: one day along the branch ---------- */
 const SKY = [[-2000, '#020B1F', '#07245C'], [900, '#020B1F', '#0A2E70'], [2300, '#5FA8E8', '#FFC9A6'], [XB, '#CFE6FF', '#FFE1CC'], [XB + 1700, '#D4EAFF', '#F4F8FF'], [XC, '#CDE7FF', '#F2F8FF'], [XC + 1500, '#8CC4F5', '#E3F1FF'], [XD - 1500, '#0A3F92', '#12A0C4'], [XD, '#062463', '#0E77B4'], [XD + 1600, '#041A48', '#0A4C8C']];
 function sky(t, cam) {
-  let x = cam[0], i = 1; while (i < SKY.length - 1 && SKY[i][0] < x) i++; const [a, z] = [SKY[i - 1], SKY[i]], k = cl((x - a[0]) / (z[0] - a[0])), fin = sg(t, b(21.4), 1.4, 'sine');
+  let x = cam[0], i = 1; while (i < SKY.length - 1 && SKY[i][0] < x) i++; const [a, z] = [SKY[i - 1], SKY[i]], k = cl((x - a[0]) / (z[0] - a[0])), fin = sg(t, b(20.92), .55, 'sine');
   const gr = g.createLinearGradient(0, 0, 0, H), top = mixc(a[1], z[1], k), bot = mixc(a[2], z[2], k); gr.addColorStop(0, top); gr.addColorStop(1, bot); g.fillStyle = gr; g.fillRect(0, 0, W, H);
   // sun over the morning
   const sun = 1 - cl(Math.abs(x - XB) / 2600); if (sun > 0) { const sx = W * .5 + (XB + L(-380, 0) - cam[0]) * .35, sy = L(640, 1050) - sun * L(160, 250); al(sun, () => { g.beginPath(); g.arc(sx, sy, L(420, 480), 0, 7); g.fillStyle = 'rgba(255,214,184,.85)'; g.fill(); g.beginPath(); g.arc(sx, sy, L(300, 350), 0, 7); g.fillStyle = 'rgba(255,190,146,.8)'; g.fill(); }); }
@@ -488,7 +495,7 @@ function sky(t, cam) {
 /* big soft leaves close to the lens: depth, and the whip between places */
 const NEAR = Array.from({ length: 26 }, (_, i) => ({ x: -1500 + i * 640 + rnd() * 200, top: i % 2 === 0, s: 3.2 + rnd() * 2, r: rnd() }));
 function foreground(t, cam) {
-  const c2 = key(t + .04, CAM), sp = cl((Math.abs(c2[0] - cam[0]) - 12) / 50); if (sp <= 0) return;
+  const c2 = key(t + .04, CAM), sp = cl((Math.abs(c2[0] - cam[0]) - 12) / 50); if (sp <= 0 || (t > b(15) && t < b(20.9))) return;
   g.save(); g.globalAlpha = sp; g.filter = 'blur(9px)';
   for (const n of NEAR) { const sx = W / 2 + (n.x - cam[0]) * cam[2] * 1.7; if (sx < -700 || sx > W + 700) continue; const mid = cl(1 - Math.abs(sx - W / 2) / (W * .62)); if (t < b(4) + .8 || t > b(20.9)) continue;
     const y = n.top ? -70 - mid * 260 : H + 80 + mid * 300; at(sx, y, (n.top ? .9 : -2.1) + n.r * .6 + Math.sin(t + n.x) * .03, n.s * L(1, .9), () => { g.fillStyle = 'rgba(3,38,96,.8)'; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(28, -14, 74, -14, 96, 0); g.bezierCurveTo(74, 34, 22, 34, 0, 0); g.fill(); }); }
@@ -508,6 +515,14 @@ function endCard(t) {
   });
   const u = (s_, y, from, c, z) => al(sg(t, from, .5), () => tx(s_, x, y + (1 - sg(t, from, .6)) * 24, z, c, { w: 600, a: al_, ls: -.5 }));
   u('bot.fuenzer.web.id', L(838, 1722), b(23.5), C.cyan, L(48, 56)); u('github.com/Yogs4R/fuenzer-bot', L(900, 1790), b(23.75), '#EDF0FF', L(42, 48));
+}
+
+/* the question from the first shot, now with someone to ask */
+function answered(t) {
+  const z = L(44, 40), q = b(23.85), a = b(24.5), x = L(150, 150), y = L(800, 64); if (t < q) return;
+  const w = L(640, W - 300), ask = 'you there??', aw = tw(ask, z) + z * 1.55;
+  at(x + w, y, 0, sg(t, q, .5, 'back'), () => { g.translate(-aw, 0); bubble('whatsapp', 'out', [ask], z); });
+  if (t > a) at(x, y + L(84, 98), 0, sg(t, a, .5, 'back'), () => bubble('whatsapp', 'in', ['still here 🦥'], z));
 }
 
 /* ---------- frame ---------- */
@@ -530,7 +545,7 @@ function frame(t) {
   if (near(XC) && t > 18 && !(flight && t > b(22.4))) { said(t); leaves(t); reply(t); sloth(slothC(t)); }
   if (near(XD) && t > b(14)) { plate(t); askMsg(t); if (L(true, false)) sloth(slothD(t)); approval(t); if (TALL || t > ASK + .3) { const s = slothD(t); TALL ? sloth(s) : limbOver(s); } }
   g.restore();
-  foreground(t, cam); titles(t); endCard(t);
+  foreground(t, cam); titles(t); endCard(t); answered(t);
 }
 /* redraw just the near arm, so a paw can hold something in front of the body */
 function limbOver(s) { const ca = Math.cos(s.ang), sa = Math.sin(s.ang); limb([s.x + -165 * ca + 5 * sa, s.y + -165 * sa - 5 * ca], s.arms[0], (s.bends || [40])[0], 64, false); }
@@ -547,8 +562,8 @@ function titles(t) {
   title(t, [V.t4], L(110, W / 2), L(985, 1660), L(124, 128), '#08224F', { from: b(7.7), to: b(8.75), a: L('left', 'center') });
   title(t, [V.t4b], L(110, W / 2), L(1010, 1780), L(104, 102), '#08224F', { from: b(9.15), to: b(10.7), a: L('left', 'center') });
   title(t, [V.t5], L(1090, W / 2), L(860, 290), L(230, 200), '#08224F', { from: b(11.15), to: L(b(11.95), b(13.9)), a: 'center' });
-  title(t, [V.t6], L(640, W / 2), L(925, 236), L(150, 150), '#fff', { from: b(17.9), to: b(19.7), a: L('left', 'center'), step: .12 });
-  title(t, [V.t6b], L(646, W / 2), L(1000, 322), L(50, 53), '#BFE3FF', { from: b(18.25), to: b(19.7), a: L('left', 'center'), w: 500, step: .04, gap: 1.2 });
+  title(t, [V.t6], L(640, W / 2), L(925, 236), L(150, 150), '#fff', { from: b(18.1), to: b(19.7), a: L('left', 'center'), step: .12 });
+  title(t, [V.t6b], L(646, W / 2), L(1000, 322), L(50, 53), '#BFE3FF', { from: b(18.4), to: b(19.7), a: L('left', 'center'), w: 500, step: .04, gap: 1.2 });
 }
 
 /* ---------- timeline and sound ---------- */
@@ -566,9 +581,10 @@ S('reverse', b(9), { dur: .7, gain: .5 }); S('chime', b(9), { gain: .7 });
 S('whoosh', b(11) + .1, { gain: .7 }); S('type', TK, { dur: 1.15, gain: .5 });
 S('pop', PL1, { gain: .7, note: 3 }); S('paper', PL1 + .5, { gain: .6, pan: -.3 }); S('pop', PL2, { gain: .7, note: 5 }); S('paper', PL2 + .5, { gain: .6, pan: .3 }); S('ding', RP, { gain: .5, note: 5 });
 for (let i = 0; i < 4; i++) S('hit', b(14) + i * BEAT, { gain: .7 });
-S('pop', b(15) + .1, { gain: .7, note: 2 }); S('riser', STOP, { dur: 1.7, gain: .6 }); S('click', STOP, { gain: .5 });
+S('pop', b(15) + .1, { gain: .7, note: 2 }); S('riser', STOP, { dur: 1.7, gain: .6 }); S('click', STOP, { gain: .5 }); S('whip', STOP + .6, { gain: .4 }); S('boing', STOP + 1.28, { gain: .35 });
 S('paper', ASK + .22, { gain: .8 }); S('click', PRESS, { gain: 1 }); S('whip', PRESS + .3, { gain: .5 }); S('impact', RUN, { gain: .8 }); S('sparkle', RUN + .3, { gain: .5 });
-S('whoosh', b(21.4), { gain: .8, dur: 1.2 }); S('chime', b(22.35) + .1, { gain: .6 }); S('type', b(23), { dur: .8, gain: .4 }); S('tick', b(23.5), { gain: .5 }); S('tick', b(23.75), { gain: .5 });
+S('whoosh', b(21.4), { gain: .8, dur: 1.2 }); S('chime', b(22.35) + .1, { gain: .6 }); S('type', b(23), { dur: .8, gain: .4 }); S('tick', b(23.5), { gain: .5 }); S('tick', b(23.75), { gain: .5 }); S('pop', b(23.95), { gain: .6, note: 2 }); S('ding', b(24.5), { gain: .6, note: 5 });
+for (let i = 0; i < 4; i++) { S('pop', b(6) + i * BEAT * .5, { gain: .5, note: 1 + i, pan: -.6 + i * .4 }); S('tick', b(6) + i * BEAT * .5 + BEAT, { gain: .6, pan: -.6 + i * .4 }); }
 
 window.__timelines = window.__timelines || {}; window.__timelines.film = tl;
 OM.clock(tl, frame, END);

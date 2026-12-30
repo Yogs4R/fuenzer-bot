@@ -7,5 +7,5 @@ cp -r index.html film.js logos.js assets vendor "$B"/
 [ "$F" = tall ] && sed -i 's/data-width="1920" data-height="1080"/data-width="1080" data-height="1920"/' "$B/index.html"
 if [ "${STILLS:-}" ]; then $OM still "$B" --at "$STILLS" --out "$B/st" >/dev/null; exit; fi
 $OM sound "$B"
-$OM render "$B" --fps "${FPS:-60}"
+$OM render "$B" --fps "${FPS:-60}" ${RENDER_ARGS:-}
 [ "${2:-}" ] && cp "$(ls -t "$B"/out/*.mp4 | head -1)" "$2" || true
