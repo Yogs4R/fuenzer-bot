@@ -258,8 +258,8 @@ const CAM = L([
   [b(7) + 1.05, [XB, 640, .9, 0], 'io'], [b(9) - .1, [XB, 640, .92, 0], 'lin'], [b(9) + .7, [XB, 740, .92, 0], 'io'], [b(11) - .45, [XB, 745, .94, 0], 'lin'],
   [b(11) + .65, [XC, 650, .84, 0], 'io'], [b(14) - .01, [XC, 660, .86, 0], 'lin'],
   [b(14), [XC, 660, .86, 0], 'lin'], [b(15) - .001, [XD, 690, .86, 0], 'io'], [b(16), [XD, 690, .88, 0], 'lin'], [b(17), [XD, 1080, 1.4, .02], 'io'], [b(17) + .34, [XD, 1080, 1.42, .02], 'lin'], [b(17) + .86, [XD - 230, 560, 2.05, -.03], 'io'], [b(17.8), [XD - 230, 560, 2.13, -.03], 'lin'],
-  [b(18.2), [XD, 645, .86, 0], 'io'], [b(19.6), [XD, 650, .88, 0], 'lin'], [b(20), [XD, 860, 1, 0], 'io'], [b(20.95), [XD, 860, 1.03, 0], 'lin'],
-  [b(21.5), [XD / 2, 640, .3, 0], 'io'], [b(22.5), [0, 770, .84, 0], 'io'], [END, [0, 770, .86, 0], 'lin'],
+  [b(18.2), [XD, 595, .86, 0], 'io'], [b(19.6), [XD, 598, .88, 0], 'lin'], [b(20), [XD, 860, 1, 0], 'io'], [b(20.95), [XD, 860, 1.03, 0], 'lin'],
+  [b(21.35), [XD * .55, 560, .42, 0], 'io'], [b(22.2), [0, 770, .84, 0], 'io'], [END, [0, 770, .86, 0], 'lin'],
 ]);
 
 /* ---------- sloth poses ---------- */
@@ -431,7 +431,7 @@ const slackHead = (x, y, z, who, bot) => { if (bot) avatar(x, y, z * 1.7, false)
 function askMsg(t) {
   const k = sg(t, b(15) + .02, .55, 'back'), out = sg(t, b(16.35), .4, 'in'); if (t < b(15) || out >= 1) return; const z = L(46, 50), x = L(XD - 440, XD - 530), y = L(110, 840), w = L(850, 1060);
   const lines = L(['create a GitHub issue:', 'login button broken on mobile'], ['create a GitHub issue:', 'login button broken on mobile']);
-  al(1 - out, () => at(x + 60, y - out * 120, 0, k, () => { g.translate(-60, 0); shadow('rgba(2,11,31,.4)', 50, 20); g.fillStyle = '#fff'; rr(0, 0, w, z * 5.1, 30); g.fill(); noShadow(); slackHead(40, 34, z * .86, 'You'); lines.forEach((l, i) => tx(l, 40 + z * 1.85, 34 + z * 2.35 + i * z * 1.32, z, '#1D1C1D', { w: 500 })); }));
+  al(1 - out, () => at(x + 60, y - out * 120, 0, k, () => { g.translate(-60, 0); shadow('rgba(2,11,31,.4)', 50, 20); g.fillStyle = '#fff'; rr(0, 0, w, z * 5.1, 30); g.fill(); noShadow(); slackHead(40, 34, z * .86, 'You'); let n = Math.floor(cl((t - b(15) - .3) / 1) * lines.join('').length); lines.forEach((l, i) => { tx(l.slice(0, Math.max(0, n)), 40 + z * 1.85, 34 + z * 2.35 + i * z * 1.32, z, '#1D1C1D', { w: 500 }); n -= l.length; }); }));
 }
 function plate(t) {
   if (t < b(14.5)) return; const { x, y, w, h } = PLATE, hit = t - RUN, sw = Math.sin(t * 1.2) * .012 + (hit > 0 ? Math.exp(-hit * 2.4) * Math.sin(hit * 10) * .13 : 0);
@@ -502,6 +502,11 @@ function foreground(t, cam) {
   g.restore();
 }
 
+/* the flight home: real commands from src/commands/catalog.js, tilted like the project banner */
+const CMDS = ['/balance', '/weather', '/translate', '/summarize', '/book', '/remind', '/chart', '/prayer', '/paper', '/lang', '/record', '/download', '/integrations', '/history', '/short', '/ping'];
+const FLY = Array.from({ length: 46 }, (_, i) => ({ c: CMDS[i % CMDS.length], x: 900 + i * 222 + rnd() * 90, y: [-420, 1010, -720, 1330, 1650, -1020][i % 6] + rnd() * 160, r: (rnd() - .5) * .55, s: 96 + rnd() * 74 }));
+function fly(t) { const a = sg(t, b(20.95), .35) * (1 - sg(t, b(22.05), .45)); if (a <= 0) return; al(a, () => FLY.forEach((q, i) => at(q.x, q.y, q.r, 1, () => tx(q.c, 0, 0, q.s, i % 3 ? '#EDF0FF' : C.cyan, { w: 700, a: 'center', ls: -3 })))); }
+
 /* ---------- end card ---------- */
 function endCard(t) {
   const a = b(22.35); if (t < a) return; const x = L(1075, W / 2), al_ = L('left', 'center'), k = sg(t, a, .7, 'back');
@@ -539,7 +544,7 @@ function frame(t) {
   if (rush) hookTitle(t);
   g.save(); g.translate(W / 2, H / 2 + hit + fz); g.scale(cam[2], cam[2]); g.rotate(cam[3]); g.translate(-cam[0], -cam[1]);
   if (cam[1] - H / 2 / cam[2] < 200) branch(t, Math.floor(x0 / 40) * 40, x1);
-  const flight = t > b(20.9);
+  const flight = t > b(20.9); fly(t);
   if (near(0)) { for (let i = 0; i < 4; i++) token(t, i); heroBubble(t); sloth(slothA(t)); }
   if (near(XB) && t > 10 && !(flight && t > b(22.4))) { sloth({ ...slothB(t) }); clock(t); pile(t); briefing(t); if (t > b(9)) limbOver(slothB(t)); }
   if (near(XC) && t > 18 && !(flight && t > b(22.4))) { said(t); leaves(t); reply(t); sloth(slothC(t)); }
@@ -557,7 +562,7 @@ function hookTitle(t) {
 }
 function titles(t) {
   const sp = (s) => s.split('|');
-  title(t, sp(V.t2), L(1010, W / 2), L(500, 1530), L(158, 186), '#fff', { from: b(2.9), to: b(3.9), a: L('left', 'center'), step: .13 });
+  title(t, sp(V.t2), L(1010, W / 2), L(500, 1590), L(158, 186), '#fff', { from: b(2.9), to: b(3.9), a: L('left', 'center'), step: .13 });
   title(t, L([sp(V.t3).join(' ')], sp(V.t3)), W / 2, L(1000, 1420), L(130, 154), '#fff', { from: b(5.5), to: b(6.75), a: 'center', step: .16 });
   title(t, [V.t4], L(110, W / 2), L(985, 1660), L(124, 128), '#08224F', { from: b(7.7), to: b(8.75), a: L('left', 'center') });
   title(t, [V.t4b], L(110, W / 2), L(1010, 1780), L(104, 102), '#08224F', { from: b(9.15), to: b(10.7), a: L('left', 'center') });
@@ -581,7 +586,7 @@ S('reverse', b(9), { dur: .7, gain: .5 }); S('chime', b(9), { gain: .7 });
 S('whoosh', b(11) + .1, { gain: .7 }); S('type', TK, { dur: 1.15, gain: .5 });
 S('pop', PL1, { gain: .7, note: 3 }); S('paper', PL1 + .5, { gain: .6, pan: -.3 }); S('pop', PL2, { gain: .7, note: 5 }); S('paper', PL2 + .5, { gain: .6, pan: .3 }); S('ding', RP, { gain: .5, note: 5 });
 for (let i = 0; i < 4; i++) S('hit', b(14) + i * BEAT, { gain: .7 });
-S('pop', b(15) + .1, { gain: .7, note: 2 }); S('riser', STOP, { dur: 1.7, gain: .6 }); S('click', STOP, { gain: .5 }); S('whip', STOP + .6, { gain: .4 }); S('boing', STOP + 1.28, { gain: .35 });
+S('pop', b(15) + .1, { gain: .7, note: 2 }); S('type', b(15) + .3, { dur: 1, gain: .45 }); S('riser', STOP, { dur: 1.7, gain: .6 }); S('click', STOP, { gain: .5 }); S('whip', STOP + .6, { gain: .4 }); S('boing', STOP + 1.28, { gain: .35 });
 S('paper', ASK + .22, { gain: .8 }); S('click', PRESS, { gain: 1 }); S('whip', PRESS + .3, { gain: .5 }); S('impact', RUN, { gain: .8 }); S('sparkle', RUN + .3, { gain: .5 });
 S('whoosh', b(21.4), { gain: .8, dur: 1.2 }); S('chime', b(22.35) + .1, { gain: .6 }); S('type', b(23), { dur: .8, gain: .4 }); S('tick', b(23.5), { gain: .5 }); S('tick', b(23.75), { gain: .5 }); S('pop', b(23.95), { gain: .6, note: 2 }); S('ding', b(24.5), { gain: .6, note: 5 });
 for (let i = 0; i < 4; i++) { S('pop', b(6) + i * BEAT * .5, { gain: .5, note: 1 + i, pan: -.6 + i * .4 }); S('tick', b(6) + i * BEAT * .5 + BEAT, { gain: .6, pan: -.6 + i * .4 }); }
