@@ -32,6 +32,8 @@ for bar in (2,17):
         wet=np.fft.irfft(np.fft.rfft(srcseg,f)*np.fft.rfft(ir[:,c],f),f)[len(srcseg):len(srcseg)+n]
         wet=np.convolve(wet,np.ones(9)/9,'same'); wet*=.16/np.abs(wet).max()
         out[p:p+n,c]+=wet
+# land the last bar softly, inside the film
+e=int(49.85*SR); k=int(1.75*SR); out[e-k:e]*=np.linspace(1,0,k)[:,None]**1.3; out[e:]=0
 out*=.89/np.abs(out).max()
 p=subprocess.run(['ffmpeg','-v','error','-y','-f','f32le','-ac','2','-ar',str(SR),'-i','-','-c:a','libmp3lame','-b:a','224k','film-cut.mp3'],input=out.astype(np.float32).tobytes())
 r=[20*np.log10(np.sqrt((out[int(i*B*SR):int((i+1)*B*SR)]**2).mean())+1e-9) for i in range(26)]
